@@ -63,6 +63,22 @@ export function createLivingWorld(scene) {
   pantheonLifeGroup.visible = false;
   lifeRoot.add(pantheonLifeGroup);
 
+  const eiffelWorldTrafficGroup = new THREE.Group();
+  eiffelWorldTrafficGroup.visible = false;
+  lifeRoot.add(eiffelWorldTrafficGroup);
+
+  const garnierWorldTrafficGroup = new THREE.Group();
+  garnierWorldTrafficGroup.visible = false;
+  lifeRoot.add(garnierWorldTrafficGroup);
+
+  const notreDameWorldTrafficGroup = new THREE.Group();
+  notreDameWorldTrafficGroup.visible = false;
+  lifeRoot.add(notreDameWorldTrafficGroup);
+
+  const sacreCoeurWorldTrafficGroup = new THREE.Group();
+  sacreCoeurWorldTrafficGroup.visible = false;
+  lifeRoot.add(sacreCoeurWorldTrafficGroup);
+
   // Palettes couleurs (utilisées via InstancedMesh.setColorAt -> 1 seul matériau partagé !)
   const skinColors = [0xefd0b4, 0xd9a882, 0x8d5b3e];
   const hairColors = [0x221d1a, 0x5c3c24, 0x9c7b56, 0xc9c6c0];
@@ -305,11 +321,51 @@ export function createLivingWorld(scene) {
   geoWing.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0.14, 0.58, 0.04, -0.02, 0, 0, -0.18]), 3));
   geoWing.computeVertexNormals();
 
+  // Helper : échantillonne une vraie polyligne routière OSM en coordonnées monde 1:1 (zéro hors-piste !)
+  function prepareWorldPath(pts) {
+    const segLens = [];
+    let totalLen = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const l = Math.max(0.01, Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]));
+      segLens.push(l);
+      totalLen += l;
+    }
+    return { pts, segLens, totalLen: Math.max(0.01, totalLen) };
+  }
+
+  function sampleWorldPath(pathData, dist, laneOffset = 0, bridgeArch = 0) {
+    const { pts, segLens, totalLen } = pathData;
+    const dWrapped = ((dist % totalLen) + totalLen) % totalLen;
+    let rem = dWrapped;
+    let idx = 0;
+    while (idx < segLens.length - 1 && rem > segLens[idx]) {
+      rem -= segLens[idx];
+      idx++;
+    }
+    const len = segLens[idx];
+    const t = rem / len;
+    const p0 = pts[idx];
+    const p1 = pts[idx + 1];
+    const dx = p1[0] - p0[0];
+    const dz = p1[1] - p0[1];
+    const ux = dx / len;
+    const uz = dz / len;
+    // Normale vers la droite du sens de circulation (circulation à droite en France)
+    const wx = THREE.MathUtils.lerp(p0[0], p1[0], t) + (-uz) * laneOffset;
+    const wz = THREE.MathUtils.lerp(p0[1], p1[1], t) + ux * laneOffset;
+    const archY = bridgeArch ? Math.sin((dWrapped / totalLen) * Math.PI) * bridgeArch : 0;
+    const wy = getParisElevation(wx, wz) + 0.08 + archY;
+    const yaw = Math.atan2(dx, dz);
+    const pitch = bridgeArch ? -Math.atan((Math.cos((dWrapped / totalLen) * Math.PI) * Math.PI * bridgeArch) / totalLen) : 0;
+    return { wx, wy, wz, yaw, pitch };
+  }
+
   // Helper pour créer un système de vie instancié haute performance par secteur
-  function createSectorLife({ parentGroup, pedRoutes, vehicleSpecs, birdFlocks }) {
+  function createSectorLife({ parentGroup, worldTrafficGroup = null, pedRoutes, vehicleSpecs, birdFlocks }) {
     const pedestrians = [];
     const vehicles = [];
     const allWheels = [];
+    const worldWheels = [];
     const flyingBirds = [];
 
     pedRoutes.forEach((route, idx) => {
@@ -329,9 +385,20 @@ export function createLivingWorld(scene) {
     });
 
     vehicleSpecs.forEach((spec) => {
-      const { g, wheels } = createVehicleMesh({ type: spec.type, bodyColor: spec.color, parentGroup });
+      const useWorld = Boolean(spec.worldPath && worldTrafficGroup);
+      const targetGroup = useWorld ? worldTrafficGroup : parentGroup;
+      const { g, wheels } = createVehicleMesh({ type: spec.type, bodyColor: spec.color, parentGroup: targetGroup });
       g.rotation.order = 'YXZ';
-      if (spec.orbitR) {
+      if (useWorld) {
+        const pathData = prepareWorldPath(spec.worldPath);
+        const startDist = (spec.startFrac ?? 0) * pathData.totalLen;
+        const sample = sampleWorldPath(pathData, startDist, spec.laneOffset ?? 0, spec.bridgeArch ?? 0);
+        g.position.set(sample.wx, sample.wy, sample.wz);
+        g.rotation.y = sample.yaw;
+        g.rotation.x = sample.pitch;
+        vehicles.push({ g, wheels, spec, pathData, dist: startDist, isWorld: true });
+        wheels.forEach((w) => worldWheels.push(w));
+      } else if (spec.orbitR) {
         const ang = spec.start;
         const vy = spec.y ?? 0.23;
         g.position.set(Math.cos(ang) * spec.orbitR, vy, Math.sin(ang) * spec.orbitR);
@@ -339,6 +406,7 @@ export function createLivingWorld(scene) {
         const dz = Math.cos(ang) * spec.dir;
         g.rotation.y = Math.atan2(dx, dz);
         vehicles.push({ g, wheels, spec, pos: spec.start, angle: ang });
+        wheels.forEach((w) => allWheels.push(w));
       } else {
         const vy = spec.yFn ? spec.yFn(spec.start) : (spec.y ?? 0.06);
         if (spec.axis === 'x') {
@@ -352,8 +420,8 @@ export function createLivingWorld(scene) {
           g.rotation.x = -Math.atan((spec.yFn(spec.start + spec.dir) - spec.yFn(spec.start - spec.dir)) * 0.5);
         }
         vehicles.push({ g, wheels, spec, pos: spec.start });
+        wheels.forEach((w) => allWheels.push(w));
       }
-      wheels.forEach((w) => allWheels.push(w));
     });
 
     birdFlocks.forEach((flock, fIdx) => {
@@ -389,15 +457,24 @@ export function createLivingWorld(scene) {
     const torsosInst = new THREE.InstancedMesh(geoTorso, matInstCloth, pedCount);
     const legsInst = new THREE.InstancedMesh(geoLeg, matInstCloth, pedCount * 2);
     const armsInst = new THREE.InstancedMesh(geoArm, matInstCloth, pedCount * 2);
-    const wheelsInst = new THREE.InstancedMesh(geoUnitWheel, matWheel, Math.max(1, allWheels.length));
+    const wheelsInst = allWheels.length > 0 ? new THREE.InstancedMesh(geoUnitWheel, matWheel, allWheels.length) : null;
+    const worldWheelsInst =
+      worldWheels.length > 0 && worldTrafficGroup
+        ? new THREE.InstancedMesh(geoUnitWheel, matWheel, worldWheels.length)
+        : null;
     const birdCount = Math.max(1, flyingBirds.length);
     const birdBodiesInst = new THREE.InstancedMesh(geoBirdBody, matInstCloth, birdCount);
     const birdWingsInst = new THREE.InstancedMesh(geoWing, matBirdWing, birdCount * 2);
 
     [headsInst, hairsInst, torsosInst, legsInst, armsInst, wheelsInst, birdBodiesInst, birdWingsInst].forEach((inst) => {
+      if (!inst) return;
       inst.frustumCulled = false;
       parentGroup.add(inst);
     });
+    if (worldWheelsInst && worldTrafficGroup) {
+      worldWheelsInst.frustumCulled = false;
+      worldTrafficGroup.add(worldWheelsInst);
+    }
 
     const tmpColor = new THREE.Color();
     pedestrians.forEach((p, i) => {
@@ -468,7 +545,13 @@ export function createLivingWorld(scene) {
       for (let i = 0; i < vehicles.length; i++) {
         const v = vehicles[i];
         const s = v.spec;
-        if (s.orbitR) {
+        if (v.isWorld) {
+          v.dist = (v.dist + s.speed * dt) % v.pathData.totalLen;
+          const sample = sampleWorldPath(v.pathData, v.dist, s.laneOffset ?? 0, s.bridgeArch ?? 0);
+          v.g.position.set(sample.wx, sample.wy, sample.wz);
+          v.g.rotation.y = sample.yaw;
+          v.g.rotation.x = sample.pitch;
+        } else if (s.orbitR) {
           v.angle += ((s.dir * s.speed) / s.orbitR) * dt;
           const vy = s.y ?? 0.23;
           v.g.position.set(Math.cos(v.angle) * s.orbitR, vy, Math.sin(v.angle) * s.orbitR);
@@ -537,11 +620,20 @@ export function createLivingWorld(scene) {
       legsInst.instanceMatrix.needsUpdate = true;
       armsInst.instanceMatrix.needsUpdate = true;
 
-      for (let w = 0; w < allWheels.length; w++) {
-        tmpMat.multiplyMatrices(invParent, allWheels[w].matrixWorld);
-        wheelsInst.setMatrixAt(w, tmpMat);
+      if (wheelsInst) {
+        for (let w = 0; w < allWheels.length; w++) {
+          tmpMat.multiplyMatrices(invParent, allWheels[w].matrixWorld);
+          wheelsInst.setMatrixAt(w, tmpMat);
+        }
+        wheelsInst.instanceMatrix.needsUpdate = true;
       }
-      wheelsInst.instanceMatrix.needsUpdate = true;
+      if (worldWheelsInst && worldTrafficGroup) {
+        worldTrafficGroup.updateWorldMatrix(true, true);
+        for (let w = 0; w < worldWheels.length; w++) {
+          worldWheelsInst.setMatrixAt(w, worldWheels[w].matrixWorld);
+        }
+        worldWheelsInst.instanceMatrix.needsUpdate = true;
+      }
 
       for (let i = 0; i < flyingBirds.length; i++) {
         const fb = flyingBirds[i];
@@ -595,6 +687,7 @@ export function createLivingWorld(scene) {
   // --- SECTEUR 2 : TOUR EIFFEL, CHAMP-DE-MARS, PONT D'IÉNA & TROCADÉRO ---
   const updateEiffelLife = createSectorLife({
     parentGroup: eiffelLifeGroup,
+    worldTrafficGroup: eiffelWorldTrafficGroup,
     pedRoutes: [
       // Visiteurs sous les 4 grands arcs du parvis
       { y: 0.14, speed: 1.45, pts: [[-24, -24], [24, -24], [24, 24], [-24, 24]] },
@@ -604,54 +697,110 @@ export function createLivingWorld(scene) {
       // Promeneurs sur le Champ-de-Mars
       { y: 0.12, speed: 1.45, pts: [[-42, 130], [-42, 380], [42, 380], [42, 130]] },
       { y: 0.12, speed: 1.5, pts: [[40, 350], [40, 140], [-40, 140], [-40, 350]] },
-      // Traversée piétonne du Pont d'Iéna (cambrure douce z ∈ [-300, -140]) & Jardins du Trocadéro
-      {
-        y: 0.42,
-        yFn: (_x, z) => 0.42 + 2.55 * Math.max(0, 1 - ((z + 220) / 80) ** 2),
-        speed: 1.55,
-        pts: [[-14.5, -140], [-14.5, -300], [14.5, -300], [14.5, -140]],
-      },
+      // Promeneurs dans les Jardins du Trocadéro
       { y: 0.36, speed: 1.4, pts: [[-24, -374], [-24, -472], [-42, -472], [-42, -374]] },
       { y: 0.36, speed: 1.35, pts: [[24, -472], [24, -374], [42, -374], [42, -472]] },
     ],
     vehicleSpecs: [
-      // Circulation sur le vrai Quai Branly Rive Gauche (z = -133,5, x ∈ [-210, +210])
-      { type: 'bus',   axis: 'x', fixed: -130.5, y: 0.29, dir: 1,  min: -210, max: 210, start: -135, speed: 8.2 },
-      { type: 'taxi',  axis: 'x', fixed: -136.5, y: 0.29, dir: -1, min: -210, max: 210, start: 115,  speed: 10.8, color: 0x1c222b },
-      { type: 'sedan', axis: 'x', fixed: -130.5, y: 0.29, dir: 1,  min: -210, max: 210, start: 40,   speed: 10.2, color: 0x6f242c },
-      { type: 'velib', axis: 'x', fixed: -127.8, y: 0.29, dir: 1,  min: -200, max: 200, start: -45,  speed: 5.0 },
-      // Avenue de New-York Rive Droite (z = -306,5, x ∈ [-210, +210])
-      { type: 'taxi',  axis: 'x', fixed: -303.5, y: 0.29, dir: 1,  min: -210, max: 210, start: -110, speed: 10.4, color: 0x1c222b },
-      { type: 'sedan', axis: 'x', fixed: -309.5, y: 0.29, dir: -1, min: -210, max: 210, start: 95,   speed: 9.6,  color: 0x385075 },
-      // Avenue de Suffren (x = -126) & Avenue de la Bourdonnais (x = +126) jusqu'au carrefour Quai Branly
-      { type: 'bus',   axis: 'z', fixed: -123.5, y: 0.29, dir: 1,  min: -118, max: 738, start: 180,  speed: 7.4 },
-      { type: 'taxi',  axis: 'z', fixed: -128.5, y: 0.29, dir: -1, min: -118, max: 738, start: 540,  speed: 10.6, color: 0x263242 },
-      { type: 'sedan', axis: 'z', fixed: 123.5,  y: 0.29, dir: 1,  min: -118, max: 738, start: 320,  speed: 11.0, color: 0x385075 },
-      { type: 'taxi',  axis: 'z', fixed: 128.5,  y: 0.29, dir: -1, min: -118, max: 738, start: 640,  speed: 9.8,  color: 0x1c222b },
-      // Traversée du Pont d'Iéna (cambrure douce z ∈ [-298, -142])
+      // 100 % calés sur les VRAIES chaussées OSM rendues (Quai Jacques-Chirac, Av. de New-York, Pont d'Iéna, Suffren, Bourdonnais) !
+      {
+        type: 'bus',
+        worldPath: [[-3612.0, 318.0], [-3656.0, 364.5], [-3770.0, 486.5], [-3896.5, 618.0], [-3925.0, 646.0], [-3945.0, 663.0]],
+        laneOffset: 0.0,
+        startFrac: 0.12,
+        speed: 8.2,
+      },
+      {
+        type: 'sedan',
+        worldPath: [[-3612.0, 318.0], [-3656.0, 364.5], [-3770.0, 486.5], [-3896.5, 618.0], [-3925.0, 646.0], [-3945.0, 663.0]],
+        laneOffset: 0.0,
+        startFrac: 0.62,
+        speed: 10.4,
+        color: 0x6f242c,
+      },
       {
         type: 'taxi',
-        axis: 'z',
-        fixed: -4.2,
-        yFn: (z) => 0.31 + 2.55 * Math.max(0, 1 - ((z + 220) / 80) ** 2),
-        dir: 1,
-        min: -298,
-        max: -142,
-        start: -245,
+        worldPath: [[-3921.5, 622.0], [-3898.5, 592.0], [-3817.5, 507.0], [-3762.5, 448.5], [-3686.5, 368.0], [-3631.0, 317.5], [-3622.5, 308.0]],
+        laneOffset: 0.0,
+        startFrac: 0.28,
+        speed: 10.6,
+        color: 0x1c222b,
+      },
+      {
+        type: 'velib',
+        worldPath: [[-3921.5, 622.0], [-3898.5, 592.0], [-3817.5, 507.0], [-3762.5, 448.5], [-3686.5, 368.0], [-3631.0, 317.5], [-3622.5, 308.0]],
+        laneOffset: 2.2,
+        startFrac: 0.72,
+        speed: 5.0,
+      },
+      // Avenue de New-York (Rive Droite OSM)
+      {
+        type: 'taxi',
+        worldPath: [[-4096.0, 532.5], [-4052.0, 472.0], [-3983.0, 387.5]],
+        laneOffset: 0.0,
+        startFrac: 0.25,
+        speed: 10.2,
+        color: 0x1c222b,
+      },
+      {
+        type: 'sedan',
+        worldPath: [[-3975.5, 389.5], [-4048.5, 482.0]],
+        laneOffset: 0.0,
+        startFrac: 0.45,
+        speed: 9.6,
+        color: 0x385075,
+      },
+      // Pont d'Iéna 100 % OSM (way 14392, cambrure exacte 2,05 m, 2 sens à droite ±2,5 m)
+      {
+        type: 'taxi',
+        worldPath: [[-3926.5, 344.0], [-3815.0, 453.0]],
+        laneOffset: 2.5,
+        bridgeArch: 2.05,
+        startFrac: 0.22,
         speed: 9.4,
         color: 0x1c222b,
       },
       {
         type: 'sedan',
-        axis: 'z',
-        fixed: 4.2,
-        yFn: (z) => 0.31 + 2.55 * Math.max(0, 1 - ((z + 220) / 80) ** 2),
-        dir: -1,
-        min: -298,
-        max: -142,
-        start: -175,
+        worldPath: [[-3815.0, 453.0], [-3926.5, 344.0]],
+        laneOffset: 2.5,
+        bridgeArch: 2.05,
+        startFrac: 0.65,
         speed: 9.8,
         color: 0x6f242c,
+      },
+      // Avenue de Suffren (Sud-Ouest du Champ-de-Mars, double sens OSM way 6558)
+      {
+        type: 'bus',
+        worldPath: [[-3883.0, 721.0], [-3631.0, 966.5]],
+        laneOffset: 2.0,
+        startFrac: 0.25,
+        speed: 7.4,
+      },
+      {
+        type: 'taxi',
+        worldPath: [[-3631.0, 966.5], [-3883.0, 721.0]],
+        laneOffset: 2.0,
+        startFrac: 0.68,
+        speed: 10.4,
+        color: 0x263242,
+      },
+      // Avenue de la Bourdonnais (Nord-Est du Champ-de-Mars, double sens OSM way 9607 + 9606)
+      {
+        type: 'sedan',
+        worldPath: [[-3462.0, 464.0], [-3396.0, 528.5], [-3282.0, 638.5]],
+        laneOffset: 2.0,
+        startFrac: 0.35,
+        speed: 10.8,
+        color: 0x385075,
+      },
+      {
+        type: 'taxi',
+        worldPath: [[-3282.0, 638.5], [-3396.0, 528.5], [-3462.0, 464.0]],
+        laneOffset: 2.0,
+        startFrac: 0.78,
+        speed: 9.8,
+        color: 0x1c222b,
       },
     ],
     birdFlocks: [
@@ -751,17 +900,14 @@ export function createLivingWorld(scene) {
   };
   const updateGarnierLife = createSectorLife({
     parentGroup: garnierLifeGroup,
+    worldTrafficGroup: garnierWorldTrafficGroup,
     pedRoutes: [
       // Flâneurs sur le Parvis Place Charles-Garnier devant les arcades
       { y: 0.23, speed: 1.35, pts: [[-34, 94], [34, 94], [34, 118], [-34, 118]] },
       { y: 0.23, speed: 1.42, pts: [[28, 114], [-28, 114], [-28, 96], [28, 96]] },
       { y: 0.23, speed: 1.28, pts: [[-14, 91], [14, 91], [14, 121], [-14, 121]] },
-      // Clients et promeneurs le long de la terrasse du Café de la Paix (Ouest)
-      { y: 0.22, speed: 1.25, pts: [[-55, 96], [-55, 145], [-92, 145], [-92, 138], [-58, 138], [-58, 96]] },
-      { y: 0.22, speed: 1.32, pts: [[-56, 142], [-56, 98], [-54, 98], [-54, 142]] },
-      // Visiteurs autour des bouches du Métro Opéra (Place de l'Opéra)
-      { y: 0.24, speed: 1.2, pts: [[-10, 132], [10, 132], [10, 144], [-10, 144]] },
-      { y: 0.24, speed: 1.25, pts: [[8, 189], [-8, 189], [-8, 199], [8, 199]] },
+      // Visiteurs autour de l'esplanade piétonne du Métro Opéra (strictement sur le plateau beige central !)
+      { y: 0.24, speed: 1.2, pts: [[-12, 134], [12, 134], [12, 146], [-12, 146]] },
       // Spectateurs montant et descendant le Grand Escalier d'Honneur
       { y: 1.4, yFn: garnierStairHeight, speed: 0.95, pts: [[-2.4, 54], [-2.4, 38.5], [-9.2, 24.5], [-6.2, 24.5], [-1.2, 38.5], [-1.2, 54]] },
       { y: 1.4, yFn: garnierStairHeight, speed: 1.0, pts: [[2.2, 25], [8.8, 25], [8.8, 38.5], [2.2, 53.5], [1.0, 53.5], [6.5, 38.5], [6.5, 25]] },
@@ -770,15 +916,64 @@ export function createLivingWorld(scene) {
       { y: 10.52, speed: 0.92, pts: [[18, 70.5], [-18, 70.5], [-18, 66.5], [18, 66.5]] },
     ],
     vehicleSpecs: [
-      // Boulevard des Capucines -> Boulevard des Italiens traversant la Place de l'Opéra (lz = +155..+181)
-      { type: 'bus',   axis: 'x', fixed: 156.5, y: 0.09, dir: 1,  min: -98, max: 98, start: -52, speed: 7.4 },
-      { type: 'taxi',  axis: 'x', fixed: 162.5, y: 0.09, dir: 1,  min: -98, max: 98, start: 18,  speed: 10.4, color: 0x1c222b },
-      { type: 'sedan', axis: 'x', fixed: 170.5, y: 0.09, dir: -1, min: -98, max: 98, start: 68,  speed: 10.8, color: 0x385075 },
-      { type: 'bus',   axis: 'x', fixed: 177.5, y: 0.09, dir: -1, min: -98, max: 98, start: -18, speed: 7.2 },
-      { type: 'velib', axis: 'x', fixed: 152.5, y: 0.09, dir: 1,  min: -95, max: 95, start: -80, speed: 4.8 },
-      // Amorce de l'Avenue de l'Opéra (de part et d'autre de l'îlot Sud Métro Opéra à |lx| = 15 m)
-      { type: 'taxi',  axis: 'z', fixed: -15.5, y: 0.09, dir: 1,  min: 155, max: 224, start: 172, speed: 9.8, color: 0x263242 },
-      { type: 'sedan', axis: 'z', fixed: 15.5,  y: 0.09, dir: -1, min: 155, max: 224, start: 208, speed: 10.2, color: 0x6f242c },
+      // 100 % sur les VRAIES chaussées OSM autour du Palais Garnier (zéro véhicule sur le parvis piéton !)
+      // Boulevard des Capucines -> Boulevard des Italiens (double sens, pointillés blancs OSM : ways 6182 + 6174 + 6228 + 4637)
+      {
+        type: 'bus',
+        worldPath: [[-1166.5, -744.5], [-1094.0, -764.0], [-946.0, -803.5], [-922.5, -809.5], [-911.0, -811.0], [-897.0, -813.0], [-792.5, -841.5]],
+        laneOffset: 2.3,
+        startFrac: 0.18,
+        speed: 7.4,
+      },
+      {
+        type: 'taxi',
+        worldPath: [[-1166.5, -744.5], [-1094.0, -764.0], [-946.0, -803.5], [-922.5, -809.5], [-911.0, -811.0], [-897.0, -813.0], [-792.5, -841.5]],
+        laneOffset: 2.3,
+        startFrac: 0.65,
+        speed: 10.4,
+        color: 0x1c222b,
+      },
+      {
+        type: 'bus',
+        worldPath: [[-792.5, -841.5], [-897.0, -813.0], [-911.0, -811.0], [-922.5, -809.5], [-946.0, -803.5], [-1094.0, -764.0], [-1166.5, -744.5]],
+        laneOffset: 2.3,
+        startFrac: 0.34,
+        speed: 7.2,
+      },
+      {
+        type: 'sedan',
+        worldPath: [[-792.5, -841.5], [-897.0, -813.0], [-911.0, -811.0], [-922.5, -809.5], [-946.0, -803.5], [-1094.0, -764.0], [-1166.5, -744.5]],
+        laneOffset: 2.3,
+        startFrac: 0.78,
+        speed: 10.6,
+        color: 0x385075,
+      },
+      // Boulevard Haussmann derrière le Palais Garnier (sens unique OSM : ways 6183 + 4823 + 13020 + 6185)
+      {
+        type: 'taxi',
+        worldPath: [[-837.0, -1055.5], [-876.5, -1066.0], [-968.0, -1084.0], [-1022.5, -1095.0], [-1081.0, -1106.5], [-1115.5, -1112.0]],
+        laneOffset: 0.0,
+        startFrac: 0.28,
+        speed: 9.8,
+        color: 0x263242,
+      },
+      // Rue Scribe (flanc Ouest du Palais Garnier, OSM way 7975)
+      {
+        type: 'sedan',
+        worldPath: [[-1054.5, -931.5], [-1098.5, -792.5], [-1098.5, -785.5], [-1094.0, -764.0]],
+        laneOffset: 0.0,
+        startFrac: 0.35,
+        speed: 8.8,
+        color: 0x6f242c,
+      },
+      // Rue Halévy (flanc Est du Palais Garnier, OSM ways 195 + 10376 + 9239 + 6665)
+      {
+        type: 'velib',
+        worldPath: [[-926.0, -862.5], [-915.5, -897.0], [-905.5, -932.5], [-892.0, -979.0], [-872.0, -1047.0]],
+        laneOffset: 0.8,
+        startFrac: 0.42,
+        speed: 5.0,
+      },
     ],
     birdFlocks: [
       { cx: 0, cz: -8, rx: 46, rz: 42, baseY: 57, count: 6, speed: 0.22, dir: 1 },
@@ -789,6 +984,7 @@ export function createLivingWorld(scene) {
   // --- SECTEUR 5 : CATHÉDRALE NOTRE-DAME DE PARIS & ÎLE DE LA CITÉ (+358, +0.45, +1156) ---
   const updateNotreDameLife = createSectorLife({
     parentGroup: notreDameLifeGroup,
+    worldTrafficGroup: notreDameWorldTrafficGroup,
     pedRoutes: [
       // Visiteurs autour du Point Zéro & du Parvis devant les Portails
       { y: 0.14, speed: 1.25, pts: [[-118, -16], [-72, -16], [-72, 16], [-118, 16]] },
@@ -798,16 +994,42 @@ export function createLivingWorld(scene) {
       { y: 0.22, speed: 0.92, pts: [[-54, -1.5], [2, -1.5], [2, 1.5], [-54, 1.5]] },
       { y: 0.22, speed: 0.88, pts: [[-45, -10.2], [26, -10.2], [26, -15.8], [-45, -15.8]] },
       { y: 0.22, speed: 0.90, pts: [[26, 15.8], [-45, 15.8], [-45, 10.2], [26, 10.2]] },
-      // Promeneurs au Square Jean-XXIII & Fontaines / Bouquinistes
+      // Promeneurs au Square Jean-XXIII
       { y: 0.13, speed: 1.15, pts: [[68, -12], [116, -12], [116, 12], [68, 12]] },
-      { y: 0.13, speed: 1.22, pts: [[-105, 68], [62, 68], [62, 62], [-105, 62]] },
     ],
     vehicleSpecs: [
-      // Voitures / taxis traversant Petit-Pont & Pont d'Arcole (lx = -132)
-      { type: 'taxi',  axis: 'z', fixed: -135.5, y: 1.85, dir: 1,  min: 74,   max: 152, start: 85,  speed: 8.6, color: 0x1c222b },
-      { type: 'sedan', axis: 'z', fixed: -128.5, y: 1.85, dir: -1, min: 74,   max: 152, start: 132, speed: 9.2, color: 0x385075 },
-      { type: 'bus',   axis: 'z', fixed: -135.0, y: 1.85, dir: 1,  min: -152, max: -74, start: -135, speed: 6.8 },
-      { type: 'velib', axis: 'x', fixed: 31.5,   y: 0.12, dir: 1,  min: -140, max: 115, start: -60, speed: 4.9 },
+      // 100 % sur les VRAIES chaussées OSM (Quai de la Tournelle -> Quai de Montebello & Rue d'Arcole -> Rue de la Cité) !
+      {
+        type: 'bus',
+        worldPath: [[588.0, 1426.5], [555.5, 1410.5], [474.0, 1373.5], [461.5, 1366.5], [429.0, 1350.5], [396.5, 1330.5], [339.5, 1297.0], [255.5, 1240.0], [237.0, 1229.0], [192.5, 1196.5], [141.0, 1157.0], [131.5, 1148.5]],
+        laneOffset: 0.0,
+        startFrac: 0.18,
+        speed: 7.2,
+      },
+      {
+        type: 'taxi',
+        worldPath: [[588.0, 1426.5], [555.5, 1410.5], [474.0, 1373.5], [461.5, 1366.5], [429.0, 1350.5], [396.5, 1330.5], [339.5, 1297.0], [255.5, 1240.0], [237.0, 1229.0], [192.5, 1196.5], [141.0, 1157.0], [131.5, 1148.5]],
+        laneOffset: 0.0,
+        startFrac: 0.62,
+        speed: 9.6,
+        color: 0x1c222b,
+      },
+      {
+        type: 'velib',
+        worldPath: [[588.0, 1426.5], [555.5, 1410.5], [474.0, 1373.5], [461.5, 1366.5], [429.0, 1350.5], [396.5, 1330.5], [339.5, 1297.0], [255.5, 1240.0], [237.0, 1229.0], [192.5, 1196.5], [141.0, 1157.0], [131.5, 1148.5]],
+        laneOffset: 1.8,
+        startFrac: 0.42,
+        speed: 4.9,
+      },
+      // Rue d'Arcole -> Rue de la Cité le long du Parvis (sens unique OSM ways 10972 + 8115 + 12059)
+      {
+        type: 'sedan',
+        worldPath: [[241.0, 868.0], [201.5, 968.0], [181.5, 1020.0], [174.5, 1037.5], [159.5, 1077.0]],
+        laneOffset: 0.0,
+        startFrac: 0.35,
+        speed: 8.8,
+        color: 0x385075,
+      },
     ],
     birdFlocks: [
       { cx: 11,  cz: 0, rx: 44, rz: 38, baseY: 78, count: 7, speed: 0.23, dir: 1 },
@@ -819,6 +1041,7 @@ export function createLivingWorld(scene) {
   const scSlopeY = (lx, lz) => getParisElevation(SACRE_COEUR_WORLD_POS.x + lx, SACRE_COEUR_WORLD_POS.z + lz) - SACRE_COEUR_WORLD_POS.y + 1.85;
   const updateSacreCoeurLife = createSectorLife({
     parentGroup: sacreCoeurLifeGroup,
+    worldTrafficGroup: sacreCoeurWorldTrafficGroup,
     pedRoutes: [
       // Flâneurs & photographes sur le grand Parvis panoramique devant le Triple Portique
       { y: 0.1, speed: 1.18, pts: [[-34, 52], [34, 52], [34, 68], [-34, 68]] },
@@ -837,9 +1060,23 @@ export function createLivingWorld(scene) {
       { y: 0.28, speed: 0.85, count: 4, pts: [[-116, 7.5], [-104, 7.5], [-104, 20.5], [-116, 20.5]] },
     ],
     vehicleSpecs: [
-      // Taxis & voitures passant en contrebas sur la Place Saint-Pierre / Rue Tardieu (lz = +232)
-      { type: 'taxi',  axis: 'x', fixed: 230, y: getParisElevation(-139, -2591 + 230) - 90 + 1.48, dir: 1,  min: -60, max: 60, start: -42, speed: 7.4, color: 0x1c222b },
-      { type: 'sedan', axis: 'x', fixed: 234, y: getParisElevation(-139, -2591 + 234) - 90 + 1.48, dir: -1, min: -60, max: 60, start: 35,  speed: 8.1, color: 0x6f242c },
+      // Rue Tardieu / Rue d'Orsel en contrebas de la Butte (100 % OSM ways 5317 + 1440)
+      {
+        type: 'taxi',
+        worldPath: [[-173.0, -2325.0], [-245.0, -2300.0], [-260.0, -2290.0], [-266.5, -2290.0], [-384.0, -2310.5]],
+        laneOffset: 0.0,
+        startFrac: 0.22,
+        speed: 7.4,
+        color: 0x1c222b,
+      },
+      {
+        type: 'sedan',
+        worldPath: [[-173.0, -2325.0], [-245.0, -2300.0], [-260.0, -2290.0], [-266.5, -2290.0], [-384.0, -2310.5]],
+        laneOffset: 0.0,
+        startFrac: 0.68,
+        speed: 7.8,
+        color: 0x6f242c,
+      },
     ],
     birdFlocks: [
       { cx: 0, cz: 0,  rx: 46, rz: 48, baseY: 84, count: 8, speed: 0.22, dir: 1 },
@@ -896,10 +1133,14 @@ export function createLivingWorld(scene) {
       activeMonumentId !== 'sacre-coeur' &&
       activeMonumentId !== 'pantheon';
     eiffelLifeGroup.visible = activeMonumentId === 'tour-eiffel';
+    eiffelWorldTrafficGroup.visible = eiffelLifeGroup.visible;
     arcLifeGroup.visible = activeMonumentId === 'arc-de-triomphe';
     garnierLifeGroup.visible = activeMonumentId === 'palais-garnier';
+    garnierWorldTrafficGroup.visible = garnierLifeGroup.visible;
     notreDameLifeGroup.visible = activeMonumentId === 'notre-dame';
+    notreDameWorldTrafficGroup.visible = notreDameLifeGroup.visible;
     sacreCoeurLifeGroup.visible = activeMonumentId === 'sacre-coeur';
+    sacreCoeurWorldTrafficGroup.visible = sacreCoeurLifeGroup.visible;
     pantheonLifeGroup.visible = activeMonumentId === 'pantheon';
 
     if (eustacheLifeGroup.visible) updateEustacheLife(clampedDt, elapsed);
