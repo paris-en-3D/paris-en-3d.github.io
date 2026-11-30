@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Paris 3D — Explorateur Architectural à l’Échelle Réelle</title>
-  <meta name="description" content="Exploration 3D temps réel de Paris à l'échelle 1:1 : Église Saint-Eustache, Tour Eiffel, Arc de Triomphe, Palais Garnier, Cathédrale Notre-Dame de Paris, Basilique du Sacré-Cœur de Montmartre, la Seine et visites audio-guidées." />
+  <meta name="description" content="Exploration 3D temps réel de Paris à l'échelle 1:1 : 9 monuments complets (Saint-Eustache, Tour Eiffel, Arc de Triomphe, Palais Garnier, Notre-Dame, Sacré-Cœur, Panthéon, Musée du Louvre, Grand Palais) et 54 lieux parisiens cliquables avec fiches et photos." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -33,7 +33,7 @@
     <div class="loading-card glass-panel">
       <div class="loading-crest" aria-hidden="true">✦</div>
       <h1>Paris 3D Explorateur</h1>
-      <p class="loading-sub">Échelle réelle 1:1 • Saint-Eustache, Tour Eiffel, Arc de Triomphe, Palais Garnier, Notre-Dame &amp; Sacré-Cœur</p>
+      <p class="loading-sub">Échelle réelle 1:1 • 9 visites 3D complètes &amp; 54 lieux parisiens cliquables</p>
       <div class="loading-bar" aria-hidden="true">
         <div id="loading-progress" class="loading-bar-fill"></div>
       </div>
@@ -84,9 +84,24 @@
         type="button"
         id="btn-quick-hop"
         class="chip-btn"
-        title="Basculer entre Saint-Eustache, la Tour Eiffel et l'Arc de Triomphe"
+        title="Basculer entre les 9 monuments complets"
       >
         <span>⇄ Tour Eiffel</span>
+      </button>
+      <button
+        type="button"
+        id="btn-itinerary-menu"
+        class="chip-btn itinerary-trigger-btn"
+        aria-expanded="false"
+        aria-controls="itinerary-drawer"
+        title="Préparer un itinéraire de visite à pied dans Paris 3D"
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="5" cy="18" r="2.5" />
+          <circle cx="19" cy="6" r="2.5" />
+          <path d="M7.5 18h4a4 4 0 0 0 0-8h-1a4 4 0 0 1 0-8h6" />
+        </svg>
+        <span>Itinéraires</span>
       </button>
     </div>
 
@@ -166,8 +181,8 @@
   <section id="monuments-drawer" class="monuments-drawer glass-panel" hidden aria-label="Catalogue des monuments de Paris">
     <div class="monuments-drawer-header">
       <div>
-        <p class="eyebrow">Carte 1:1 de Paris</p>
-        <h2>Monuments Emblématiques</h2>
+        <p class="eyebrow">Carte 1:1 de Paris • 63 lieux</p>
+        <h2>Monuments &amp; Lieux de Paris</h2>
       </div>
       <button type="button" id="btn-close-monuments" class="icon-btn close-btn" aria-label="Fermer la liste des monuments">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
@@ -176,25 +191,35 @@
         </svg>
       </button>
     </div>
-    <ul id="monuments-list" class="monuments-list"></ul>
+    <div class="monuments-search-wrap">
+      <input
+        type="search"
+        id="monuments-search"
+        class="monuments-search-input"
+        placeholder="Rechercher un monument, un pont, un arrondissement (ex. Invalides, 1er)…"
+        aria-label="Rechercher un monument de Paris"
+        autocomplete="off"
+      />
+    </div>
+    <div id="monuments-list" class="monuments-sections"></div>
   </section>
 
   <!-- Barre latérale escamotable : Visite Guidée du monument actif -->
   <aside id="tour-sidebar" class="tour-sidebar glass-panel" aria-label="Visite touristique guidée">
     <div class="sidebar-header">
       <div>
-        <p class="eyebrow">Visite Guidée</p>
+        <p id="sidebar-eyebrow" class="eyebrow">Visite Guidée</p>
         <h2 id="sidebar-monument-title">Saint-Eustache</h2>
       </div>
       <span id="tour-counter" class="tour-counter">0 / 7</span>
     </div>
 
-    <p class="sidebar-intro">
+    <p id="sidebar-intro" class="sidebar-intro">
       Lance la visite audio guidée (tour 360° historique + les étapes clés), ou clique sur un repère doré.
     </p>
 
     <!-- Lecteur Audio-Guide avec Voix Off & Vue 360° -->
-    <div class="audio-guide-box" role="region" aria-label="Lecture audio-guidée avec voix off">
+    <div id="audio-guide-box" class="audio-guide-box" role="region" aria-label="Lecture audio-guidée avec voix off">
       <div class="audio-guide-controls">
         <button type="button" id="btn-tour-play" class="nav-btn primary audio-play-btn">
           <svg id="tour-icon-play" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
@@ -232,7 +257,7 @@
 
     <ol id="poi-list" class="poi-list"></ol>
 
-    <div class="sidebar-footer">
+    <div id="sidebar-footer" class="sidebar-footer">
       <button type="button" id="btn-prev-poi" class="nav-btn">← Précédent</button>
       <button type="button" id="btn-next-poi" class="nav-btn primary">Suivant →</button>
     </div>
@@ -286,12 +311,181 @@
       </div>
     </div>
 
-    <div class="poi-card-actions">
+    <div id="poi-card-actions" class="poi-card-actions">
       <button type="button" id="card-prev-btn" class="nav-btn">← Précédent</button>
       <button type="button" id="card-enter-fps-btn" class="chip-btn" title="Explorer cet endroit à pied">Explorer ici</button>
       <button type="button" id="card-next-btn" class="nav-btn primary">Suivant →</button>
     </div>
   </dialog>
+
+  <!-- Panneau Planificateur d'Itinéraires Touristiques 3D (vraies rues OSM) -->
+  <section id="itinerary-drawer" class="itinerary-drawer glass-panel" hidden aria-label="Planificateur d’itinéraires touristiques dans Paris">
+    <div class="itinerary-header">
+      <div>
+        <p class="eyebrow">Rues réelles OpenStreetMap • 63 lieux</p>
+        <h2>Planifier ma visite</h2>
+      </div>
+      <button type="button" id="btn-close-itinerary" class="icon-btn close-btn" aria-label="Fermer le planificateur d’itinéraires">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="6" y1="6" x2="18" y2="18" />
+          <line x1="18" y1="6" x2="6" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Onglets accessibles (Parcours clés en main / Sur mesure) -->
+    <div class="itinerary-tablist" role="tablist" aria-label="Type de parcours">
+      <button type="button" role="tab" id="tab-itinerary-presets" class="itinerary-tab" aria-selected="true" tabindex="0">
+        Parcours clés en main
+      </button>
+      <button type="button" role="tab" id="tab-itinerary-custom" class="itinerary-tab" aria-selected="false" tabindex="-1">
+        Sur mesure (2–6 lieux)
+      </button>
+    </div>
+
+    <div class="itinerary-scroll">
+      <!-- Onglet 1 : Parcours clés en main -->
+      <div id="panel-itinerary-presets" role="tabpanel" aria-labelledby="tab-itinerary-presets">
+        <div class="itinerary-panel-inner">
+          <p class="itinerary-intro">
+            Choisis un parcours demi-journée ou journée complète : Paris 3D trace le chemin piéton réel rue par rue.
+          </p>
+          <div id="itinerary-presets-list" class="preset-routes-list"></div>
+        </div>
+      </div>
+
+      <!-- Onglet 2 : Itinéraire sur mesure -->
+      <div id="panel-itinerary-custom" role="tabpanel" aria-labelledby="tab-itinerary-custom" hidden>
+        <div class="itinerary-panel-inner">
+          <div class="itinerary-custom-bar">
+            <div class="segmented-control" role="group" aria-label="Durée de visite souhaitée">
+              <button type="button" class="seg-btn itinerary-dur-btn active" data-duration="half" aria-pressed="true">Demi-journée (4h)</button>
+              <button type="button" class="seg-btn itinerary-dur-btn" data-duration="full" aria-pressed="false">Journée (8h)</button>
+            </div>
+            <span id="itinerary-count-label" class="itinerary-count-pill">3 / 6 lieux choisis</span>
+          </div>
+
+          <div id="itinerary-selected-chips" class="selected-stops-chips" aria-label="Étapes sélectionnées"></div>
+
+          <label class="itinerary-opt-row">
+            <input type="checkbox" id="itinerary-optimize-check" class="itinerary-checkbox" checked />
+            <span>Optimiser l’ordre automatiquement (sans aller-retour)</span>
+          </label>
+
+          <div class="itinerary-picker-wrap">
+            <input
+              type="search"
+              id="itinerary-search"
+              class="monuments-search-input"
+              placeholder="Ajouter un lieu (ex. Louvre, Montmartre, Marais, 5e)…"
+              aria-label="Rechercher un lieu à ajouter à l’itinéraire"
+              autocomplete="off"
+            />
+            <div id="itinerary-picker-list" class="itinerary-picker-list"></div>
+          </div>
+
+          <button type="button" id="btn-itinerary-compute" class="nav-btn primary itinerary-compute-btn">
+            Tracer mon itinéraire sur les rues de Paris
+          </button>
+        </div>
+      </div>
+
+      <!-- Résultat dynamique : KPIs, jauge, suggestions "Sur votre chemin", étapes & actions -->
+      <div id="itinerary-result-box" class="itinerary-result-box" hidden>
+        <div id="itinerary-summary-metrics" class="itinerary-summary-metrics"></div>
+
+        <div id="itinerary-suggestions-box" class="itinerary-suggestions-box" hidden>
+          <p class="eyebrow">✦ Sur ton chemin (détour &lt; 4 min)</p>
+          <div id="itinerary-suggestions-list" class="itinerary-suggestions-list"></div>
+        </div>
+
+        <div class="itinerary-steps-header">
+          <p class="eyebrow">Feuille de route rue par rue</p>
+          <div class="itinerary-steps-btns">
+            <button type="button" id="btn-itinerary-drawer-vis" class="chip-btn itinerary-mini-btn" aria-pressed="true" title="Masquer ou afficher le tracé 3D sur Paris">
+              Masquer
+            </button>
+            <button type="button" id="btn-itinerary-frame" class="chip-btn itinerary-mini-btn" title="Voir tout le parcours sur Paris">
+              Vue globale
+            </button>
+          </div>
+        </div>
+        <div id="itinerary-steps-list" class="itinerary-steps-list"></div>
+
+        <div class="itinerary-actions-grid">
+          <button type="button" id="btn-itinerary-preview" class="nav-btn primary itinerary-action-full">
+            <span>Prévisualiser ma journée en 3D</span>
+          </button>
+          <a id="btn-itinerary-gmaps" class="nav-btn itinerary-gmaps-link" href="#" target="_blank" rel="noopener noreferrer">
+            Google Maps (à pied) ↗
+          </a>
+          <button type="button" id="btn-itinerary-share" class="nav-btn">
+            Copier le lien
+          </button>
+        </div>
+        <button type="button" id="btn-itinerary-clear" class="itinerary-clear-link">
+          Effacer le tracé 3D
+        </button>
+      </div>
+    </div>
+
+    <p id="itinerary-status" class="itinerary-status-bar" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- Carte postale animée d'étape pendant le Mode Cinéma 3D -->
+  <aside id="itinerary-postcard" class="itinerary-postcard glass-panel" hidden aria-label="Carte postale de l’étape en cours">
+    <figure id="postcard-media" class="postcard-media">
+      <img id="postcard-img" alt="" decoding="async" />
+      <span id="postcard-step-badge" class="postcard-step-badge">Étape 1 / 6 • 09h00</span>
+    </figure>
+    <div class="postcard-body">
+      <h3 id="postcard-title" class="postcard-title">Monument</h3>
+      <p id="postcard-meta" class="postcard-meta">Arrondissement • Visite ~45 min</p>
+      <p id="postcard-route-chip" class="postcard-route-chip">Départ de ta journée dans Paris</p>
+      <p id="postcard-summary" class="postcard-summary"></p>
+    </div>
+  </aside>
+
+  <!-- Barre Cinéma interactive pendant la prévisualisation solaire 3D de la journée -->
+  <div id="itinerary-preview-bar" class="itinerary-preview-bar glass-panel" hidden role="region" aria-label="Contrôles du mode Cinéma 3D">
+    <div class="preview-bar-row preview-bar-top">
+      <div class="preview-status-group">
+        <span class="preview-live-dot" aria-hidden="true"></span>
+        <span id="itinerary-preview-clock" class="preview-clock-pill">09h00</span>
+        <span id="itinerary-preview-title" class="preview-title">Étape 1 • Départ</span>
+      </div>
+      <span class="preview-music-credit" title="Claude Debussy — Première Arabesque (Patrizia Prati, CC BY-SA 4.0)">
+        ♪ Debussy • Arabesque
+      </span>
+    </div>
+
+    <div class="preview-bar-row preview-bar-bottom">
+      <nav class="preview-timeline-nav" aria-label="Étapes de l’aperçu 3D">
+        <ol id="itinerary-preview-timeline" class="preview-timeline-list"></ol>
+      </nav>
+
+      <div class="preview-controls-group">
+        <button type="button" id="btn-itinerary-preview-pause" class="chip-btn preview-ctrl-btn">Pause</button>
+        <button type="button" id="btn-itinerary-preview-speed" class="chip-btn preview-ctrl-btn preview-speed-btn" aria-label="Vitesse de lecture 1×" title="Changer la vitesse de survol">1×</button>
+        <button type="button" id="btn-itinerary-preview-music" class="chip-btn preview-ctrl-btn active" aria-pressed="true" title="Couper ou activer la musique">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+          <span>Musique</span>
+        </button>
+        <button type="button" id="btn-itinerary-preview-voice" class="chip-btn preview-ctrl-btn active" aria-pressed="true" title="Couper ou activer la voix off">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          </svg>
+          <span>Voix off</span>
+        </button>
+        <button type="button" id="btn-itinerary-preview-stop" class="chip-btn preview-ctrl-btn preview-stop-btn" aria-label="Quitter la prévisualisation 3D">Quitter</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Indicateur de zone en bas à gauche -->
   <div id="zone-indicator" class="zone-pill glass-panel" aria-live="polite">
@@ -299,8 +493,37 @@
     <span id="zone-text">Paris • Quartier des Halles</span>
   </div>
 
+  <!-- Pastille flottante contextuelle quand un itinéraire 3D est actif (masquer ou effacer en 1 clic) -->
+  <div id="itinerary-active-pill" class="itinerary-active-pill glass-panel" hidden role="group" aria-label="Contrôles du tracé d’itinéraire actif">
+    <button
+      type="button"
+      id="btn-itinerary-toggle-vis"
+      class="itinerary-pill-btn"
+      aria-pressed="true"
+      title="Masquer ou réafficher le tracé 3D sans perdre ton itinéraire"
+    >
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+      <span id="itinerary-toggle-vis-label">Masquer le tracé</span>
+    </button>
+    <button
+      type="button"
+      id="btn-itinerary-quick-clear"
+      class="itinerary-pill-clear"
+      aria-label="Effacer le tracé d’itinéraire 3D"
+      title="Effacer complètement le tracé 3D"
+    >
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+        <line x1="6" y1="6" x2="18" y2="18" />
+        <line x1="18" y1="6" x2="6" y2="18" />
+      </svg>
+    </button>
+  </div>
+
   <!-- Lightbox photo plein écran (sans interrompre la voix off) -->
-  <dialog id="photo-lightbox" class="photo-lightbox" aria-label="Aperçu photo grand format">
+  <dialog id="photo-lightbox" class="photo-lightbox" closedby="any" aria-label="Aperçu photo grand format">
     <div class="lightbox-shell glass-panel">
       <button type="button" id="lightbox-close" class="icon-btn close-btn lightbox-close-btn" aria-label="Fermer l'aperçu photo" title="Fermer (Échap)">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">

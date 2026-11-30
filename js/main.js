@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MONUMENTS, getMonumentById, getParisElevation } from './paris-data.js';
 import { buildParisWorld } from './paris-world.js';
+import { fetchParisOsmAssets } from './paris-osm.js';
 import { buildSaintEustacheMonument } from './monuments/saint-eustache.js';
 import { buildTourEiffelMonument } from './monuments/tour-eiffel.js';
 import { buildArcDeTriompheMonument } from './monuments/arc-de-triomphe.js';
@@ -8,12 +9,15 @@ import { buildPalaisGarnierMonument } from './monuments/palais-garnier.js';
 import { buildNotreDameMonument } from './monuments/notre-dame.js';
 import { buildSacreCoeurMonument } from './monuments/sacre-coeur.js';
 import { buildPantheonMonument } from './monuments/pantheon.js';
+import { buildLouvreMonument } from './monuments/louvre.js';
+import { buildGrandPalaisMonument } from './monuments/grand-palais.js';
 import { buildChampsElyseesAxe } from './monuments/champs-elysees.js';
 import { createLightingSystem } from './lighting.js';
 import { createCameraController } from './controls.js';
 import { createTourSystem } from './tour.js';
 import { createLivingWorld } from './life.js';
 import { createPerfManager } from './perf-manager.js';
+import { createItineraryPlanner } from './itinerary-planner.js';
 
 /**
  * ============================================================================
@@ -29,13 +33,18 @@ const ui = {
 
   btnToggleSidebar: document.getElementById('btn-toggle-sidebar'),
   sidebar: document.getElementById('tour-sidebar'),
+  sidebarEyebrow: document.getElementById('sidebar-eyebrow'),
   sidebarTitle: document.getElementById('sidebar-monument-title'),
+  sidebarIntro: document.getElementById('sidebar-intro'),
+  audioGuideBox: document.getElementById('audio-guide-box'),
+  sidebarFooter: document.getElementById('sidebar-footer'),
 
   btnMonumentsMenu: document.getElementById('btn-monuments-menu'),
   currentMonumentLabel: document.getElementById('current-monument-label'),
   btnQuickHop: document.getElementById('btn-quick-hop'),
   monumentsDrawer: document.getElementById('monuments-drawer'),
   btnCloseMonuments: document.getElementById('btn-close-monuments'),
+  monumentsSearch: document.getElementById('monuments-search'),
   monumentsList: document.getElementById('monuments-list'),
 
   btnModeOrbit: document.getElementById('btn-mode-orbit'),
@@ -98,11 +107,61 @@ const ui = {
   cardAnecdote: document.getElementById('poi-card-anecdote'),
   btnCardSpeak: document.getElementById('btn-card-speak'),
   btnCloseCard: document.getElementById('btn-close-card'),
+  poiCardActions: document.getElementById('poi-card-actions'),
   cardPrevBtn: document.getElementById('card-prev-btn'),
   cardNextBtn: document.getElementById('card-next-btn'),
   cardEnterFpsBtn: document.getElementById('card-enter-fps-btn'),
 
   tooltip: document.getElementById('poi-hover-tooltip'),
+
+  btnItineraryMenu: document.getElementById('btn-itinerary-menu'),
+  itineraryActivePill: document.getElementById('itinerary-active-pill'),
+  btnItineraryToggleVis: document.getElementById('btn-itinerary-toggle-vis'),
+  itineraryToggleVisLabel: document.getElementById('itinerary-toggle-vis-label'),
+  btnItineraryQuickClear: document.getElementById('btn-itinerary-quick-clear'),
+  btnItineraryDrawerVis: document.getElementById('btn-itinerary-drawer-vis'),
+  itineraryDrawer: document.getElementById('itinerary-drawer'),
+  btnCloseItinerary: document.getElementById('btn-close-itinerary'),
+  tabPresets: document.getElementById('tab-itinerary-presets'),
+  tabCustom: document.getElementById('tab-itinerary-custom'),
+  panelPresets: document.getElementById('panel-itinerary-presets'),
+  panelCustom: document.getElementById('panel-itinerary-custom'),
+  itineraryPresetsList: document.getElementById('itinerary-presets-list'),
+  itineraryDurationBtns: [...document.querySelectorAll('.itinerary-dur-btn[data-duration]')],
+  itineraryCountLabel: document.getElementById('itinerary-count-label'),
+  itinerarySelectedChips: document.getElementById('itinerary-selected-chips'),
+  itineraryOptimizeCheck: document.getElementById('itinerary-optimize-check'),
+  itinerarySearch: document.getElementById('itinerary-search'),
+  itineraryPickerList: document.getElementById('itinerary-picker-list'),
+  btnItineraryCompute: document.getElementById('btn-itinerary-compute'),
+  itineraryResultBox: document.getElementById('itinerary-result-box'),
+  itinerarySummaryMetrics: document.getElementById('itinerary-summary-metrics'),
+  itinerarySuggestionsBox: document.getElementById('itinerary-suggestions-box'),
+  itinerarySuggestionsList: document.getElementById('itinerary-suggestions-list'),
+  btnItineraryFrame: document.getElementById('btn-itinerary-frame'),
+  itineraryStepsList: document.getElementById('itinerary-steps-list'),
+  btnItineraryPreview: document.getElementById('btn-itinerary-preview'),
+  btnItineraryGmaps: document.getElementById('btn-itinerary-gmaps'),
+  btnItineraryShare: document.getElementById('btn-itinerary-share'),
+  btnItineraryClear: document.getElementById('btn-itinerary-clear'),
+  itineraryStatus: document.getElementById('itinerary-status'),
+  itineraryPostcard: document.getElementById('itinerary-postcard'),
+  postcardMedia: document.getElementById('postcard-media'),
+  postcardImg: document.getElementById('postcard-img'),
+  postcardStepBadge: document.getElementById('postcard-step-badge'),
+  postcardTitle: document.getElementById('postcard-title'),
+  postcardMeta: document.getElementById('postcard-meta'),
+  postcardRouteChip: document.getElementById('postcard-route-chip'),
+  postcardSummary: document.getElementById('postcard-summary'),
+  itineraryPreviewBar: document.getElementById('itinerary-preview-bar'),
+  itineraryPreviewClock: document.getElementById('itinerary-preview-clock'),
+  itineraryPreviewTitle: document.getElementById('itinerary-preview-title'),
+  itineraryPreviewTimeline: document.getElementById('itinerary-preview-timeline'),
+  btnItineraryPreviewPause: document.getElementById('btn-itinerary-preview-pause'),
+  btnItineraryPreviewSpeed: document.getElementById('btn-itinerary-preview-speed'),
+  btnItineraryPreviewMusic: document.getElementById('btn-itinerary-preview-music'),
+  btnItineraryPreviewVoice: document.getElementById('btn-itinerary-preview-voice'),
+  btnItineraryPreviewStop: document.getElementById('btn-itinerary-preview-stop'),
 };
 
 function setLoading(percent, message) {
@@ -125,8 +184,8 @@ function syncSunSliderUI(lighting) {
   ui.sunPhaseBadge.textContent = lighting.state.phaseLabel;
 }
 
-function initApp() {
-  setLoading(16, 'Initialisation du moteur WebGL Paris 3D…');
+async function initApp() {
+  setLoading(14, 'Initialisation du moteur WebGL Paris 3D…');
 
   let renderer;
   try {
@@ -159,9 +218,17 @@ function initApp() {
     11500
   );
 
-  // 1. Socle Paris 3D 1:1 (Seine, îles, ponts, relief, tissu haussmannien InstancedMesh, 10 LODs, bateaux)
-  setLoading(36, 'Tracé de la Seine, des ponts et du tissu haussmannien de Paris…');
-  const parisWorld = buildParisWorld(scene);
+  // 1. Socle Paris 3D 1:1 (Données OpenStreetMap réelles : rues + vrais îlots, Seine, ponts, parcs, 32 Découverte)
+  setLoading(24, 'Chargement du plan OpenStreetMap réel de Paris (rues & îlots)…');
+  let osmAssets = null;
+  try {
+    osmAssets = await fetchParisOsmAssets();
+  } catch (err) {
+    console.warn('Données OSM indisponibles, repli sur la trame procédurale :', err);
+  }
+
+  setLoading(40, 'Tracé de la Seine, des vraies rues et des îlots haussmanniens de Paris…');
+  const parisWorld = buildParisWorld(scene, osmAssets);
 
   // 2. Monument complet #1 : Église Saint-Eustache (0, 0, 0)
   setLoading(56, 'Édification de l’église Saint-Eustache et du quartier des Halles…');
@@ -188,11 +255,19 @@ function initApp() {
   const sacreCoeur = buildSacreCoeurMonument(scene);
 
   // 4e. Monument complet #7 : Le Panthéon & Place du Panthéon (+102, +26, +1913)
-  setLoading(86, 'Édification du Panthéon, de la triple coupole, du Pendule de Foucault et du Quartier Latin…');
+  setLoading(84, 'Édification du Panthéon, de la triple coupole, du Pendule de Foucault et du Quartier Latin…');
   const pantheon = buildPantheonMonument(scene);
 
-  // 4f. Axe Historique complet : Avenue des Champs-Élysées → Rond-Point → Jardins, Palais & Concorde
-  setLoading(89, "Déploiement de l'Avenue des Champs-Élysées jusqu'à la Concorde…");
+  // 4f. Monument complet #8 : Le Musée du Louvre, Cour Carrée, Colonnade de Perrault & Grande Pyramide
+  setLoading(86, 'Érection du Musée du Louvre, de la Pyramide de verre et de la Salle des États…');
+  const louvre = buildLouvreMonument(scene);
+
+  // 4f2. Monument complet #9 : Le Grand Palais, Grande Verrière Vert Réséda, Quadriges & Palais de la Découverte
+  setLoading(89, 'Assemblage du Grand Palais, de sa Grande Verrière (45 m) et du Grand Escalier d’Honneur…');
+  const grandPalais = buildGrandPalaisMonument(scene);
+
+  // 4g. Axe Historique complet : Avenue des Champs-Élysées → Rond-Point → Jardins, Palais & Concorde
+  setLoading(92, "Déploiement de l'Avenue des Champs-Élysées jusqu'à la Concorde…");
   const champsElysees = buildChampsElyseesAxe(scene);
 
   const detailedModules = {
@@ -203,6 +278,8 @@ function initApp() {
     'notre-dame': notreDame,
     'sacre-coeur': sacreCoeur,
     'pantheon': pantheon,
+    'louvre': louvre,
+    'grand-palais': grandPalais,
   };
 
   // 4. Système solaire & ombres dynamiques
@@ -234,13 +311,29 @@ function initApp() {
     },
   });
 
-  // 6. Visite guidée dynamique + audio-guide 360°
+  // Référence anticipée du planificateur d'itinéraires (permet d'effacer automatiquement un ancien tracé dès qu'on lance une visite guidée)
+  let itinerary = null;
+  function clearActiveItineraryForTour() {
+    if (!itinerary) return;
+    if (itinerary.state.activeRoute || itinerary.state.preview?.active) {
+      itinerary.setOpen(false);
+      itinerary.clearItinerary();
+    }
+  }
+
+  // 6. Visite guidée dynamique + audio-guide 360° + 32 monuments Découverte cliquables en 3D
   const tour = createTourSystem({
     scene,
     camera,
     domElement: ui.canvas,
     controller,
     ui,
+    monuments: MONUMENTS,
+    onSelectDiscoveryMonument(monumentId) {
+      setMonumentsDrawerOpen(false);
+      selectMonument(monumentId, { from3DClick: true });
+    },
+    onGuidedTourActivity: clearActiveItineraryForTour,
   });
 
   // 7. Vie parisienne (Halles + Tour Eiffel / Champ-de-Mars)
@@ -260,6 +353,8 @@ function initApp() {
     notreDame,
     sacreCoeur,
     pantheon,
+    louvre,
+    grandPalais,
     livingWorld,
     ui,
   });
@@ -277,39 +372,119 @@ function initApp() {
   function setMonumentsDrawerOpen(open) {
     ui.monumentsDrawer.hidden = !open;
     ui.btnMonumentsMenu.setAttribute('aria-expanded', String(open));
+    if (open && ui.monumentsSearch) {
+      ui.monumentsSearch.value = '';
+      renderMonumentsMenu('');
+      ui.monumentsSearch.focus();
+    }
   }
 
-  function renderMonumentsMenu() {
+  function normalizeSearchText(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+
+  function renderMonumentsMenu(query = '') {
     ui.monumentsList.innerHTML = '';
     monumentButtons.clear();
-    MONUMENTS.forEach((m) => {
-      const li = document.createElement('li');
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'monument-card-btn';
-      btn.dataset.monumentId = m.id;
-      const isDetailed = m.status === 'detailed';
-      btn.innerHTML = `
-        <div class="monument-card-top">
-          <span class="monument-card-name">${m.shortName}</span>
-          <span class="monument-badge ${isDetailed ? 'detailed' : 'lod'}">${isDetailed ? 'Complet' : 'LOD'}</span>
-        </div>
-        <span class="monument-card-district">${m.district}</span>
-      `;
-      btn.addEventListener('click', () => {
-        setMonumentsDrawerOpen(false);
-        selectMonument(m.id);
+    const q = normalizeSearchText(query).trim();
+
+    const matches = (m) => {
+      if (!q) return true;
+      const hay = normalizeSearchText(`${m.name} ${m.shortName} ${m.district} ${m.era}`);
+      return hay.includes(q);
+    };
+
+    const flagshipItems = MONUMENTS.filter((m) => (m.status === 'detailed' || m.plannedFull) && matches(m));
+    const discoveryItems = MONUMENTS.filter((m) => m.status !== 'detailed' && !m.plannedFull && matches(m));
+    const doneCount = flagshipItems.filter((m) => m.status === 'detailed').length;
+    const todoCount = flagshipItems.filter((m) => m.plannedFull).length;
+
+    const groups = [
+      {
+        title:
+          todoCount > 0
+            ? `Grands Monuments — Visites Guidées (${doneCount} complets • ${todoCount} à modéliser)`
+            : `Grands Monuments — Visites Guidées (${doneCount} complets)`,
+        cls: 'detailed',
+        items: flagshipItems,
+      },
+      {
+        title: `Monuments & Lieux de Paris (Fiches écrites & Photos) • ${discoveryItems.length}`,
+        cls: 'discovery',
+        items: discoveryItems,
+      },
+    ];
+
+    let totalRendered = 0;
+    groups.forEach((grp) => {
+      if (!grp.items.length) return;
+      totalRendered += grp.items.length;
+
+      const sec = document.createElement('div');
+      const heading = document.createElement('h3');
+      heading.className = `monuments-section-title ${grp.cls}`;
+      heading.textContent = grp.title;
+      sec.appendChild(heading);
+
+      const ul = document.createElement('ul');
+      ul.className = 'monuments-list';
+
+      grp.items.forEach((m) => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'monument-card-btn';
+        if (m.id === activeMonumentId) btn.classList.add('active');
+        btn.dataset.monumentId = m.id;
+        const isDetailed = m.status === 'detailed';
+        const isPlanned = Boolean(m.plannedFull);
+        const badgeClass = isDetailed ? 'detailed' : isPlanned ? 'planned' : 'discovery';
+        const badgeLabel = isDetailed ? 'Visite 3D' : isPlanned ? 'À modéliser' : 'Fiche & Photos';
+        btn.innerHTML = `
+          <div class="monument-card-top">
+            <span class="monument-card-name">${m.shortName}</span>
+            <span class="monument-badge ${badgeClass}">${badgeLabel}</span>
+          </div>
+          <span class="monument-card-district">${m.district}</span>
+        `;
+        btn.addEventListener('click', () => {
+          setMonumentsDrawerOpen(false);
+          selectMonument(m.id);
+        });
+        li.appendChild(btn);
+        ul.appendChild(li);
+        monumentButtons.set(m.id, btn);
       });
-      li.appendChild(btn);
-      ui.monumentsList.appendChild(li);
-      monumentButtons.set(m.id, btn);
+
+      sec.appendChild(ul);
+      ui.monumentsList.appendChild(sec);
+    });
+
+    if (totalRendered === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'monuments-empty';
+      empty.textContent = 'Aucun monument trouvé pour cette recherche.';
+      ui.monumentsList.appendChild(empty);
+    }
+  }
+
+  if (ui.monumentsSearch) {
+    ui.monumentsSearch.addEventListener('input', () => {
+      renderMonumentsMenu(ui.monumentsSearch.value);
     });
   }
 
-  function selectMonument(id, { immediate = false } = {}) {
+  function selectMonument(id, { immediate = false, from3DClick = false, keepItinerary = false } = {}) {
+    if (!immediate && !keepItinerary) {
+      clearActiveItineraryForTour();
+    }
     const mon = getMonumentById(id);
     activeMonumentId = mon.id;
     const detail = detailedModules[mon.id] || null;
+    const isDiscovery = mon.status === 'discovery';
 
     // Mise à jour menu monuments + bouton rapide
     monumentButtons.forEach((btn, btnId) => {
@@ -328,7 +503,13 @@ function initApp() {
                 ? '⇄ Notre-Dame'
                 : mon.id === 'notre-dame'
                   ? '⇄ Sacré-Cœur'
-                  : '⇄ Saint-Eustache';
+                  : mon.id === 'sacre-coeur'
+                    ? '⇄ Le Panthéon'
+                    : mon.id === 'pantheon'
+                      ? '⇄ Musée du Louvre'
+                      : mon.id === 'louvre'
+                        ? '⇄ Grand Palais'
+                        : '⇄ Saint-Eustache';
       ui.btnQuickHop.querySelector('span').textContent = nextHop;
     }
 
@@ -350,7 +531,7 @@ function initApp() {
       controller.setActiveMonumentContext({
         id: mon.id,
         colliders: [],
-        circleColliders: [{ x: mon.pos.x, z: mon.pos.z, r: 22 }],
+        circleColliders: [{ x: mon.pos.x, z: mon.pos.z, r: Math.min(28, (mon.hitRadius || 36) * 0.5) }],
         worldBounds: { minX: mon.pos.x - 320, maxX: mon.pos.x + 320, minZ: mon.pos.z - 320, maxZ: mon.pos.z + 320 },
         getFloorHeightAt: (x, z) => getParisElevation(x, z),
         fpsSpawnPos: new THREE.Vector3(mon.pos.x - 95, mon.groundY + 1.75, mon.pos.z + 95),
@@ -358,7 +539,7 @@ function initApp() {
       });
     }
 
-    // Visite guidée adaptée au monument
+    // Visite guidée adaptée au monument (ou mode Fiche Découverte sans audio)
     tour.setMonumentTour({
       monument: mon,
       introChapter: detail ? detail.introChapter : null,
@@ -370,7 +551,17 @@ function initApp() {
       controller.orbit.target.copy(mon.defaultTarget);
       controller.orbit.update();
     } else {
-      controller.flyArcTo(mon.defaultCameraPos, mon.defaultTarget);
+      const dist = camera.position.distanceTo(mon.defaultCameraPos);
+      if (isDiscovery && (from3DClick || dist < 520)) {
+        controller.flyTo(mon.defaultCameraPos, mon.defaultTarget, { duration: dist < 260 ? 1.25 : 1.7 });
+      } else {
+        controller.flyArcTo(mon.defaultCameraPos, mon.defaultTarget);
+      }
+    }
+
+    // Pour les 32 monuments Découverte : ouvre immédiatement la fiche écrite + photos (pas de visite guidée)
+    if (isDiscovery && !immediate) {
+      tour.openDiscoveryCard(mon);
     }
   }
 
@@ -379,7 +570,12 @@ function initApp() {
 
   // --- CONNEXION DES CONTRÔLES HUD ---
   ui.btnMonumentsMenu.addEventListener('click', () => {
-    setMonumentsDrawerOpen(ui.monumentsDrawer.hidden);
+    const nextOpen = ui.monumentsDrawer.hidden;
+    if (nextOpen) {
+      itinerary.stopDayPreview({ restoreDrawer: false });
+      itinerary.setOpen(false);
+    }
+    setMonumentsDrawerOpen(nextOpen);
   });
   ui.btnCloseMonuments.addEventListener('click', () => setMonumentsDrawerOpen(false));
   ui.btnQuickHop.addEventListener('click', () => {
@@ -397,7 +593,11 @@ function initApp() {
                 ? 'sacre-coeur'
                 : activeMonumentId === 'sacre-coeur'
                   ? 'pantheon'
-                  : 'saint-eustache';
+                  : activeMonumentId === 'pantheon'
+                    ? 'louvre'
+                    : activeMonumentId === 'louvre'
+                      ? 'grand-palais'
+                      : 'saint-eustache';
     selectMonument(nextId);
   });
 
@@ -443,6 +643,29 @@ function initApp() {
     renderer.setSize(w, h, false);
   });
 
+  // 9. Planificateur d'itinéraires touristiques 3D sur vraies rues OpenStreetMap
+  itinerary = createItineraryPlanner({
+    scene,
+    camera,
+    controller,
+    lighting,
+    monuments: MONUMENTS,
+    ui,
+    onFlyToMonument(monumentId) {
+      selectMonument(monumentId, { from3DClick: true, keepItinerary: true });
+    },
+    onSyncSunUI() {
+      syncSunSliderUI(lighting);
+      updatePlayButtonUI();
+    },
+    onCloseOtherPanels() {
+      setMonumentsDrawerOpen(false);
+      tour.stopAutoTour();
+      ui.sidebar.classList.add('collapsed');
+      ui.btnToggleSidebar.setAttribute('aria-expanded', 'false');
+    },
+  });
+
   // --- BOUCLE D'ANIMATION PRINCIPALE ---
   const clock = new THREE.Clock();
   let lastZoneCheck = 0;
@@ -468,6 +691,7 @@ function initApp() {
     controller.update(dt);
     lighting.syncToCamera(camera.position);
     tour.update(dt);
+    itinerary.update(dt);
 
     // Adaptation dynamique du near-plane selon l'altitude pour maximiser la précision du z-buffer (Seine / reflets)
     const targetNear = THREE.MathUtils.clamp(0.55 + Math.max(0, camera.position.y - 18) * 0.014, 0.55, 2.8);
@@ -488,6 +712,8 @@ function initApp() {
     notreDame.update(dt, nf, gg, activeMonumentId === 'notre-dame');
     sacreCoeur.update(dt, nf, gg, activeMonumentId === 'sacre-coeur');
     pantheon.update(dt, nf, gg, activeMonumentId === 'pantheon');
+    louvre.update(dt, nf, gg, activeMonumentId === 'louvre');
+    grandPalais.update(dt, nf, gg, activeMonumentId === 'grand-palais');
     champsElysees.update(dt, nf, camera.position);
     parisWorld.update(dt, nf, sunDir, scene.fog.color, scene.fog.density);
     livingWorld.update(dt, nf, activeMonumentId);
@@ -503,6 +729,7 @@ function initApp() {
   }
 
   animate();
+  itinerary.restoreFromUrlHash();
 
   window.__paris3d = {
     scene,
@@ -511,6 +738,7 @@ function initApp() {
     lighting,
     controller,
     tour,
+    itinerary,
     perf: perfManager,
     selectMonument,
     MONUMENTS,

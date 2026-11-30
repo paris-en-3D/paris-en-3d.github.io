@@ -531,9 +531,9 @@ export function buildParisEnvironment(
     envGroup.add(g);
   }
 
-  // Socle pavé continu calé au ras des îlots bâtis des Halles (sans marge vide autour)
-  addBox(272, 0.06, 254, -2, -0.04, 17, matSidewalk, { cast: false, receive: true });
-  addBox(92, 0.06, 62, 36, -0.04, -124, matSidewalk, { cast: false, receive: true });
+  // Socle pavé continu calé au ras des îlots bâtis des Halles (sans dépasser dans les îlots OSM voisins)
+  addBox(222, 0.06, 246, -2, -0.04, 18, matSidewalk, { cast: false, receive: true });
+  addBox(48, 0.06, 56, -118, -0.04, 44, matSidewalk, { cast: false, receive: true });
 
   // Chaussées principales propres avec carrefours bouclés (zéro cul-de-sac)
   addStreetRoad(282, 11.2, 1, -36, Math.PI * 0.5, { withKerbs: false });  // Rue Coquillière (Ouest) + Rue Rambuteau (Est) : x ∈ [-140, +142]
@@ -1074,19 +1074,85 @@ export function buildParisEnvironment(
   const bourseGroup = new THREE.Group();
   bourseGroup.position.set(-112, 0, 44);
   envGroup.add(bourseGroup);
+  // Rotonde principale en pierre de taille + corniche haute + pilastres verticaux
   addCylinder(20, 20.6, 20, 32, 0, 10, 0, matStoneFacade, { parent: bourseGroup });
   addCylinder(21.2, 21.2, 1.4, 32, 0, 20.6, 0, matStoneTrim, { parent: bourseGroup });
-  const bourseDome = new THREE.Mesh(
-    new THREE.SphereGeometry(18.0, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.48),
+  addCylinder(19.6, 20.1, 1.8, 32, 0, 21.9, 0, matStoneTrim, { parent: bourseGroup });
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(1.1, 19.6, 0.9), matStoneTrim);
+    pil.position.set(Math.cos(a) * 20.3, 10, Math.sin(a) * 20.3);
+    pil.rotation.y = -a;
+    pil.receiveShadow = true;
+    bourseGroup.add(pil);
+  }
+  // Avant-corps & péristyle d'entrée classique côté Est (+X vers Saint-Eustache)
+  addBox(4.2, 19.6, 13.5, 20.4, 9.8, 0, matStoneFacade, { parent: bourseGroup });
+  [-4.8, -1.6, 1.6, 4.8].forEach((cz) => {
+    addCylinder(0.48, 0.55, 13.5, 10, 22.8, 12.6, cz, matStoneTrim, { parent: bourseGroup });
+  });
+  addBox(3.4, 1.4, 14.2, 21.8, 20.0, 0, matStoneTrim, { parent: bourseGroup });
+
+  // Coupole réaliste de la Bourse de Commerce :
+  // 1) Base opaque en zinc parisien (partie basse de la coupole, phi ∈ [0.26π, 0.50π])
+  const bourseLowerDome = new THREE.Mesh(
+    new THREE.SphereGeometry(18.2, 32, 12, 0, Math.PI * 2, Math.PI * 0.26, Math.PI * 0.24),
+    matZincRoof
+  );
+  bourseLowerDome.position.y = 21.6;
+  bourseLowerDome.castShadow = true;
+  bourseLowerDome.receiveShadow = true;
+  bourseGroup.add(bourseLowerDome);
+
+  // 2) Voûte intérieure opaque sous la verrière (évite de voir les immeubles derrière à travers la coupole !)
+  const bourseInnerBacking = new THREE.Mesh(
+    new THREE.SphereGeometry(17.5, 24, 10, 0, Math.PI * 2, 0, Math.PI * 0.29),
+    matStoneTrim
+  );
+  bourseInnerBacking.position.y = 21.6;
+  bourseGroup.add(bourseInnerBacking);
+
+  // 3) Verrière zénithale supérieure métallique + nervures méridiennes et anneaux concentriques
+  const bourseGlassCap = new THREE.Mesh(
+    new THREE.SphereGeometry(18.1, 32, 12, 0, Math.PI * 2, 0, Math.PI * 0.27),
     matGlassModern
   );
-  bourseDome.position.y = 21.2;
-  bourseGroup.add(bourseDome);
-  const bourseLantern = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 4.2, 12), matLead);
-  bourseLantern.position.y = 39.6;
-  bourseGroup.add(bourseLantern);
+  bourseGlassCap.position.y = 21.6;
+  bourseGroup.add(bourseGlassCap);
+
+  // Anneaux horizontaux de la charpente métallique (transition zinc/verrière + couronne haute)
+  [0.265, 0.17, 0.085].forEach((phiFrac) => {
+    const phi = Math.PI * phiFrac;
+    const rRing = Math.sin(phi) * 18.25;
+    const yRing = 21.6 + Math.cos(phi) * 18.25;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rRing, 0.22, 8, 32), matLead);
+    ring.rotation.x = Math.PI * 0.5;
+    ring.position.y = yRing;
+    bourseGroup.add(ring);
+  });
+
+  // 12 nervures méridiennes métalliques de la coupole (arc de la corniche jusqu'au lanterneau)
+  const ribGeo = new THREE.TorusGeometry(18.25, 0.19, 6, 18, Math.PI * 0.44);
+  for (let r = 0; r < 12; r++) {
+    const rib = new THREE.Mesh(ribGeo, matLead);
+    rib.position.y = 21.6;
+    rib.rotation.y = (r / 12) * Math.PI * 2;
+    rib.rotation.z = Math.PI * 0.03;
+    bourseGroup.add(rib);
+  }
+
+  // Lanterneau sommital assis sur la couronne métallique + épi doré
+  addCylinder(2.9, 3.3, 1.4, 16, 0, 39.6, 0, matStoneTrim, { parent: bourseGroup });
+  addCylinder(2.1, 2.3, 2.6, 16, 0, 41.4, 0, matZincRoof, { parent: bourseGroup });
+  const bourseLanternCap = new THREE.Mesh(new THREE.ConeGeometry(2.5, 2.2, 16), matLead);
+  bourseLanternCap.position.y = 43.8;
+  bourseGroup.add(bourseLanternCap);
+  addCylinder(0.12, 0.28, 2.2, 8, 0, 45.8, 0, matGold, { parent: bourseGroup });
+
+  // Colonne Médicis (1574, 31 m) adossée au sud-est + sphère armillaire sommitale
   addCylinder(1.2, 1.4, 31, 16, 15.5, 15.5, 15.5, matStoneFacade, { parent: bourseGroup });
   addCylinder(1.85, 1.85, 1.2, 16, 15.5, 31.4, 15.5, matStoneTrim, { parent: bourseGroup });
+  addCylinder(1.35, 1.5, 1.8, 12, 15.5, 32.8, 15.5, matLead, { parent: bourseGroup });
 
   // E. Colonnes Morris parisiennes (affiches spectacles) + Kiosque à journaux + Fontaine Wallace
   const matMorrisPoster = new THREE.MeshStandardMaterial({ map: createMorrisPosterTexture(), roughness: 0.62 });

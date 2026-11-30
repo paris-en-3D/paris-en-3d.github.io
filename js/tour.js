@@ -33,10 +33,91 @@ export function createTourSystem({
   domElement,
   controller,
   ui,
+  monuments = [],
+  onSelectDiscoveryMonument = null,
+  onGuidedTourActivity = null,
 }) {
   const markersGroup = new THREE.Group();
   markersGroup.name = 'TourPOIMarkers';
   scene.add(markersGroup);
+
+  // --- REPÈRES 3D CLIQUABLES DES 32 MONUMENTS DÉCOUVERTE (2 InstancedMesh = 2 DC, 0 DC hit-volumes) ---
+  const discoveryMonuments = monuments.filter((m) => m.status === 'discovery');
+  const discoveryGroup = new THREE.Group();
+  discoveryGroup.name = 'ParisDiscoveryLandmarks';
+  scene.add(discoveryGroup);
+
+  const discoveryHitTargets = [];
+  const discoveryMeta = [];
+  let discoveryCoreInst = null;
+  let discoveryRingInst = null;
+  const discColorIdle = new THREE.Color(0x7ac7ff);
+  const discColorHot = new THREE.Color(0xffe08a);
+  const discDummy = new THREE.Object3D();
+
+  if (discoveryMonuments.length > 0) {
+    const discCoreMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: new THREE.Color(0x3a92e0),
+      emissiveIntensity: 0.72,
+      roughness: 0.25,
+      metalness: 0.45,
+    });
+    const discRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.78,
+      side: THREE.DoubleSide,
+    });
+    const ringGeo = new THREE.TorusGeometry(4.4, 0.36, 8, 22);
+    ringGeo.rotateX(Math.PI * 0.5);
+
+    discoveryCoreInst = new THREE.InstancedMesh(new THREE.OctahedronGeometry(2.6, 0), discCoreMat, discoveryMonuments.length);
+    discoveryRingInst = new THREE.InstancedMesh(ringGeo, discRingMat, discoveryMonuments.length);
+    discoveryCoreInst.frustumCulled = false;
+    discoveryRingInst.frustumCulled = false;
+    discoveryGroup.add(discoveryCoreInst, discoveryRingInst);
+
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+    const unitSphere = new THREE.SphereGeometry(1, 8, 6);
+
+    discoveryMonuments.forEach((m, i) => {
+      const pinH = m.pinHeight || 42;
+      const hitR = m.hitRadius || 38;
+      const pinY = m.pos.y + pinH;
+
+      discoveryCoreInst.setColorAt(i, discColorIdle);
+      discoveryRingInst.setColorAt(i, discColorIdle);
+
+      // Volume cliquable sur la silhouette 3D du monument
+      const bodyHit = new THREE.Mesh(unitSphere, hitMat);
+      bodyHit.position.set(m.pos.x, m.pos.y + Math.min(26, pinH * 0.42), m.pos.z);
+      bodyHit.scale.setScalar(hitR);
+      bodyHit.userData.discoveryMonument = m;
+      discoveryGroup.add(bodyHit);
+      discoveryHitTargets.push(bodyHit);
+
+      // Volume cliquable sur le repère flottant au-dessus du monument
+      const pinHit = new THREE.Mesh(unitSphere, hitMat);
+      pinHit.position.set(m.pos.x, pinY, m.pos.z);
+      pinHit.scale.setScalar(Math.max(12, hitR * 0.42));
+      pinHit.userData.discoveryMonument = m;
+      discoveryGroup.add(pinHit);
+      discoveryHitTargets.push(pinHit);
+
+      discoveryMeta.push({
+        monument: m,
+        x: m.pos.x,
+        y: pinY,
+        z: m.pos.z,
+        phase: i * 0.68,
+        pinHit,
+        lastHot: false,
+      });
+    });
+    if (discoveryCoreInst.instanceColor) discoveryCoreInst.instanceColor.needsUpdate = true;
+    if (discoveryRingInst.instanceColor) discoveryRingInst.instanceColor.needsUpdate = true;
+  }
 
   const glowTex = createGlowSpriteTexture();
   const raycaster = new THREE.Raycaster();
@@ -73,6 +154,7 @@ export function createTourSystem({
   const state = {
     activeIndex: -1, // -2 = Prologue 360°, 0..N-1 = POIs, -1 = aucun
     hoveredIndex: -1,
+    hoveredDiscoveryId: null,
     markersVisible: true,
     elapsed: 0,
     isAutoTour: false,
@@ -593,14 +675,32 @@ export function createTourSystem({
     ui.poiList.innerHTML = '';
     listButtons = [];
 
-    if (currentPois.length === 0 && currentMonument) {
+    const isDiscovery = currentPois.length === 0 && currentMonument;
+    if (ui.sidebarEyebrow) {
+      ui.sidebarEyebrow.textContent = isDiscovery ? 'Fiche Monument' : 'Visite Guidée';
+    }
+    if (ui.sidebarIntro) ui.sidebarIntro.hidden = Boolean(isDiscovery);
+    if (ui.audioGuideBox) ui.audioGuideBox.hidden = Boolean(isDiscovery);
+    if (ui.sidebarFooter) ui.sidebarFooter.hidden = Boolean(isDiscovery);
+
+    if (isDiscovery) {
       const li = document.createElement('li');
       li.className = 'lod-notice';
+      const plannedTag = currentMonument.plannedFull
+        ? '<span class="lod-badge planned">Modélisation complète &amp; visite guidée à venir</span>'
+        : '';
       li.innerHTML = `
         <strong>${currentMonument.name}</strong>
         <p>${currentMonument.summary}</p>
-        <span class="lod-badge">Aperçu LOD dans Paris • Modélisation détaillée prévue dans une prochaine étape</span>
+        <span class="lod-badge">${currentMonument.district}</span>
+        ${plannedTag}
       `;
+      const reopenBtn = document.createElement('button');
+      reopenBtn.type = 'button';
+      reopenBtn.className = 'nav-btn primary discovery-reopen-btn';
+      reopenBtn.textContent = 'Afficher la fiche & photos';
+      reopenBtn.addEventListener('click', () => openDiscoveryCard(currentMonument));
+      li.appendChild(reopenBtn);
       ui.poiList.appendChild(li);
       ui.btnPrevPoi.disabled = true;
       ui.btnNextPoi.disabled = true;
@@ -632,12 +732,20 @@ export function createTourSystem({
     });
   }
 
+  function clearHoverTooltip() {
+    state.hoveredIndex = -1;
+    state.hoveredDiscoveryId = null;
+    if (ui.tooltip) ui.tooltip.hidden = true;
+    domElement.classList.remove('pointer-hover');
+  }
+
   function setMonumentTour({ monument, introChapter = null, pois = [] }) {
     if (state.isAutoTour) {
       state.isAutoTour = false;
       state.isPaused = false;
     }
     stopVoice();
+    clearHoverTooltip();
     if (ui.poiCard.open) ui.poiCard.close();
 
     currentMonument = monument;
@@ -673,7 +781,7 @@ export function createTourSystem({
       state.activeIndex === -2
         ? '360°'
         : total === 0
-          ? 'LOD'
+          ? 'Fiche'
           : `${state.activeIndex >= 0 ? state.activeIndex + 1 : 0} / ${total}`;
 
     markerObjects.forEach((m, idx) => {
@@ -686,11 +794,14 @@ export function createTourSystem({
 
   function showChapterCard(chapter, badgeText, showFpsBtn = true, stepKey = null) {
     ui.cardIndex.textContent = badgeText;
+    ui.cardIndex.classList.remove('is-discovery');
     ui.cardEra.textContent = chapter.era;
     ui.cardTitle.textContent = chapter.title;
     ui.cardLocation.textContent = chapter.location;
     ui.cardHistory.textContent = chapter.history;
     ui.cardAnecdote.textContent = chapter.anecdote;
+    if (ui.btnCardSpeak) ui.btnCardSpeak.hidden = false;
+    if (ui.poiCardActions) ui.poiCardActions.hidden = false;
     if (ui.cardEnterFpsBtn) {
       ui.cardEnterFpsBtn.hidden = !showFpsBtn;
     }
@@ -704,6 +815,38 @@ export function createTourSystem({
     );
     renderChapterPhotos(resolvedKey);
 
+    if (!ui.poiCard.open) {
+      ui.poiCard.show();
+    }
+  }
+
+  /**
+   * Fiche écrite + galerie photos uniquement (aucune visite guidée ni voix off)
+   * pour les 32 monuments Découverte de Paris 3D.
+   */
+  function openDiscoveryCard(monument) {
+    if (!monument) return;
+    if (state.isAutoTour) {
+      stopAutoTour({ keepCard: true });
+    } else {
+      stopVoice();
+    }
+    clearHoverTooltip();
+    state.activeIndex = -1;
+    ui.cardIndex.textContent = 'Fiche Découverte';
+    ui.cardIndex.classList.add('is-discovery');
+    ui.cardEra.textContent = monument.era || 'Patrimoine parisien';
+    ui.cardTitle.textContent = monument.name;
+    ui.cardLocation.textContent = monument.district || 'Paris';
+    ui.cardHistory.textContent = monument.summary || '';
+    ui.cardAnecdote.textContent = monument.anecdote || '';
+    if (ui.btnCardSpeak) ui.btnCardSpeak.hidden = true;
+    if (ui.cardPrevBtn) ui.cardPrevBtn.hidden = true;
+    if (ui.cardNextBtn) ui.cardNextBtn.hidden = true;
+    if (ui.cardEnterFpsBtn) ui.cardEnterFpsBtn.hidden = true;
+    if (ui.poiCardActions) ui.poiCardActions.hidden = true;
+
+    renderChapterPhotos(`${monument.id}/intro`);
     if (!ui.poiCard.open) {
       ui.poiCard.show();
     }
@@ -750,6 +893,10 @@ export function createTourSystem({
       'arc-de-triomphe': "de l'Arc de Triomphe de l'Étoile",
       'palais-garnier': 'du Palais Garnier',
       'notre-dame': 'de la Cathédrale Notre-Dame de Paris',
+      'sacre-coeur': 'de la Basilique du Sacré-Cœur de Montmartre',
+      'pantheon': 'du Panthéon',
+      'louvre': 'du Musée du Louvre',
+      'grand-palais': 'du Grand Palais',
     };
     let deMonName = byId[monument.id];
     if (!deMonName) {
@@ -788,6 +935,9 @@ export function createTourSystem({
   }
 
   function playAutoStep(stepIndex) {
+    if (typeof onGuidedTourActivity === 'function') {
+      onGuidedTourActivity();
+    }
     clearSpeechTimers();
     pendingNextStep = null;
     state.isAutoTour = true;
@@ -1002,6 +1152,9 @@ export function createTourSystem({
 
   function selectPoi(index) {
     if (!currentPois.length) return;
+    if (typeof onGuidedTourActivity === 'function') {
+      onGuidedTourActivity();
+    }
     stopVoice();
     const wrapped = ((index % currentPois.length) + currentPois.length) % currentPois.length;
     const poi = currentPois[wrapped];
@@ -1036,18 +1189,25 @@ export function createTourSystem({
   function setMarkersVisible(visible) {
     state.markersVisible = visible;
     markersGroup.visible = visible;
+    discoveryGroup.visible = visible;
     if (!visible) {
+      state.hoveredIndex = -1;
+      state.hoveredDiscoveryId = null;
       ui.tooltip.hidden = true;
       domElement.classList.remove('pointer-hover');
     }
   }
 
-  function pickMarker(clientX, clientY) {
-    if (!state.markersVisible || controller.pointerLock.isLocked || !hitTargets.length) return -1;
+  function setRayFromPointer(clientX, clientY) {
     const rect = domElement.getBoundingClientRect();
     pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
     pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointerNDC, camera);
+  }
+
+  function pickMarker(clientX, clientY) {
+    if (!state.markersVisible || controller.pointerLock.isLocked || !hitTargets.length) return -1;
+    setRayFromPointer(clientX, clientY);
     const hits = raycaster.intersectObjects(hitTargets, false);
     if (hits.length > 0) {
       return hits[0].object.userData.poiIndex;
@@ -1055,13 +1215,35 @@ export function createTourSystem({
     return -1;
   }
 
+  function pickDiscoveryMonument(clientX, clientY) {
+    if (!state.markersVisible || controller.pointerLock.isLocked || !discoveryHitTargets.length) return null;
+    setRayFromPointer(clientX, clientY);
+    const hits = raycaster.intersectObjects(discoveryHitTargets, false);
+    if (hits.length > 0) {
+      return hits[0].object.userData.discoveryMonument || null;
+    }
+    return null;
+  }
+
   domElement.addEventListener('pointermove', (e) => {
     const idx = pickMarker(e.clientX, e.clientY);
     state.hoveredIndex = idx;
     if (idx >= 0 && currentPois[idx]) {
+      state.hoveredDiscoveryId = null;
       const poi = currentPois[idx];
       domElement.classList.add('pointer-hover');
       ui.tooltip.textContent = `${idx + 1}. ${poi.shortTitle}`;
+      ui.tooltip.style.left = `${e.clientX}px`;
+      ui.tooltip.style.top = `${e.clientY}px`;
+      ui.tooltip.hidden = false;
+      return;
+    }
+    const disc = pickDiscoveryMonument(e.clientX, e.clientY);
+    state.hoveredDiscoveryId = disc ? disc.id : null;
+    if (disc) {
+      const arr = (disc.district || '').split('•')[0].trim();
+      domElement.classList.add('pointer-hover');
+      ui.tooltip.textContent = arr ? `✦ ${disc.shortName} • ${arr}` : `✦ ${disc.shortName}`;
       ui.tooltip.style.left = `${e.clientX}px`;
       ui.tooltip.style.top = `${e.clientY}px`;
       ui.tooltip.hidden = false;
@@ -1071,11 +1253,22 @@ export function createTourSystem({
     }
   });
 
+  domElement.addEventListener('pointerleave', clearHoverTooltip);
+
   domElement.addEventListener('pointerup', (e) => {
     if (e.button !== 0 || controller.wasDragGesture()) return;
     const idx = pickMarker(e.clientX, e.clientY);
     if (idx >= 0) {
       selectPoi(idx);
+      return;
+    }
+    const disc = pickDiscoveryMonument(e.clientX, e.clientY);
+    if (disc) {
+      if (typeof onSelectDiscoveryMonument === 'function') {
+        onSelectDiscoveryMonument(disc.id);
+      } else {
+        openDiscoveryCard(disc);
+      }
     }
   });
 
@@ -1126,9 +1319,17 @@ export function createTourSystem({
   if (ui.lightboxPrev) ui.lightboxPrev.addEventListener('click', () => stepPhoto(-1));
   if (ui.lightboxNext) ui.lightboxNext.addEventListener('click', () => stepPhoto(1));
   if (ui.lightboxClose) ui.lightboxClose.addEventListener('click', closePhotoLightbox);
-  if (ui.photoLightbox) {
-    ui.photoLightbox.addEventListener('click', (e) => {
-      if (e.target === ui.photoLightbox) closePhotoLightbox();
+  if (ui.photoLightbox && !('closedBy' in HTMLDialogElement.prototype)) {
+    const isOutside = (ev, dlg) => {
+      const r = dlg.getBoundingClientRect();
+      return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    ui.photoLightbox.addEventListener('pointerdown', (e) => {
+      pressedOutside = isOutside(e, ui.photoLightbox);
+    });
+    ui.photoLightbox.addEventListener('pointerup', (e) => {
+      if (pressedOutside && isOutside(e, ui.photoLightbox)) closePhotoLightbox();
     });
   }
   window.addEventListener('keydown', (e) => {
@@ -1166,22 +1367,69 @@ export function createTourSystem({
   });
 
   function update(dt) {
-    if (!state.markersVisible || !markerObjects.length) return;
+    if (!state.markersVisible) return;
     state.elapsed += dt;
-    markerObjects.forEach((m, idx) => {
-      const isAct = idx === state.activeIndex || idx === state.hoveredIndex;
-      m.group.position.y = m.baseY + Math.sin(state.elapsed * 2.1 + m.phase) * 0.28;
-      m.core.rotation.y += dt * (isAct ? 2.2 : 1.1);
-      m.ring.rotation.z -= dt * 0.9;
-      const pulse = (isAct ? 1.25 : 1.0) + Math.sin(state.elapsed * 3.0 + m.phase) * 0.1;
-      m.ring.scale.setScalar(pulse);
-      m.sprite.scale.setScalar((isAct ? 3.5 : 2.6) + Math.sin(state.elapsed * 2.6 + m.phase) * 0.25);
-    });
+
+    if (markerObjects.length) {
+      markerObjects.forEach((m, idx) => {
+        const isAct = idx === state.activeIndex || idx === state.hoveredIndex;
+        m.group.position.y = m.baseY + Math.sin(state.elapsed * 2.1 + m.phase) * 0.28;
+        m.core.rotation.y += dt * (isAct ? 2.2 : 1.1);
+        m.ring.rotation.z -= dt * 0.9;
+        const pulse = (isAct ? 1.25 : 1.0) + Math.sin(state.elapsed * 3.0 + m.phase) * 0.1;
+        m.ring.scale.setScalar(pulse);
+        m.sprite.scale.setScalar((isAct ? 3.5 : 2.6) + Math.sin(state.elapsed * 2.6 + m.phase) * 0.25);
+      });
+    }
+
+    if (discoveryCoreInst && discoveryRingInst && discoveryMeta.length) {
+      const activeDiscId = currentMonument && currentMonument.status === 'discovery' ? currentMonument.id : null;
+      let colorDirty = false;
+      const cx = camera.position.x;
+      const cy = camera.position.y;
+      const cz = camera.position.z;
+
+      for (let i = 0; i < discoveryMeta.length; i++) {
+        const dm = discoveryMeta[i];
+        const isHot = dm.monument.id === state.hoveredDiscoveryId || dm.monument.id === activeDiscId;
+        const dist = Math.hypot(cx - dm.x, cy - dm.y, cz - dm.z);
+        const distScale = THREE.MathUtils.clamp(dist / 360, 0.52, 2.75) * (isHot ? 1.3 : 1.0);
+        const bob = Math.sin(state.elapsed * 1.85 + dm.phase) * 1.15 * Math.min(1.8, distScale);
+        const py = dm.y + bob;
+
+        discDummy.position.set(dm.x, py, dm.z);
+        discDummy.rotation.set(0, state.elapsed * (isHot ? 2.0 : 0.95) + dm.phase, 0);
+        discDummy.scale.setScalar(distScale);
+        discDummy.updateMatrix();
+        discoveryCoreInst.setMatrixAt(i, discDummy.matrix);
+
+        const ringPulse = distScale * (1.0 + Math.sin(state.elapsed * 2.6 + dm.phase) * 0.1);
+        discDummy.rotation.set(0, -state.elapsed * 0.75 + dm.phase, 0);
+        discDummy.scale.setScalar(ringPulse);
+        discDummy.updateMatrix();
+        discoveryRingInst.setMatrixAt(i, discDummy.matrix);
+
+        if (isHot !== dm.lastHot) {
+          dm.lastHot = isHot;
+          const col = isHot ? discColorHot : discColorIdle;
+          discoveryCoreInst.setColorAt(i, col);
+          discoveryRingInst.setColorAt(i, col);
+          colorDirty = true;
+        }
+      }
+      discoveryCoreInst.instanceMatrix.needsUpdate = true;
+      discoveryRingInst.instanceMatrix.needsUpdate = true;
+      if (colorDirty) {
+        if (discoveryCoreInst.instanceColor) discoveryCoreInst.instanceColor.needsUpdate = true;
+        if (discoveryRingInst.instanceColor) discoveryRingInst.instanceColor.needsUpdate = true;
+      }
+    }
   }
 
   return {
     state,
     setMonumentTour,
+    openDiscoveryCard,
     selectPoi,
     nextPoi,
     prevPoi,

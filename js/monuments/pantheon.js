@@ -1512,13 +1512,13 @@ export function buildPantheonMonument(scene) {
    *    - Lycée Henri-IV & Tour Clovis (vestige roman de l'Abbaye Sainte-Geneviève)
    * ==========================================================================
    */
-  // Grand plateau pavé de la Place du Panthéon (ancré jusqu'à -3 m sur les bords pour zéro vide sur la colline !)
-  addBox(228, 3.0, 174, -8, -1.46, 0, matCobble, { cast: false, parent: envGroup });
-  // Chaussée circulaire entourant le Panthéon & raccordement axial de la Rue Soufflot (-X)
-  addBox(74, 0.14, 24, -104, 0.08, 0, matAsphalt, { cast: false, parent: envGroup });
-  addBox(140, 0.14, 15, 4, 0.08, -56, matAsphalt, { cast: false, parent: envGroup });
-  addBox(140, 0.14, 15, 4, 0.08, +56, matAsphalt, { cast: false, parent: envGroup });
-  addBox(15, 0.14, 126, +66, 0.08, 0, matAsphalt, { cast: false, parent: envGroup });
+  // Grand plateau pavé de la Place du Panthéon (calé à +0,01 m pour laisser les rues OSM arriver sans jamais passer dessous)
+  addBox(228, 3.0, 174, -8, -1.49, 0, matCobble, { cast: false, parent: envGroup });
+  // Chaussée circulaire entourant le Panthéon & raccordement axial de la Rue Soufflot (-X) à niveau exact des rues OSM (+0,075 m)
+  addBox(74, 0.10, 24, -104, 0.025, 0, matAsphalt, { cast: false, parent: envGroup });
+  addBox(140, 0.10, 15, 4, 0.025, -56, matAsphalt, { cast: false, parent: envGroup });
+  addBox(140, 0.10, 15, 4, 0.025, +56, matAsphalt, { cast: false, parent: envGroup });
+  addBox(15, 0.10, 126, +66, 0.025, 0, matAsphalt, { cast: false, parent: envGroup });
 
   // Grille basse en fer forgé & bornes en pierre entourant le parvis immédiat
   for (let gx = -66; gx <= 56; gx += 6) {
@@ -1574,13 +1574,18 @@ export function buildPantheonMonument(scene) {
     const sem = new THREE.Group();
     sem.position.set(86, 0, -56);
     sem.rotation.y = 0.28;
-    // Nef principale & toiture ardoise pentue (fondation -5 m)
+    // Nef principale & toiture ardoise pentue à double versant (prisme triangulaire propre, fondation -5 m)
     addBox(44, 24, 22, 8, 7.0, 0, matStoneWarm, { parent: sem });
-    const semRoof = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 15.5, 44, 3), matSlate);
-    semRoof.rotation.z = Math.PI * 0.5;
-    semRoof.rotation.x = Math.PI * 0.5;
-    semRoof.scale.set(0.65, 1.0, 1.0);
-    semRoof.position.set(8, 22.8, 0);
+    const semGableShape = new THREE.Shape();
+    semGableShape.moveTo(-11.4, 0);
+    semGableShape.lineTo(11.4, 0);
+    semGableShape.lineTo(0, 10.2);
+    semGableShape.closePath();
+    const semRoofGeo = new THREE.ExtrudeGeometry(semGableShape, { depth: 44.4, bevelEnabled: false });
+    semRoofGeo.rotateY(Math.PI * 0.5);
+    semRoofGeo.translate(-22.2, 0, 0);
+    const semRoof = new THREE.Mesh(semRoofGeo, matSlate);
+    semRoof.position.set(8, 19.0, 0);
     sem.add(semRoof);
     // Façade occidentale Renaissance emblématique à 3 niveaux + rosace centrale + fronton triangulaire aigu
     addBox(3.6, 28, 18, -14.5, 9.5, 0, matStoneLight, { parent: sem });

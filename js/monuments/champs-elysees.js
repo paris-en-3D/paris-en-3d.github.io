@@ -471,17 +471,17 @@ export function buildChampsElyseesAxe(scene) {
       return m;
     })()
   );
-  // Chaussée pavée des Jardins jusqu'à l'entrée de la Concorde (s = 1248 .. 2005)
+  // Chaussée pavée des Jardins jusqu'à la jonction exacte sur la chaussée OSM Ouest de la Concorde (s = 1248 .. 2024)
   champsStaticGroup.add(
     (() => {
-      const m = new THREE.Mesh(buildSlopeRibbonGeo(1248, 2005, -15, 15, 0.18, 1, 36, 20), matChampsCobble);
+      const m = new THREE.Mesh(buildSlopeRibbonGeo(1248, 2024, -15, 15, 0.14, 1, 36, 20), matChampsCobble);
       m.castShadow = false;
       m.receiveShadow = true;
       return m;
     })()
   );
 
-  // Larges trottoirs-promenades Wilmotte en granit : 20 m sur le Haut (s = 136..1108), 14 m dans les Jardins (1248..1998)
+  // Larges trottoirs-promenades Wilmotte en granit : 20 m sur le Haut (s = 136..1108), 14 m dans les Jardins (avec passages nets aux avenues OSM)
   [-1, 1].forEach((side) => {
     const lxA = side > 0 ? 15 : -35;
     const lxB = side > 0 ? 35 : -15;
@@ -500,20 +500,25 @@ export function buildChampsElyseesAxe(scene) {
 
     const lxJA = side > 0 ? 15 : -29;
     const lxJB = side > 0 ? 29 : -15;
-    const mJard = new THREE.Mesh(buildSlopeRibbonGeo(1248, 1998, lxJA, lxJB, 0.28, 1.5, 18, 22), matChampsGranite);
-    mJard.castShadow = false;
-    mJard.receiveShadow = true;
-    champsStaticGroup.add(mJard);
+    // Découpe propre pour laisser passer à niveau les vraies avenues OSM (Selves, Winston-Churchill, Marigny, Dutuit)
+    const jardSegs = side > 0
+      ? [[1248, 1534], [1570, 2002]]
+      : [[1248, 1400], [1424, 1534], [1572, 1712], [1740, 2002]];
+    jardSegs.forEach(([s0, s1]) => {
+      const mJard = new THREE.Mesh(buildSlopeRibbonGeo(s0, s1, lxJA, lxJB, 0.22, 1.5, 12, 10), matChampsGranite);
+      mJard.castShadow = false;
+      mJard.receiveShadow = true;
+      champsStaticGroup.add(mJard);
+    });
   });
 
-  // Rues transversales majeures du Haut + passages piétons zébrés aux carrefours
+  // Rues transversales majeures du Haut (calées au ras des façades ±58 m pour raccorder net aux vraies rues OSM !)
   const crossStreets = [
-    { s: 135, halfW: 9, span: 105 },   // Presbourg / Tilsitt
-    { s: 310, halfW: 9, span: 112 },   // Galilée / Balzac
-    { s: 485, halfW: 12, span: 125 },  // Avenue George-V / Washington
-    { s: 675, halfW: 10, span: 112 },  // Pierre-Charron / Berri
-    { s: 865, halfW: 11, span: 115 },  // Marbeuf / La Boétie
-    { s: 1177.6, halfW: 14, span: 185 }, // Franklin-Roosevelt / Montaigne au Rond-Point
+    { s: 310, halfW: 8.5, span: 58 },   // Galilée / Balzac
+    { s: 485, halfW: 11, span: 58 },    // Avenue George-V / Washington
+    { s: 675, halfW: 9.5, span: 58 },   // Pierre-Charron / Berri
+    { s: 865, halfW: 10, span: 58 },    // Marbeuf / La Boétie
+    { s: 1177.6, halfW: 13, span: 115 }, // Franklin-Roosevelt / Montaigne au Rond-Point
   ];
 
   crossStreets.forEach(({ s, halfW, span }) => {
@@ -739,32 +744,36 @@ export function buildChampsElyseesAxe(scene) {
    * 4. JARDINS DES CHAMPS-ÉLYSÉES, WINSTON-CHURCHILL, PETIT & GRAND PALAIS
    * ==========================================================================
    */
-  // Carrés verts des Jardins & Allées sablées transversales (lx ∈ [29, 132] & [-132, -29])
+  // Carrés verts des Jardins & Allées sablées transversales (posés à y_top=0,030 m SOUS les routes OSM 0,048..0,064 m !)
+  // Bornés proprement à |lx| <= 112 pour ne jamais mordre sur l'Avenue Gabriel ni sur le Cours la Reine OSM !
   const gardenZones = [
-    { side: 1, s0: 1255, s1: 1580 },
-    { side: 1, s0: 1620, s1: 1978 },
-    { side: -1, s0: 1255, s1: 1625 },
-    { side: -1, s0: 1775, s1: 1978 },
+    { side: 1, s0: 1260, s1: 1532 },
+    { side: 1, s0: 1572, s1: 1996 },
+    { side: -1, s0: 1260, s1: 1398 },
+    { side: -1, s0: 1424, s1: 1532 },
+    { side: -1, s0: 1742, s1: 1996 },
   ];
   gardenZones.forEach(({ side, s0, s1 }) => {
-    const w = 98;
+    const w = 82;
     const d = s1 - s0;
     const lx = side * (29 + w * 0.5);
     const lz = (s0 + s1) * 0.5;
-    addPaletteBox(w, 0.18, d, 0, 1, lx, 0.06, lz);
+    addPaletteBox(w, 0.04, d, 0, 1, lx, 0.01, lz, { cast: false });
     // Allée sablée longitudinale + allées croisées + bassin central
-    addPaletteBox(8.5, 0.14, d - 16, 1, 1, lx, 0.14, lz);
-    addPaletteBox(w - 16, 0.14, 7.5, 1, 1, lx, 0.14, lz);
-    addStaticMesh(new THREE.CylinderGeometry(6.8, 7.1, 0.65, 18), matChampsClassicalStone, lx, 0.34, lz);
-    addStaticMesh(new THREE.CylinderGeometry(5.9, 5.9, 0.18, 18), matChampsGlassWater, lx, 0.64, lz, { cast: false });
+    addPaletteBox(7.5, 0.04, Math.max(20, d - 16), 1, 1, lx, 0.018, lz, { cast: false });
+    addPaletteBox(w - 16, 0.04, 6.5, 1, 1, lx, 0.018, lz, { cast: false });
+    if (d > 140) {
+      addStaticMesh(new THREE.CylinderGeometry(6.8, 7.1, 0.65, 18), matChampsClassicalStone, lx, 0.34, lz);
+      addStaticMesh(new THREE.CylinderGeometry(5.9, 5.9, 0.18, 18), matChampsGlassWater, lx, 0.64, lz, { cast: false });
+    }
   });
 
-  // 4 Pavillons historiques de Hittorff dans les Jardins (Marigny, Élysée, Ledoyen, Gabriel)
+  // 4 Pavillons historiques de Hittorff dans les Jardins (calés 1:1 sur leurs coordonnées OSM exactes !)
   [
-    { lx: 68, lz: 1390, w: 32, d: 24, h: 12.5, rot: 0, rotunda: true },   // Théâtre Marigny
-    { lx: 64, lz: 1715, w: 28, d: 20, h: 11.5, rot: 0, rotunda: false },  // Pavillon Élysée
-    { lx: -68, lz: 1855, w: 36, d: 22, h: 13.0, rot: 0, rotunda: false }, // Pavillon Ledoyen
-    { lx: 72, lz: 1895, w: 28, d: 20, h: 11.5, rot: 0, rotunda: false },  // Pavillon Gabriel
+    { lx: 78, lz: 1481, w: 34, d: 28, h: 12.5, rot: 0, rotunda: true },    // Théâtre Marigny
+    { lx: 50, lz: 1620, w: 22, d: 24, h: 11.5, rot: 0, rotunda: false },   // Pavillon Élysée Lenôtre
+    { lx: -100, lz: 1790, w: 34, d: 34, h: 13.0, rot: 0, rotunda: false }, // Pavillon Ledoyen
+    { lx: 100, lz: 1778, w: 26, d: 46, h: 11.5, rot: 0, rotunda: false },  // Pavillon Gabriel
   ].forEach((p) => {
     if (p.rotunda) {
       addStaticMesh(new THREE.CylinderGeometry(16, 17, p.h, 20), matChampsClassicalStone, p.lx, p.h * 0.5 + 0.1, p.lz);
@@ -775,20 +784,12 @@ export function buildChampsElyseesAxe(scene) {
     }
   });
 
-  // Avenue Winston-Churchill reliant Champs-Élysées (-15, 1656) au Pont Alexandre-III (-409.4, 1701.4)
-  const wcAx = -15, wcAz = 1656;
-  const wcBx = -355, wcBz = 1696;
-  const wcLen = Math.hypot(wcBx - wcAx, wcBz - wcAz);
-  const wcCx = (wcAx + wcBx) * 0.5;
-  const wcCz = (wcAz + wcBz) * 0.5;
-  const wcRot = Math.atan2(wcBx - wcAx, wcBz - wcAz); // axe +Z le long de l'avenue
-  addStaticMesh(new THREE.BoxGeometry(40, 0.22, wcLen), matChampsGranite, wcCx, 0.08, wcCz, { ry: wcRot, cast: false });
-  addStaticMesh(new THREE.BoxGeometry(24, 0.20, wcLen), matChampsCobble, wcCx, 0.16, wcCz, { ry: wcRot, cast: false });
+  // L'Avenue Winston-Churchill est désormais 100 % routée par OpenStreetMap en continu entre Champs-Élysées & Pont Alexandre-III !
 
-  // Petit Palais (centre (-175, 1738), façade principale de 124 m regardant Avenue Winston-Churchill)
+  // Petit Palais (calé 1:1 sur REL OSM 2778854 : centre champsLocal (-163.5, 1686.7), face Ouest parallèle à Winston-Churchill !)
   const ppG = new THREE.Group();
-  ppG.position.set(-175, 0, 1738);
-  ppG.rotation.y = wcRot + Math.PI * 0.5;
+  ppG.position.set(-163.5, 0, 1686.7);
+  ppG.rotation.y = 0.3697;
   champsStaticGroup.add(ppG);
 
   const addPP = (geo, mat, x, y, z, rx = 0, ry = 0) => {
@@ -800,99 +801,91 @@ export function buildChampsElyseesAxe(scene) {
     m.receiveShadow = true;
     ppG.add(m);
   };
-  // Esplanade & socle
-  addPP(new THREE.BoxGeometry(132, 0.4, 74), matChampsGranite, 0, 0.14, 0);
+  // Esplanade & socle serrés (jamais sur Winston-Churchill ni Cours la Reine)
+  addPP(new THREE.BoxGeometry(126, 0.24, 72), matChampsGranite, 0, 0.12, 0);
   // Façade Beaux-Arts principale & ailes symétriques autour du jardin semi-circulaire intérieur
-  addPP(new THREE.BoxGeometry(124, 16.5, 16), matChampsClassicalStone, 0, 8.25, -24);
-  addPP(new THREE.BoxGeometry(110, 15.0, 14), matChampsClassicalStone, 0, 7.5, 24);
-  addPP(new THREE.BoxGeometry(16, 15.0, 48), matChampsClassicalStone, -54, 7.5, 0);
-  addPP(new THREE.BoxGeometry(16, 15.0, 48), matChampsClassicalStone, 54, 7.5, 0);
-  // Toitures ardoise des galeries
-  addPP(createMansardPrismGeo(123, 3.6, 15.2, 1.4), matChampsSlateZinc, 0, 18.3, -24);
-  addPP(createMansardPrismGeo(109, 3.2, 13.2, 1.2), matChampsSlateZinc, 0, 16.6, 24);
-  // Grand Porche monumental central & Dôme central à lanterneau doré
+  addPP(new THREE.BoxGeometry(122, 16.5, 16), matChampsClassicalStone, 0, 8.25, -24);
+  addPP(new THREE.BoxGeometry(108, 15.0, 14), matChampsClassicalStone, 0, 7.5, 24);
+  addPP(new THREE.BoxGeometry(16, 15.0, 48), matChampsClassicalStone, -53, 7.5, 0);
+  addPP(new THREE.BoxGeometry(16, 15.0, 48), matChampsClassicalStone, 53, 7.5, 0);
+  // Toitures ardoise des 4 galeries
+  addPP(createMansardPrismGeo(121, 3.6, 15.2, 1.4), matChampsSlateZinc, 0, 18.3, -24);
+  addPP(createMansardPrismGeo(107, 3.2, 13.2, 1.2), matChampsSlateZinc, 0, 16.6, 24);
+  addPP(createMansardPrismGeo(15, 3.0, 46, 1.2), matChampsSlateZinc, -53, 16.5, 0);
+  addPP(createMansardPrismGeo(15, 3.0, 46, 1.2), matChampsSlateZinc, 53, 16.5, 0);
+  // Grand Porche monumental central, escalier d'honneur & Dôme central à lanterneau doré
   addPP(new THREE.BoxGeometry(28, 22, 22), matChampsClassicalStone, 0, 11.0, -25);
+  addPP(new THREE.BoxGeometry(24, 2.2, 8.0), matChampsGranite, 0, 1.1, -36.5);
   addPP(new THREE.CylinderGeometry(8.5, 8.5, 5.5, 18, 1, false, 0, Math.PI), matChampsGold, 0, 12.5, -35.8, Math.PI * 0.5);
   addPP(new THREE.CylinderGeometry(11.2, 12.2, 9.5, 20), matChampsClassicalStone, 0, 22.0, -24);
   addPP(new THREE.SphereGeometry(11.0, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), matChampsSlateZinc, 0, 26.8, -24);
   addPP(new THREE.CylinderGeometry(0.45, 2.2, 5.2, 10), matChampsGold, 0, 39.2, -24);
+  // 2 Pavillons d'angle saillants à toits mansardés & crêtes dorées
+  [-55, 55].forEach((px) => {
+    addPP(new THREE.BoxGeometry(20, 18.5, 20), matChampsClassicalStone, px, 9.25, -24);
+    addPP(createMansardPrismGeo(19, 5.2, 19, 2.6), matChampsSlateZinc, px, 21.1, -24);
+    addPP(new THREE.BoxGeometry(10, 0.8, 0.8), matChampsGold, px, 24.0, -24);
+  });
+  // Jardin intérieur verdoyant du Petit Palais & ses 2 bassins turquoise bien visibles au-dessus du socle !
+  addPP(assignSwatchUVs(new THREE.BoxGeometry(88, 0.36, 30), 0, 1), matChampsPalette, 0, 0.44, 0.5);
+  [-16, 16].forEach((bx) => {
+    addPP(new THREE.CylinderGeometry(7.2, 7.6, 0.50, 16), matChampsClassicalStone, bx, 0.66, 0.5);
+    addPP(new THREE.CylinderGeometry(6.3, 6.3, 0.25, 16), matChampsGlassWater, bx, 0.88, 0.5);
+  });
   // Péristyle ionique de la façade
   for (let cx = -48; cx <= 48; cx += 8) {
     if (Math.abs(cx) < 15) continue;
     addPP(new THREE.CylinderGeometry(0.6, 0.72, 13.5, 10), matChampsClassicalStone, cx, 7.2, -33.2);
   }
 
-  // Enrichissement du Grand Palais (centre (-223.3, 1524.4) : péristyle Est, crête d'or & 4 Quadriges vert-de-gris & or)
-  const gpX = -223.3;
-  const gpZ = 1524.4;
-  // Grand Péristyle Est face à l'Avenue Winston-Churchill
-  addStaticMesh(new THREE.BoxGeometry(72, 3.2, 12), matChampsClassicalStone, gpX, 20.5, 1618);
-  for (let px = -30; px <= 30; px += 6) {
-    addStaticMesh(new THREE.CylinderGeometry(0.75, 0.9, 17.5, 10), matChampsClassicalStone, gpX + px, 9.5, 1621.5);
-  }
-  // Crête & lanterneau dorés au faîte de la grande verrière
-  addStaticMesh(new THREE.BoxGeometry(6.5, 2.2, 148), matChampsGold, gpX, 54.0, gpZ);
-  addStaticMesh(new THREE.CylinderGeometry(1.2, 6.5, 7.5, 16), matChampsGold, gpX, 57.5, gpZ);
-  // 4 Quadriges monumentaux aux angles (bronze vert-de-gris Q1 + auriges dorés)
-  [
-    [gpX - 38, 1612],
-    [gpX + 38, 1612],
-    [gpX - 38, 1436],
-    [gpX + 38, 1436],
-  ].forEach(([qx, qz]) => {
-    addStaticMesh(new THREE.BoxGeometry(9.5, 5.2, 9.5), matChampsClassicalStone, qx, 24.4, qz);
-    addPaletteBox(7.2, 3.6, 5.4, 1, 0, qx, 28.8, qz);
-    addStaticMesh(new THREE.BoxGeometry(2.8, 3.8, 2.6), matChampsGold, qx, 31.2, qz);
-  });
+  // Le Grand Palais est désormais modélisé en haute fidélité dans js/monuments/grand-palais.js (calé 1:1 sur OSM) !
 
   /**
    * ==========================================================================
-   * 5. PLACE DE LA CONCORDE, OBÉLISQUE DORÉ, FONTAINES & PALAIS DE GABRIEL
+   * 5. PLACE DE LA CONCORDE (100 % ROUTES OSM CONTINUES), OBÉLISQUE, FONTAINES & PALAIS DE GABRIEL
    * ==========================================================================
    */
-  const concZ = 2122.5;
-  // Grande esplanade octogonale/rectangulaire dallée en granit (224 × 236 m, sans chevaucher Tuileries)
-  addStaticMesh(new THREE.BoxGeometry(224, 0.24, 236), matChampsGranite, 0, 0.03, concZ, { cast: false });
-  // Couronne de circulation pavée autour de l'Obélisque & des fontaines
-  const concRingGeo = new THREE.RingGeometry(24, 68, 48, 2);
-  concRingGeo.rotateX(-Math.PI * 0.5);
-  addStaticMesh(concRingGeo, matChampsCobble, 0, 0.19, concZ, { cast: false });
+  const concZ = 2123.2;
+  const concX = 4.4; // GPS exact de l'Obélisque de Louxor (48.865633, 2.321236) -> zéro chevauchement sur les routes OSM !
+  // Îlot piéton central en granit strictement à l'intérieur de l'anneau routier OSM (rayon libre 30,9 m -> îlot r = 24 m)
+  addStaticMesh(new THREE.CylinderGeometry(23.5, 24.5, 0.26, 32), matChampsGranite, concX, 0.13, concZ, { cast: false });
 
-  // Obélisque de Louxor (centre exact de la Place de la Concorde)
-  addStaticMesh(new THREE.BoxGeometry(11.5, 1.4, 11.5), matChampsGranite, 0, 0.7, concZ);
-  addStaticMesh(new THREE.BoxGeometry(6.8, 8.2, 6.8), matChampsClassicalStone, 0, 5.5, concZ);
-  addStaticMesh(new THREE.BoxGeometry(7.3, 0.85, 7.3), matChampsClassicalStone, 0, 9.8, concZ);
+  // Obélisque de Louxor (centre exact GPS de la Place de la Concorde)
+  addStaticMesh(new THREE.BoxGeometry(11.5, 1.4, 11.5), matChampsGranite, concX, 0.7, concZ);
+  addStaticMesh(new THREE.BoxGeometry(6.8, 8.2, 6.8), matChampsClassicalStone, concX, 5.5, concZ);
+  addStaticMesh(new THREE.BoxGeometry(7.3, 0.85, 7.3), matChampsClassicalStone, concX, 9.8, concZ);
   // Cartouches dorés sur le piédestal
-  addStaticMesh(new THREE.BoxGeometry(3.8, 4.4, 7.05), matChampsGold, 0, 5.5, concZ);
-  addStaticMesh(new THREE.BoxGeometry(7.05, 4.4, 3.8), matChampsGold, 0, 5.5, concZ);
+  addStaticMesh(new THREE.BoxGeometry(3.8, 4.4, 7.05), matChampsGold, concX, 5.5, concZ);
+  addStaticMesh(new THREE.BoxGeometry(7.05, 4.4, 3.8), matChampsGold, concX, 5.5, concZ);
   // Fût monolithique en granit rose de Louxor (23 m) + Pyramidion doré (3.6 m)
-  addPaletteCyl(0.88, 1.42, 23.0, 4, 2, 0, 0, 21.7, concZ, { ry: Math.PI * 0.25 });
-  addStaticMesh(new THREE.ConeGeometry(0.9, 3.6, 4), matChampsGold, 0, 35.0, concZ, { ry: Math.PI * 0.25 });
+  addPaletteCyl(0.88, 1.42, 23.0, 4, 2, 0, concX, 21.7, concZ, { ry: Math.PI * 0.25 });
+  addStaticMesh(new THREE.ConeGeometry(0.9, 3.6, 4), matChampsGold, concX, 35.0, concZ, { ry: Math.PI * 0.25 });
 
-  // Deux Fontaines monumentales de Hittorff (lx = ±48, lz = 2122.5)
-  [-48, 48].forEach((fx) => {
-    addStaticMesh(new THREE.CylinderGeometry(8.8, 9.4, 1.1, 24), matChampsClassicalStone, fx, 0.6, concZ);
-    addStaticMesh(new THREE.CylinderGeometry(8.0, 8.0, 0.25, 24), matChampsGlassWater, fx, 1.12, concZ, { cast: false });
-    addPaletteCyl(1.4, 2.2, 4.2, 14, 1, 0, fx, 3.1, concZ);
-    addPaletteCyl(4.4, 1.1, 1.3, 18, 1, 0, fx, 5.3, concZ);
-    addPaletteCyl(2.4, 0.7, 1.1, 16, 1, 0, fx, 7.4, concZ);
-    addStaticMesh(new THREE.ConeGeometry(1.1, 2.6, 12), matChampsGold, fx, 9.1, concZ);
+  // Deux Fontaines monumentales de Hittorff sur leurs îlots piétons dédiés (Nord & Sud de l'Obélisque, hors chaussée OSM !)
+  [-52, 54].forEach((fx) => {
+    addStaticMesh(new THREE.CylinderGeometry(13.2, 13.8, 0.24, 24), matChampsGranite, concX + fx, 0.12, concZ + 8, { cast: false });
+    addStaticMesh(new THREE.CylinderGeometry(8.8, 9.4, 1.1, 24), matChampsClassicalStone, concX + fx, 0.6, concZ + 8);
+    addStaticMesh(new THREE.CylinderGeometry(8.0, 8.0, 0.25, 24), matChampsGlassWater, concX + fx, 1.12, concZ + 8, { cast: false });
+    addPaletteCyl(1.4, 2.2, 4.2, 14, 1, 0, concX + fx, 3.1, concZ + 8);
+    addPaletteCyl(4.4, 1.1, 1.3, 18, 1, 0, concX + fx, 5.3, concZ + 8);
+    addPaletteCyl(2.4, 0.7, 1.1, 16, 1, 0, concX + fx, 7.4, concZ + 8);
+    addStaticMesh(new THREE.ConeGeometry(1.1, 2.6, 12), matChampsGold, concX + fx, 9.1, concZ + 8);
   });
 
-  // 8 Pavillons octogonaux de Gabriel aux angles des fossés de la Place de la Concorde
+  // 8 Pavillons octogonaux des Villes de France (Gabriel) aux angles extérieurs de la place (hors chaussées OSM !)
   [
-    [-98, concZ - 108], [98, concZ - 108],
-    [-98, concZ - 42],  [98, concZ - 42],
-    [-98, concZ + 42],  [98, concZ + 42],
-    [-98, concZ + 108], [98, concZ + 108],
+    [-112, 2006], [114, 2006],
+    [-124, 2056], [116, 2056],
+    [-124, 2192], [116, 2192],
+    [-112, 2242], [114, 2242],
   ].forEach(([px, pz]) => {
-    addStaticMesh(new THREE.CylinderGeometry(5.6, 6.2, 8.8, 8), matChampsClassicalStone, px, 4.5, pz);
-    addStaticMesh(new THREE.CylinderGeometry(6.0, 6.0, 0.7, 8), matChampsGold, px, 9.1, pz);
-    addStaticMesh(new THREE.BoxGeometry(3.2, 4.2, 3.2), matChampsClassicalStone, px, 11.4, pz);
+    addStaticMesh(new THREE.CylinderGeometry(5.4, 6.0, 8.8, 8), matChampsClassicalStone, px, 4.5, pz);
+    addStaticMesh(new THREE.CylinderGeometry(5.8, 5.8, 0.7, 8), matChampsGold, px, 9.1, pz);
+    addStaticMesh(new THREE.BoxGeometry(3.0, 4.0, 3.0), matChampsClassicalStone, px, 11.4, pz);
   });
 
-  // Chevaux de Marly (entrée Champs-Élysées, s = 1988) & Chevaux de Coysevox (entrée Tuileries, s = 2242)
-  [1988, 2242].forEach((sz) => {
+  // Chevaux de Marly (entrée Champs-Élysées, s = 2002) & Chevaux de Coysevox (entrée Tuileries, s = 2248)
+  [2002, 2248].forEach((sz) => {
     [-19.5, 19.5].forEach((sx) => {
       addStaticMesh(new THREE.BoxGeometry(4.4, 5.2, 6.2), matChampsClassicalStone, sx, 2.6, sz);
       addStaticMesh(new THREE.BoxGeometry(2.2, 3.4, 4.2), matChampsClassicalStone, sx, 6.9, sz);
@@ -900,23 +893,28 @@ export function buildChampsElyseesAxe(scene) {
     });
   });
 
-  // Hôtel de Crillon (s = 2064) & Hôtel de la Marine (s = 2182) encadrant la Rue Royale au Nord (lx = +116)
-  [2064, 2182].forEach((pz) => {
-    const px = 116;
-    // Corps néoclassique de Gabriel (76 × 21 × 22 m) tourné vers Place de la Concorde
-    addStaticMesh(new THREE.BoxGeometry(20, 20.5, 76), matChampsClassicalStone, px + 2, 10.25, pz);
-    addStaticMesh(new THREE.BoxGeometry(22, 0.9, 77.5), matChampsClassicalStone, px + 1, 20.8, pz);
+  // Hôtel de Crillon (lz=2066, span 90 m) & Hôtel de la Marine (lz=2183, span 92 m) calés 1:1 sur REL OSM 1060804 / 1060822 !
+  // Façades à lx = 160..183 -> dégage 100 % de la chaussée Nord de la Concorde (lx = 131..149) & de la Rue Royale (lz = 2124) !
+  [
+    { pz: 2066, len: 90 },
+    { pz: 2183, len: 92 },
+  ].forEach(({ pz, len }) => {
+    const px = 171;
+    const halfL = len * 0.5;
+    // Corps néoclassique de Gabriel tourné vers Place de la Concorde (-X)
+    addStaticMesh(new THREE.BoxGeometry(22, 20.5, len), matChampsClassicalStone, px + 2, 10.25, pz);
+    addStaticMesh(new THREE.BoxGeometry(24, 0.9, len + 1.5), matChampsClassicalStone, px + 1, 20.8, pz);
     // Pavillons d'angle saillants à frontons & balustrade de toit
-    [-29, 29].forEach((dz) => {
-      addStaticMesh(new THREE.BoxGeometry(22.5, 22.0, 16.5), matChampsClassicalStone, px + 1, 11.0, pz + dz);
+    [-halfL + 9, halfL - 9].forEach((dz) => {
+      addStaticMesh(new THREE.BoxGeometry(24.5, 22.0, 17.5), matChampsClassicalStone, px + 1, 11.0, pz + dz);
       addStaticMesh(new THREE.ConeGeometry(9.5, 4.8, 4), matChampsClassicalStone, px - 1.5, 24.4, pz + dz, { ry: Math.PI * 0.25 });
     });
-    // Colonnade corinthienne géante (10 colonnes) devant la loggia centrale
-    for (let cz = -18; cz <= 18; cz += 4.5) {
-      addStaticMesh(new THREE.CylinderGeometry(0.55, 0.68, 13.5, 10), matChampsClassicalStone, px - 9.2, 13.5, pz + cz);
+    // Colonnade corinthienne géante (12 colonnes) devant la loggia centrale
+    for (let cz = -halfL + 18; cz <= halfL - 18; cz += 4.5) {
+      addStaticMesh(new THREE.CylinderGeometry(0.55, 0.68, 13.5, 10), matChampsClassicalStone, px - 9.8, 13.5, pz + cz);
     }
     // Arcades de soubassement
-    addStaticMesh(new THREE.BoxGeometry(3.5, 6.8, 76), matChampsClassicalStone, px - 8.5, 3.4, pz);
+    addStaticMesh(new THREE.BoxGeometry(3.5, 6.8, len), matChampsClassicalStone, px - 9.2, 3.4, pz);
   });
 
   // Fusion statique par matériau -> 8 draw calls exactement !
@@ -935,18 +933,21 @@ export function buildChampsElyseesAxe(scene) {
     if (crossStreets.some((cs) => Math.abs(s - cs.s) < cs.halfW + 7)) continue;
     [-29.5, -17.8, 17.8, 29.5].forEach((lx) => treeCoords.push({ lx, lz: s, boxTrim: true }));
   }
-  // Jardins des Champs-Élysées (s = 1265 .. 1975)
+  // Jardins des Champs-Élysées (s = 1265 .. 1975) — percées nettes aux avenues OSM (Selves, Clemenceau/Winston-Churchill, Dutuit)
   for (let s = 1265; s <= 1975; s += 28) {
-    if (Math.abs(s - 1656) < 22) continue; // Percée Winston-Churchill
+    if (Math.abs(s - 1412) < 18 || Math.abs(s - 1552) < 24 || Math.abs(s - 1726) < 18) continue;
     [-33.5, -18.2, 18.2, 33.5].forEach((lx) => treeCoords.push({ lx, lz: s, boxTrim: false }));
   }
-  // Avenue Winston-Churchill
-  for (let t = 0.08; t <= 0.88; t += 0.11) {
-    const wx = THREE.MathUtils.lerp(wcAx, wcBx, t);
-    const wz = THREE.MathUtils.lerp(wcAz, wcBz, t);
-    const nx = -(wcBz - wcAz) / wcLen;
-    const nz = (wcBx - wcAx) / wcLen;
-    [-16.2, 16.2].forEach((off) => treeCoords.push({ lx: wx + nx * off, lz: wz + nz * off, boxTrim: false }));
+  // Platanes alignés sur les trottoirs de la VRAIE Avenue Winston-Churchill OSM (entre Grand Palais & Petit Palais)
+  const wcOsmAx = -73.5, wcOsmAz = 1569.7;
+  const wcOsmBx = -345.0, wcOsmBz = 1675.0;
+  const wcOsmLen = Math.hypot(wcOsmBx - wcOsmAx, wcOsmBz - wcOsmAz);
+  for (let t = 0.08; t <= 0.88; t += 0.13) {
+    const wx = THREE.MathUtils.lerp(wcOsmAx, wcOsmBx, t);
+    const wz = THREE.MathUtils.lerp(wcOsmAz, wcOsmBz, t);
+    const nx = -(wcOsmBz - wcOsmAz) / wcOsmLen;
+    const nz = (wcOsmBx - wcOsmAx) / wcOsmLen;
+    [-16.8, 16.8].forEach((off) => treeCoords.push({ lx: wx + nx * off, lz: wz + nz * off, boxTrim: false }));
   }
 
   const champsTrunksInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.36, 4.8, 6), matChampsPalette, treeCoords.length);
@@ -1002,12 +1003,11 @@ export function buildChampsElyseesAxe(scene) {
     const a = (i / 12) * Math.PI * 2;
     lampCoords.push({ lx: Math.cos(a) * 76, lz: rpZ + Math.sin(a) * 76 });
   }
-  [
-    [-72, concZ - 72], [72, concZ - 72],
-    [-72, concZ + 72], [72, concZ + 72],
-    [-38, concZ - 95], [38, concZ - 95],
-    [-38, concZ + 95], [38, concZ + 95],
-  ].forEach(([lx, lz]) => lampCoords.push({ lx, lz }));
+  // 8 Colonnes rostrales / candélabres sur le pourtour de l'îlot piéton central de la Concorde (r = 21 m, hors chaussées OSM)
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI * 0.125;
+    lampCoords.push({ lx: concX + Math.cos(a) * 21.0, lz: concZ + Math.sin(a) * 21.0 });
+  }
 
   const matLampPost = new THREE.MeshStandardMaterial({ color: 0x222726, roughness: 0.45, metalness: 0.55 });
   const matLampGlow = new THREE.MeshStandardMaterial({

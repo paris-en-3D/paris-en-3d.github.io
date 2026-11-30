@@ -1,5 +1,7 @@
 scripts/
 .photo-cache/
+.osm-cache/
+Lancer-Paris-3D.exe
 imports/
 selecteur-photos.html
 __pycache__/

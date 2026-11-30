@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-20T16:28:14Z",
+  "updatedAt": "2026-11-29T09:24:08Z",
   "steps": {
     "saint-eustache/intro": [
       {
@@ -728,6 +728,1018 @@
         "badge": "Salle Labrouste",
         "caption": "La célèbre grande salle de lecture à voûtes métalliques de la Bibliothèque Sainte-Geneviève",
         "credit": "Wikimedia Commons (Lansiaux, Charles Joseph Antoine (Aniche, 09–03–1855…) • CC0"
+      }
+    ],
+    "sainte-chapelle/intro": [
+      {
+        "file": "photos/sainte-chapelle/intro-01.webp",
+        "badge": "Vitraux XIIIe",
+        "caption": "Les 15 verrières hautes de 15 mètres illuminant la chapelle haute",
+        "credit": "Wikimedia Commons (melvil) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/sainte-chapelle/intro-02.webp",
+        "badge": "Gothique rayonnant",
+        "caption": "Chœur vitré et voûtes étoilées de la Sainte-Chapelle",
+        "credit": "Wikimedia Commons (Gerda Arendt) • CC0"
+      },
+      {
+        "file": "photos/sainte-chapelle/intro-03.webp",
+        "badge": "Flèche 75 m",
+        "caption": "La flèche élancée de la Sainte-Chapelle au cœur du Palais de la Cité",
+        "credit": "Wikimedia Commons (KimonBerlin) • CC BY-SA 2.0"
+      }
+    ],
+    "invalides/intro": [
+      {
+        "file": "photos/invalides/intro-01.webp",
+        "badge": "Le Dôme doré",
+        "caption": "L'église du Dôme des Invalides (107 m) par Jules Hardouin-Mansart",
+        "credit": "Wikimedia Commons (Maksim Sokolov (maxergon.com)) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/invalides/intro-02.webp",
+        "badge": "Napoléon Ier",
+        "caption": "Le tombeau en quartzite rouge de Napoléon Ier sous la coupole",
+        "credit": "Wikimedia Commons (Thesupermat) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/invalides/intro-03.webp",
+        "badge": "Grand Siècle",
+        "caption": "L'Hôtel national des Invalides et sa coupole dorée à la feuille",
+        "credit": "Wikimedia Commons (Taxiarchos228) • CC BY-SA 3.0"
+      }
+    ],
+    "petit-palais/intro": [
+      {
+        "file": "photos/petit-palais/intro-01.webp",
+        "badge": "Façade 1900",
+        "caption": "La façade Beaux-Arts du Petit Palais face à l'avenue Winston-Churchill",
+        "credit": "Wikimedia Commons (Gunnar Klack) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/petit-palais/intro-02.webp",
+        "badge": "Porche & Dôme",
+        "caption": "Grand porche monumental, grille dorée et dôme central",
+        "credit": "Wikimedia Commons (Fred Romero from Paris, France) • CC BY 2.0"
+      },
+      {
+        "file": "photos/petit-palais/intro-03.webp",
+        "badge": "Jardin intérieur",
+        "caption": "Le péristyle semi-circulaire entourant le jardin intérieur et ses bassins",
+        "credit": "Wikimedia Commons (Auteur inconnu) • CC BY 2.5"
+      }
+    ],
+    "conciergerie/intro": [
+      {
+        "file": "photos/conciergerie/intro-01.webp",
+        "badge": "Quai de l'Horloge",
+        "caption": "La silhouette médiévale de la Conciergerie et ses tours au bord de la Seine",
+        "credit": "Wikimedia Commons (Edhral from Saint-Mandé, France) • CC BY-SA 2.0"
+      },
+      {
+        "file": "photos/conciergerie/intro-02.webp",
+        "badge": "Salle gothique",
+        "caption": "La spectaculaire salle gothique des Gens d'Armes (XIVe siècle)",
+        "credit": "Wikimedia Commons (Chatsam) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/conciergerie/intro-03.webp",
+        "badge": "Tours poivrières",
+        "caption": "Les tours rondes César, d'Argent et Bonbec sur le quai de l'Horloge",
+        "credit": "Wikimedia Commons (Guilhem Vellut from Paris, France) • CC BY 2.0"
+      }
+    ],
+    "palais-luxembourg/intro": [
+      {
+        "file": "photos/palais-luxembourg/intro-01.webp",
+        "badge": "Palais & Bassin",
+        "caption": "Le Palais du Luxembourg dominant le Grand Bassin octogonal",
+        "credit": "Wikimedia Commons (Guilhem Vellut from Paris, France) • CC BY 2.0"
+      },
+      {
+        "file": "photos/palais-luxembourg/intro-02.webp",
+        "badge": "Le Sénat",
+        "caption": "Façade d'inspiration florentine du siège du Sénat français",
+        "credit": "Wikimedia Commons (DXR) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/palais-luxembourg/intro-03.webp",
+        "badge": "Jardin",
+        "caption": "Parterres fleuris et terrasses du jardin du Luxembourg",
+        "credit": "Wikimedia Commons (Benh LIEU SONG , crane cloned out by Sanchezn) • CC BY-SA 3.0"
+      }
+    ],
+    "pont-alexandre-iii/intro": [
+      {
+        "file": "photos/pont-alexandre-iii/intro-01.webp",
+        "badge": "Vue sur la Seine",
+        "caption": "Le pont Alexandre-III enjambant la Seine dans la perspective de la Tour Eiffel",
+        "credit": "Wikimedia Commons (Getfunky Paris) • CC BY 2.0"
+      },
+      {
+        "file": "photos/pont-alexandre-iii/intro-02.webp",
+        "badge": "Belle Époque",
+        "caption": "Candélabres Art nouveau, pylônes dorés et verrière du Grand Palais",
+        "credit": "Wikimedia Commons (Eric Pouhier) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/pont-alexandre-iii/intro-03.webp",
+        "badge": "Pégase doré",
+        "caption": "Renommée dorée retenant un Pégase ailé au sommet d'un pylône",
+        "credit": "Wikimedia Commons (Thesupermat) • CC BY-SA 3.0"
+      }
+    ],
+    "place-concorde/intro": [
+      {
+        "file": "photos/place-concorde/intro-01.webp",
+        "badge": "Obélisque",
+        "caption": "L'obélisque en granit rose de Louxor (23 m, 3 300 ans) et son pyramidion doré",
+        "credit": "Wikimedia Commons (Alexander Baranov from Montpellier, France) • CC BY 2.0"
+      },
+      {
+        "file": "photos/place-concorde/intro-02.webp",
+        "badge": "Fontaine",
+        "caption": "La fontaine monumentale des Mers de Jacques-Ignace Hittorff illuminée",
+        "credit": "Wikimedia Commons (Pierre-Louis FERRER) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/place-concorde/intro-03.webp",
+        "badge": "Colonnades Gabriel",
+        "caption": "Les façades néoclassiques à colonnades d'Ange-Jacques Gabriel",
+        "credit": "Wikimedia Commons (Moonik) • CC BY-SA 3.0"
+      }
+    ],
+    "palais-royal/intro": [
+      {
+        "file": "photos/palais-royal/intro-01.webp",
+        "badge": "Colonnes de Buren",
+        "caption": "« Les Deux Plateaux » de Daniel Buren dans la cour d'Honneur (1986)",
+        "credit": "Wikimedia Commons (Guilhem Vellut from Paris, France) • CC BY 2.0"
+      },
+      {
+        "file": "photos/palais-royal/intro-02.webp",
+        "badge": "Cour & Galeries",
+        "caption": "Galeries classiques à colonnades et fontaines sphériques de Pol Bury",
+        "credit": "Wikimedia Commons (GFreihalter) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/palais-royal/intro-03.webp",
+        "badge": "Art contemporain",
+        "caption": "Perspective graphique des colonnes rayées noir et blanc du Palais-Royal",
+        "credit": "Wikimedia Commons (ros k @ getfunky_paris) • CC BY 2.0"
+      }
+    ],
+    "bourse-commerce/intro": [
+      {
+        "file": "photos/bourse-commerce/intro-01.webp",
+        "badge": "La Rotonde",
+        "caption": "Façade circulaire de l'ancienne Halle aux blés (Collection Pinault)",
+        "credit": "Wikimedia Commons (Chabe01) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/bourse-commerce/intro-02.webp",
+        "badge": "Tadao Ando",
+        "caption": "La coupole panoramique peinte dominant le cylindre de béton de Tadao Ando",
+        "credit": "Wikimedia Commons (Jean-Pierre Dalbéra) • CC BY 2.0"
+      },
+      {
+        "file": "photos/bourse-commerce/intro-03.webp",
+        "badge": "Colonne Médicis",
+        "caption": "La coupole métallique et la colonne astrologique Médicis (1574)",
+        "credit": "Wikimedia Commons (Mbzt) • CC BY-SA 3.0"
+      }
+    ],
+    "hotel-de-ville/intro": [
+      {
+        "file": "photos/hotel-de-ville/intro-01.webp",
+        "badge": "Néo-Renaissance",
+        "caption": "La vaste façade sculptée néo-Renaissance de l'Hôtel de Ville de Paris",
+        "credit": "Wikimedia Commons (Dietmar Rabich) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/hotel-de-ville/intro-02.webp",
+        "badge": "Vue Seine",
+        "caption": "L'Hôtel de Ville et ses hauts toits d'ardoise vus depuis la Seine",
+        "credit": "Wikimedia Commons (Unknown author Unknown author) • Public domain"
+      },
+      {
+        "file": "photos/hotel-de-ville/intro-03.webp",
+        "badge": "Parvis",
+        "caption": "Le grand parvis historique de l'ancienne place de Grève",
+        "credit": "Wikimedia Commons (Marie Thérèse Hébert & Jean Robert Thibault) • CC BY-SA 2.0"
+      }
+    ],
+    "place-des-vosges/intro": [
+      {
+        "file": "photos/place-des-vosges/intro-01.webp",
+        "badge": "Brique & Pierre",
+        "caption": "Pavillons symétriques en brique rouge et pierre blanche de la place Royale",
+        "credit": "Wikimedia Commons (Diego Delso) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/place-des-vosges/intro-02.webp",
+        "badge": "Vue aérienne",
+        "caption": "Le carré parfait de la plus ancienne place royale de Paris (1612)",
+        "credit": "Wikimedia Commons (Des Racines et des Ailes) • CC BY 3.0"
+      },
+      {
+        "file": "photos/place-des-vosges/intro-03.webp",
+        "badge": "Arcades",
+        "caption": "Les galeries à arcades voûtées ceinturant le square Louis-XIII",
+        "credit": "Wikimedia Commons (Mbzt) • CC BY 3.0"
+      }
+    ],
+    "madeleine/intro": [
+      {
+        "file": "photos/madeleine/intro-01.webp",
+        "badge": "Temple grec",
+        "caption": "L'église de la Madeleine et sa colonnade corinthienne périptère (52 colonnes)",
+        "credit": "Wikimedia Commons (Unknown author Unknown author) • Public domain"
+      },
+      {
+        "file": "photos/madeleine/intro-02.webp",
+        "badge": "Façade Sud",
+        "caption": "Le péristyle octostyle monumental face à la rue Royale",
+        "credit": "Wikimedia Commons (Jebulon) • CC0"
+      },
+      {
+        "file": "photos/madeleine/intro-03.webp",
+        "badge": "Intérieur",
+        "caption": "La nef néoclassique éclairée par ses trois grandes coupoles à caissons",
+        "credit": "Wikimedia Commons (Unknown author Unknown author) • Public domain"
+      }
+    ],
+    "saint-sulpice/intro": [
+      {
+        "file": "photos/saint-sulpice/intro-01.webp",
+        "badge": "Tours asymétriques",
+        "caption": "Les deux tours asymétriques (73 m et 68 m) de l'église Saint-Sulpice",
+        "credit": "Wikimedia Commons (couscouschocolat from Issy-Les-Moulineaux, Fr…) • CC BY 2.0"
+      },
+      {
+        "file": "photos/saint-sulpice/intro-02.webp",
+        "badge": "Place Saint-Sulpice",
+        "caption": "La fontaine des Quatre-Évêques de Visconti devant le parvis",
+        "credit": "Wikimedia Commons (Coyau) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/saint-sulpice/intro-03.webp",
+        "badge": "Nef & Orgue",
+        "caption": "La vaste nef classique et le grand orgue Cavaillé-Coll",
+        "credit": "Wikimedia Commons (Diliff) • CC BY-SA 3.0"
+      }
+    ],
+    "pont-neuf/intro": [
+      {
+        "file": "photos/pont-neuf/intro-01.webp",
+        "badge": "Plus ancien pont",
+        "caption": "Les arches de pierre du Pont-Neuf (1607) à la pointe de l'île de la Cité",
+        "credit": "Wikimedia Commons (Dietmar Rabich) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/pont-neuf/intro-02.webp",
+        "badge": "Henri IV",
+        "caption": "La statue équestre en bronze d'Henri IV sur le terre-plein central",
+        "credit": "Wikimedia Commons (Photograph by Mike Peel ( www.mikepeel.net ).) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/pont-neuf/intro-03.webp",
+        "badge": "Sur la Seine",
+        "caption": "Perspective sur les deux bras de la Seine franchis par le Pont-Neuf",
+        "credit": "Wikimedia Commons (Dietmar Rabich) • CC BY-SA 4.0"
+      }
+    ],
+    "tour-saint-jacques/intro": [
+      {
+        "file": "photos/tour-saint-jacques/intro-01.webp",
+        "badge": "Clocher 54 m",
+        "caption": "La tour Saint-Jacques (54 m) de style gothique flamboyant rue de Rivoli",
+        "credit": "Wikimedia Commons (MarkusMark) • Public domain"
+      },
+      {
+        "file": "photos/tour-saint-jacques/intro-02.webp",
+        "badge": "Coucher de soleil",
+        "caption": "Silhouette ajourée de la tour Saint-Jacques au-dessus des toits de Paris",
+        "credit": "Wikimedia Commons (Fabien Barrau) • CC BY-SA 4.0"
+      }
+    ],
+    "institut-de-france/intro": [
+      {
+        "file": "photos/institut-de-france/intro-01.webp",
+        "badge": "Pont des Arts",
+        "caption": "La célèbre Coupole de l'Institut de France vue depuis le pont des Arts",
+        "credit": "Wikimedia Commons (Wilfredor) • CC0"
+      },
+      {
+        "file": "photos/institut-de-france/intro-02.webp",
+        "badge": "Façade baroque",
+        "caption": "L'ancien Collège des Quatre-Nations (Louis Le Vau) sur le quai de Conti",
+        "credit": "Wikimedia Commons (THOR) • CC BY 2.0"
+      },
+      {
+        "file": "photos/institut-de-france/intro-03.webp",
+        "badge": "La Coupole",
+        "caption": "Détail de la Coupole, siège des cinq Académies françaises",
+        "credit": "Wikimedia Commons (BikerNormand from Morsan, Eure, France) • CC BY-SA 2.0"
+      }
+    ],
+    "colonne-vendome/intro": [
+      {
+        "file": "photos/colonne-vendome/intro-01.webp",
+        "badge": "Place Vendôme",
+        "caption": "La colonne Vendôme au centre de la place octogonale de Mansart",
+        "credit": "Wikimedia Commons (Photo J.M. Schomburg http://www.jm-schomburg.…) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/colonne-vendome/intro-02.webp",
+        "badge": "Bas-reliefs bronze",
+        "caption": "Le fût monumental de 44 m habillé de bas-reliefs de bronze en spirale",
+        "credit": "Wikimedia Commons (acediscovery) • CC BY 4.0"
+      }
+    ],
+    "colonne-juillet/intro": [
+      {
+        "file": "photos/colonne-juillet/intro-01.webp",
+        "badge": "Place de la Bastille",
+        "caption": "La colonne de Juillet (50,5 m) célébrant la révolution de 1830",
+        "credit": "Wikimedia Commons (Florian Pépellin) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/colonne-juillet/intro-02.webp",
+        "badge": "Génie de la Liberté",
+        "caption": "Le Génie de la Liberté ailé et doré brandissant son flambeau",
+        "credit": "Wikimedia Commons (Peter Haas) • CC BY-SA 3.0"
+      }
+    ],
+    "louvre/intro": [
+      {
+        "file": "photos/louvre/intro-01.webp",
+        "badge": "Pyramide",
+        "caption": "La Pyramide de verre d'Ieoh Ming Pei (1989) dans la cour Napoléon",
+        "credit": "Wikimedia Commons (Benh LIEU SONG ( Flickr )) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/louvre/intro-02.webp",
+        "badge": "Palais du Louvre",
+        "caption": "Les ailes historiques du Louvre encadrant la Pyramide",
+        "credit": "Wikimedia Commons (Petr Brdičko) • CC BY-SA 3.0"
+      }
+    ],
+    "orsay/intro": [
+      {
+        "file": "photos/orsay/intro-01.webp",
+        "badge": "Façade Beaux-Arts",
+        "caption": "L'ancienne gare d'Orsay (1900) le long de la Seine face aux Tuileries",
+        "credit": "Wikimedia Commons (TCY) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/orsay/intro-02.webp",
+        "badge": "Grande Nef",
+        "caption": "La monumentale nef verrière abritant les chefs-d'œuvre impressionnistes",
+        "credit": "Wikimedia Commons (Heidi Meudt) • CC BY 4.0"
+      },
+      {
+        "file": "photos/orsay/intro-03.webp",
+        "badge": "L'Horloge",
+        "caption": "La célèbre horloge transparente panoramique du 5e étage",
+        "credit": "Wikimedia Commons (Shadowgate from Novara, ITALY) • CC BY 2.0"
+      }
+    ],
+    "grand-palais/intro": [
+      {
+        "file": "photos/grand-palais/intro-01.webp",
+        "badge": "Façade 1900",
+        "caption": "La verrière du Grand Palais dans la perspective du pont Alexandre-III",
+        "credit": "Wikimedia Commons (Eric Pouhier) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/grand-palais/intro-02.webp",
+        "badge": "Grande Verrière",
+        "caption": "L'immense nef de verre et d'acier vert réséda (13 500 m²)",
+        "credit": "Wikimedia Commons (Thesupermat) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/grand-palais/intro-03.webp",
+        "badge": "Art nouveau",
+        "caption": "Le grand escalier d'honneur en fer forgé et pierre",
+        "credit": "Wikimedia Commons (GFreihalter) • CC BY-SA 4.0"
+      }
+    ],
+    "pompidou/intro": [
+      {
+        "file": "photos/pompidou/intro-01.webp",
+        "badge": "High-Tech",
+        "caption": "La façade sur la piazza Beaubourg et la « chenille » d'escalators vitrés",
+        "credit": "Wikimedia Commons (JeremyJeanguenin) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/pompidou/intro-02.webp",
+        "badge": "Gaines colorées",
+        "caption": "Les conduits techniques colorés emblématiques de Piano et Rogers",
+        "credit": "Wikimedia Commons (Stefan Drößler) • CC BY 4.0"
+      }
+    ],
+    "fondation-lv/intro": [
+      {
+        "file": "photos/fondation-lv/intro-01.webp",
+        "badge": "Bassin & Verre",
+        "caption": "Cascade d'eau et façades sculpturales dessinées par Frank Gehry",
+        "credit": "Wikimedia Commons (piotr iłowiecki from POLAND) • CC BY-SA 2.0"
+      },
+      {
+        "file": "photos/fondation-lv/intro-02.webp",
+        "badge": "Voiles de verre",
+        "caption": "Les terrasses panoramiques sous les voiles de verre au bois de Boulogne",
+        "credit": "Wikimedia Commons (Jean-Pierre Dalbéra) • CC BY 2.0"
+      }
+    ],
+    "palais-bourbon/intro": [
+      {
+        "file": "photos/palais-bourbon/intro-01.webp",
+        "badge": "Assemblée nationale",
+        "caption": "Le péristyle à 12 colonnes corinthiennes face au pont de la Concorde",
+        "credit": "Wikimedia Commons (DXR) • Public domain"
+      },
+      {
+        "file": "photos/palais-bourbon/intro-02.webp",
+        "badge": "Quai d'Orsay",
+        "caption": "Le Palais Bourbon reflété sur la rive gauche de la Seine",
+        "credit": "Wikimedia Commons (Gerd Eichmann) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/palais-bourbon/intro-03.webp",
+        "badge": "Cour d'Honneur",
+        "caption": "La cour d'Honneur classique du XVIIIe siècle côté place du Palais-Bourbon",
+        "credit": "Wikimedia Commons (Gerd Eichmann) • CC BY-SA 4.0"
+      }
+    ],
+    "arc-carrousel/intro": [
+      {
+        "file": "photos/arc-carrousel/intro-01.webp",
+        "badge": "Axe Historique",
+        "caption": "L'Arc de Triomphe du Carrousel (1808) entre le Louvre et les Tuileries",
+        "credit": "Wikimedia Commons (Tim Adams) • CC BY 3.0"
+      },
+      {
+        "file": "photos/arc-carrousel/intro-02.webp",
+        "badge": "Quadrige doré",
+        "caption": "Le quadrige de la Paix sculpté par Bosio au sommet de l'attique",
+        "credit": "Wikimedia Commons (PierreSelim) • CC BY 3.0"
+      }
+    ],
+    "moulin-rouge/intro": [
+      {
+        "file": "photos/moulin-rouge/intro-01.webp",
+        "badge": "Place Blanche",
+        "caption": "Le cabaret mythique et ses quatre grandes ailes rouges au pied de Montmartre",
+        "credit": "Wikimedia Commons (Freepenguin) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/moulin-rouge/intro-02.webp",
+        "badge": "By Night",
+        "caption": "Le Moulin Rouge illuminé sur le boulevard de Clichy",
+        "credit": "Wikimedia Commons (Marek Ślusarczyk ( Tupungato ) Photo portfolio) • CC BY 3.0"
+      }
+    ],
+    "tour-montparnasse/intro": [
+      {
+        "file": "photos/tour-montparnasse/intro-01.webp",
+        "badge": "210 mètres",
+        "caption": "La Tour Montparnasse dominant l'horizon de la rive gauche",
+        "credit": "Wikimedia Commons (User:Thbz) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/tour-montparnasse/intro-02.webp",
+        "badge": "Observatoire 56e",
+        "caption": "Panorama spectaculaire vers la Tour Eiffel depuis la terrasse panoramique",
+        "credit": "Wikimedia Commons (Wladyslaw (Taxiarchos228)) • CC BY 3.0"
+      },
+      {
+        "file": "photos/tour-montparnasse/intro-03.webp",
+        "badge": "Axe Sud",
+        "caption": "Alignement Champ-de-Mars, École Militaire et Tour Montparnasse",
+        "credit": "Wikimedia Commons (Diliff , edited by Fir0002) • CC BY 2.5"
+      }
+    ],
+    "gare-de-lyon/intro": [
+      {
+        "file": "photos/gare-de-lyon/intro-01.webp",
+        "badge": "Beaux-Arts 1900",
+        "caption": "La façade de Marius Toudoire et la Tour de l'Horloge haute de 67 mètres",
+        "credit": "Wikimedia Commons (Mbzt) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/gare-de-lyon/intro-02.webp",
+        "badge": "Le Beffroi",
+        "caption": "Détail du beffroi carré et de ses cadrans monumentaux de 6,5 m",
+        "credit": "Wikimedia Commons (patrick janicek from Courbevoie, France) • CC BY 2.0"
+      },
+      {
+        "file": "photos/gare-de-lyon/intro-03.webp",
+        "badge": "Le Train Bleu",
+        "caption": "Les boiseries dorées et peintures Belle Époque du restaurant Le Train Bleu",
+        "credit": "Wikimedia Commons (bogdan1971) • CC BY-SA 3.0"
+      }
+    ],
+    "grande-mosquee/intro": [
+      {
+        "file": "photos/grande-mosquee/intro-01.webp",
+        "badge": "Minaret 33 m",
+        "caption": "Le minaret carré hispano-mauresque de la Grande Mosquée de Paris",
+        "credit": "Wikimedia Commons (Jebulon) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/grande-mosquee/intro-02.webp",
+        "badge": "Patio & Jardin",
+        "caption": "Patio fleuri, bassins et toitures de tuiles vert émeraude",
+        "credit": "Wikimedia Commons (LPLT) • Public domain"
+      },
+      {
+        "file": "photos/grande-mosquee/intro-03.webp",
+        "badge": "5e arr.",
+        "caption": "Les façades blanches de la mosquée inaugurée en 1926",
+        "credit": "Wikimedia Commons (ZeusUpsistos) • CC BY-SA 4.0"
+      }
+    ],
+    "buttes-chaumont/intro": [
+      {
+        "file": "photos/buttes-chaumont/intro-01.webp",
+        "badge": "Île du Belvédère",
+        "caption": "Le lac, les falaises escarpées et le Temple de la Sibylle (1867)",
+        "credit": "Wikimedia Commons (Guilhem Vellut from Paris, France) • CC BY 2.0"
+      },
+      {
+        "file": "photos/buttes-chaumont/intro-02.webp",
+        "badge": "Temple Sibylle",
+        "caption": "Le belvédère circulaire dessiné par Gabriel Davioud au sommet du rocher",
+        "credit": "Wikimedia Commons (BikerNormand from Morsan, Eure, France) • CC BY-SA 2.0"
+      }
+    ],
+    "palais-elysee/intro": [
+      {
+        "file": "photos/palais-elysee/intro-01.webp",
+        "badge": "Cour d'Honneur",
+        "caption": "La cour d'Honneur et le perron de l'ancien hôtel d'Évreux (1722)",
+        "credit": "Wikimedia Commons (Thank you to indicate this credit line next t…) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/palais-elysee/intro-02.webp",
+        "badge": "Côté Jardin",
+        "caption": "La façade méridionale ouvrant sur le grand parc privé de l'Élysée",
+        "credit": "Wikimedia Commons (Tangopaso) • Public domain"
+      }
+    ],
+    "place-republique/intro": [
+      {
+        "file": "photos/place-republique/intro-01.webp",
+        "badge": "Esplanade",
+        "caption": "La grande esplanade piétonne de la place de la République",
+        "credit": "Wikimedia Commons (Pierre-Selim Huard) • CC BY 4.0"
+      },
+      {
+        "file": "photos/place-republique/intro-02.webp",
+        "badge": "Marianne",
+        "caption": "Le Monument à la République des frères Morice (1883)",
+        "credit": "Wikimedia Commons (Romainbehar) • CC0"
+      }
+    ],
+    "tuileries-orangerie/intro": [
+      {
+        "file": "photos/tuileries-orangerie/intro-01.webp",
+        "badge": "Jardin des Tuileries",
+        "caption": "Le Grand Bassin du jardin des Tuileries et ses célèbres chaises vertes face au coucher du soleil.",
+        "credit": "Wikimedia Commons (Milan Nykodym from Kutna Hora, Czech Republic) • CC BY-SA 2.0"
+      },
+      {
+        "file": "photos/tuileries-orangerie/intro-02.webp",
+        "badge": "Les Nymphéas • Orangerie",
+        "caption": "Détail des « Nymphéas » de Claude Monet exposés dans les deux salles ovales du musée de l'Orangerie.",
+        "credit": "Wikimedia Commons (DocDaysleeper) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/tuileries-orangerie/intro-03.webp",
+        "badge": "Perspective royale",
+        "caption": "La grande perspective dessinée par Le Nôtre reliant les bassins des Tuileries aux pavillons du Louvre.",
+        "credit": "Wikimedia Commons (Janericloebe) • Public domain"
+      }
+    ],
+    "trocadero/intro": [
+      {
+        "file": "photos/trocadero/intro-01.webp",
+        "badge": "Palais de Chaillot",
+        "caption": "Les deux pavillons Art déco du palais de Chaillot (1937) encadrant le parvis des Droits-de-l'Homme.",
+        "credit": "Wikimedia Commons (LeCardinal) • CC BY 3.0"
+      },
+      {
+        "file": "photos/trocadero/intro-02.webp",
+        "badge": "Bassin de Varsovie",
+        "caption": "Les seize canons à eau du bassin de Varsovie au pied des jardins en terrasses du Trocadéro.",
+        "credit": "Wikimedia Commons (Marek Mróz) • CC BY 4.0"
+      },
+      {
+        "file": "photos/trocadero/intro-03.webp",
+        "badge": "Belvédère sur la Tour",
+        "caption": "Le panorama mythique depuis l'esplanade du Trocadéro vers la Tour Eiffel et le Champ-de-Mars.",
+        "credit": "Wikimedia Commons (Sabrina bl) • CC BY-SA 4.0"
+      }
+    ],
+    "place-nation/intro": [
+      {
+        "file": "photos/place-nation/intro-01.webp",
+        "badge": "Triomphe de la République",
+        "caption": "Le monumental groupe en bronze du « Triomphe de la République » de Jules Dalou (1899) au centre de la place.",
+        "credit": "Wikimedia Commons (Jules Dalou) • Public domain"
+      },
+      {
+        "file": "photos/place-nation/intro-02.webp",
+        "badge": "Colonnes du Trône",
+        "caption": "Les deux colonnes doriques de la barrière du Trône (28 m) dessinées par Claude-Nicolas Ledoux à l'est de la place.",
+        "credit": "Wikimedia Commons (Mbzt) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/place-nation/intro-03.webp",
+        "badge": "Sculptures de Dalou",
+        "caption": "Détail du char triomphal de la République tiré par deux lions de bronze au cœur du jardin central.",
+        "credit": "Wikimedia Commons (Romainbehar) • CC0"
+      }
+    ],
+    "place-chatelet/intro": [
+      {
+        "file": "photos/place-chatelet/intro-01.webp",
+        "badge": "Fontaine du Palmier",
+        "caption": "La colonne égyptisante de la fontaine du Palmier (1808) couronnée par la Renommée dorée.",
+        "credit": "Wikimedia Commons (Romainbehar) • CC0"
+      },
+      {
+        "file": "photos/place-chatelet/intro-02.webp",
+        "badge": "Place & Théâtres jumeaux",
+        "caption": "Vue panoramique sur la place du Châtelet, la Seine et les deux théâtres symétriques de Gabriel Davioud.",
+        "credit": "Wikimedia Commons (Jean-Christophe Windland) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/place-chatelet/intro-03.webp",
+        "badge": "Théâtre du Châtelet",
+        "caption": "Le couronnement sculpté du Théâtre du Châtelet (1862), haut lieu de l'opéra et de la musique à Paris.",
+        "credit": "Wikimedia Commons (Romainbehar) • CC0"
+      }
+    ],
+    "palais-brongniart/intro": [
+      {
+        "file": "photos/palais-brongniart/intro-01.webp",
+        "badge": "Façade corinthienne",
+        "caption": "Le palais Brongniart sur la place de la Bourse, ceinturé de ses 64 colonnes corinthiennes monumentales.",
+        "credit": "Wikimedia Commons (Thomas1313) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/palais-brongniart/intro-02.webp",
+        "badge": "Péristyle & Allégorie",
+        "caption": "Le haut podium et les statues allégoriques du commerce gardant l'entrée de l'ancienne Bourse de Paris.",
+        "credit": "Wikimedia Commons (JLPC) • CC BY-SA 3.0"
+      }
+    ],
+    "denfert-catacombes/intro": [
+      {
+        "file": "photos/denfert-catacombes/intro-01.webp",
+        "badge": "Lion de Belfort",
+        "caption": "Le « Lion de Belfort » en cuivre repoussé d'Auguste Bartholdi (1880) veillant sur la place Denfert-Rochereau.",
+        "credit": "Wikimedia Commons (Velvet) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/denfert-catacombes/intro-02.webp",
+        "badge": "Catacombes de Paris",
+        "caption": "Les célèbres galeries souterraines de l'ossuaire municipal aménagé à 20 mètres sous les rues du 14e arrondissement.",
+        "credit": "Wikimedia Commons (Diego Delso) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/denfert-catacombes/intro-03.webp",
+        "badge": "Pavillons Ledoux",
+        "caption": "L'un des deux pavillons néoclassiques de l'ancienne barrière d'octroi d'Enfer édifiés par Ledoux en 1787.",
+        "credit": "Wikimedia Commons (Ordifana75) • CC BY-SA 3.0"
+      }
+    ],
+    "canal-saint-martin/intro": [
+      {
+        "file": "photos/canal-saint-martin/intro-01.webp",
+        "badge": "Écluses & Passerelles",
+        "caption": "Les passerelles métalliques en dos d'âne et les écluses ombragées de platanes du canal Saint-Martin.",
+        "credit": "Wikimedia Commons (JLPC) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/canal-saint-martin/intro-02.webp",
+        "badge": "Rotonde de la Villette",
+        "caption": "La Rotonde de la Villette (Claude-Nicolas Ledoux, 1788) dominant la place de Stalingrad et le bassin.",
+        "credit": "Wikimedia Commons (Pol at French Wikipedia) • Public domain"
+      },
+      {
+        "file": "photos/canal-saint-martin/intro-03.webp",
+        "badge": "Quais de Valmy & Jemmapes",
+        "caption": "Le bassin d'une écluse du canal Saint-Martin au cœur des quais piétons prisés des Parisiens.",
+        "credit": "Wikimedia Commons (Patrick Nouhailler's…) • CC BY-SA 3.0"
+      }
+    ],
+    "pere-lachaise/intro": [
+      {
+        "file": "photos/pere-lachaise/intro-01.webp",
+        "badge": "Allées romantiques",
+        "caption": "Les chapelles de pierre et allées boisées du Père-Lachaise, plus vaste parc-cimetière de Paris (44 ha).",
+        "credit": "Wikimedia Commons (Amaury Laporte) • CC BY 2.0"
+      },
+      {
+        "file": "photos/pere-lachaise/intro-02.webp",
+        "badge": "Chapelles & Monuments",
+        "caption": "Architecture funéraire néoclassique et romantique dessinée au XIXe siècle sur la colline de Ménilmontant.",
+        "credit": "Wikimedia Commons (Mimmo109) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/pere-lachaise/intro-03.webp",
+        "badge": "Sculptures du cimetière",
+        "caption": "Une des milliers de sculptures de pierre et de bronze jalonnant les chemins pavés du Père-Lachaise.",
+        "credit": "Wikimedia Commons (Alexandre Buisse ( Nattfodd )) • CC BY-SA 3.0"
+      }
+    ],
+    "jardin-des-plantes/intro": [
+      {
+        "file": "photos/jardin-des-plantes/intro-01.webp",
+        "badge": "Grande Galerie de l'Évolution",
+        "caption": "La façade monumentale de la Grande Galerie de l'Évolution (1889) face aux parterres botaniques du Jardin des Plantes.",
+        "credit": "Wikimedia Commons (Alvesgaspar) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/jardin-des-plantes/intro-02.webp",
+        "badge": "Grandes Serres",
+        "caption": "Les Grandes Serres métalliques et Art déco abritant forêts tropicales et plantes rares du Muséum.",
+        "credit": "Wikimedia Commons (Jebulon) • CC0"
+      }
+    ],
+    "parc-monceau/intro": [
+      {
+        "file": "photos/parc-monceau/intro-01.webp",
+        "badge": "La Naumachie",
+        "caption": "La célèbre Naumachie du parc Monceau : un bassin ovale bordé d'une colonnade corinthienne semi-circulaire.",
+        "credit": "Wikimedia Commons (Guillaume Jacquet) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/parc-monceau/intro-02.webp",
+        "badge": "Rotonde de Chartres",
+        "caption": "La Rotonde néoclassique de Claude-Nicolas Ledoux marquant l'entrée nord du parc sur le boulevard de Courcelles.",
+        "credit": "Wikimedia Commons (Chabe01) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/parc-monceau/intro-03.webp",
+        "badge": "Jardin romantique",
+        "caption": "Saules pleureurs, pont de pierre et allées paysagères au cœur du parc voulu par le duc de Chartres.",
+        "credit": "Wikimedia Commons (Alexf) • CC BY-SA 4.0"
+      }
+    ],
+    "gare-du-nord/intro": [
+      {
+        "file": "photos/gare-du-nord/intro-01.webp",
+        "badge": "Façade Hittorff",
+        "caption": "La majestueuse façade néoclassique de Jacques-Ignace Hittorff (1865) ornée de ses vingt-trois statues de villes.",
+        "credit": "Wikimedia Commons (Matthias Süßen) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/gare-du-nord/intro-02.webp",
+        "badge": "Grande Halle",
+        "caption": "L'immense nef ferroviaire de fer, de fonte et de verre haute de 38 mètres, première gare d'Europe.",
+        "credit": "Wikimedia Commons (Diliff) • CC BY-SA 3.0"
+      }
+    ],
+    "sorbonne/intro": [
+      {
+        "file": "photos/sorbonne/intro-01.webp",
+        "badge": "Chapelle Sainte-Ursule",
+        "caption": "La façade corinthienne et la coupole baroque de la chapelle de la Sorbonne (Jacques Lemercier, 1642).",
+        "credit": "Wikimedia Commons (Moonik) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/sorbonne/intro-02.webp",
+        "badge": "Toits & Coupole",
+        "caption": "La coupole d'ardoise à nervures et le lanternon de la Sorbonne émergeant au-dessus du Quartier Latin.",
+        "credit": "Wikimedia Commons (Jason Riedy from East Point, GA, USA) • CC BY 2.0"
+      }
+    ],
+    "saint-germain-des-pres/intro": [
+      {
+        "file": "photos/saint-germain-des-pres/intro-01.webp",
+        "badge": "Clocher roman XIe s.",
+        "caption": "Le clocher-porche roman du XIe siècle et sa flèche d'ardoise, doyen des grandes églises de Paris.",
+        "credit": "Wikimedia Commons (DXR) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/saint-germain-des-pres/intro-02.webp",
+        "badge": "Nef polychrome restaurée",
+        "caption": "Les chapiteaux sculptés et les colonnes peintes de la nef récemment restaurés dans leur éclat XIXe siècle.",
+        "credit": "Wikimedia Commons (Diego Delso) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/saint-germain-des-pres/intro-03.webp",
+        "badge": "Voûtes étoilées",
+        "caption": "Le chœur gothique et les voûtes bleu nuit constellées d'étoiles d'or peintes par Hippolyte Flandrin.",
+        "credit": "Wikimedia Commons (Joe deSousa) • CC BY 2.0"
+      }
+    ],
+    "bnf-mitterrand/intro": [
+      {
+        "file": "photos/bnf-mitterrand/intro-01.webp",
+        "badge": "Les 4 Tours-Livres",
+        "caption": "Les quatre tours en L de 79 mètres de Dominique Perrault illuminées le long de la Seine dans le 13e arrondissement.",
+        "credit": "Wikimedia Commons (antennae) • CC BY 2.0"
+      },
+      {
+        "file": "photos/bnf-mitterrand/intro-02.webp",
+        "badge": "Façades de verre & bois",
+        "caption": "Gros plan sur les grands volets de bois mobiles protégeant les collections derrière les façades vitrées.",
+        "credit": "Wikimedia Commons (Paul.schrepfer) • CC BY 4.0"
+      }
+    ],
+    "opera-bastille/intro": [
+      {
+        "file": "photos/opera-bastille/intro-01.webp",
+        "badge": "Façade verre & granit",
+        "caption": "Le vaisseau contemporain de verre et de granit bleu dessiné par Carlos Ott face à la place de la Bastille.",
+        "credit": "Wikimedia Commons (Arthur Weidmann) • CC-BY-SA-4.0"
+      },
+      {
+        "file": "photos/opera-bastille/intro-02.webp",
+        "badge": "Grande Salle (2 745 places)",
+        "caption": "La grande salle de l'Opéra Bastille vue depuis la scène, conçue pour offrir une visibilité optimale à chaque spectateur.",
+        "credit": "Wikimedia Commons (Gohu1er) • CC-BY-SA-3.0"
+      },
+      {
+        "file": "photos/opera-bastille/intro-03.webp",
+        "badge": "Bastille & Opéra",
+        "caption": "L'Opéra Bastille (1989) dans la perspective de la colonne de Juillet sur la place de la Bastille.",
+        "credit": "Wikimedia Commons (DiscoA340) • CC BY-SA 4.0"
+      }
+    ],
+    "institut-monde-arabe/intro": [
+      {
+        "file": "photos/institut-monde-arabe/intro-01.webp",
+        "badge": "Façade aux moucharabiehs",
+        "caption": "La célèbre façade géométrique de Jean Nouvel composée de 240 panneaux de diaphragmes métalliques inspirés des moucharabiehs.",
+        "credit": "Wikimedia Commons (Arthur Weidmann) • CC-BY-SA-3.0"
+      },
+      {
+        "file": "photos/institut-monde-arabe/intro-02.webp",
+        "badge": "Jeux d'ombre & lumière",
+        "caption": "La Tour Eiffel aperçue à travers la dentelle mécanique des diaphragmes photographiques de l'Institut.",
+        "credit": "Wikimedia Commons (Serge Melki from Indianapolis, USA) • CC BY 2.0"
+      },
+      {
+        "file": "photos/institut-monde-arabe/intro-03.webp",
+        "badge": "Vue depuis la Seine",
+        "caption": "L'aile nord courbe de l'Institut du Monde Arabe épousant le quai Saint-Bernard face à l'île Saint-Louis.",
+        "credit": "Wikimedia Commons (Guilhem Vellut from Paris, France) • CC BY 2.0"
+      }
+    ],
+    "bir-hakeim/intro": [
+      {
+        "file": "photos/bir-hakeim/intro-01.webp",
+        "badge": "Viaduc de Bir-Hakeim",
+        "caption": "Le célèbre pont métallique à deux étages (1905) portant la ligne 6 aérienne du métro au-dessus de la Seine.",
+        "credit": "Wikimedia Commons (Shadowgate from Novara, ITALY) • CC BY 2.0"
+      },
+      {
+        "file": "photos/bir-hakeim/intro-02.webp",
+        "badge": "Statue de la Liberté",
+        "caption": "La réplique parisienne de la Statue de la Liberté (11,5 m, Bartholdi, 1889) à la pointe de l'île aux Cygnes.",
+        "credit": "Wikimedia Commons (Greudin) • Public domain"
+      },
+      {
+        "file": "photos/bir-hakeim/intro-03.webp",
+        "badge": "Colonnade métallique",
+        "caption": "La promenade centrale couverte sous les arches rivetées du viaduc, décor de nombreux films célèbres.",
+        "credit": "Wikimedia Commons (Magdalena Roeseler) • CC BY 3.0"
+      }
+    ],
+    "maison-radio/intro": [
+      {
+        "file": "photos/maison-radio/intro-01.webp",
+        "badge": "La Maison Ronde",
+        "caption": "Vue aérienne de la Maison de la Radio (Henry Bernard, 1963) : sa couronne de 500 m et sa tour centrale de 68 m.",
+        "credit": "Wikimedia Commons (Auteur inconnu) • CC BY-SA 2.5"
+      },
+      {
+        "file": "photos/maison-radio/intro-02.webp",
+        "badge": "Auditorium symphonique",
+        "caption": "Le grand auditorium en bois blond en forme de vignoble (1 461 places) et son monumental orgue à 5 320 tuyaux.",
+        "credit": "Wikimedia Commons (Jean-Pierre Dalbéra) • CC BY 2.0"
+      },
+      {
+        "file": "photos/maison-radio/intro-03.webp",
+        "badge": "Couronne sur la Seine",
+        "caption": "L'architecture circulaire emblématique de Radio France face à la Seine et à l'île aux Cygnes.",
+        "credit": "Wikimedia Commons (Architecture-Studio) • CC BY-SA 3.0"
+      }
+    ],
+    "geode-villette/intro": [
+      {
+        "file": "photos/geode-villette/intro-01.webp",
+        "badge": "La Géode",
+        "caption": "La sphère géodésique miroir de 36 mètres de diamètre, habillée de 6 433 triangles d'acier inoxydable poli.",
+        "credit": "Wikimedia Commons (Wikimedia Commons) • CC BY-SA"
+      },
+      {
+        "file": "photos/geode-villette/intro-02.webp",
+        "badge": "Philharmonie de Paris",
+        "caption": "La silhouette futuriste en aluminium facetté de la Philharmonie de Paris signée Jean Nouvel (2015).",
+        "credit": "Wikimedia Commons (Léna) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/geode-villette/intro-03.webp",
+        "badge": "Parc de la Villette",
+        "caption": "Les prairies, passerelles et canaux du plus vaste parc culturel de la capitale (55 hectares).",
+        "credit": "Wikimedia Commons (Jean-Marie Hullot from France) • CC BY-SA 2.0"
+      }
+    ],
+    "observatoire-paris/intro": [
+      {
+        "file": "photos/observatoire-paris/intro-01.webp",
+        "badge": "Façade Perrault & Coupole",
+        "caption": "Le bâtiment classique de Claude Perrault (1667) surmonté de la coupole Arago en cuivre patiné.",
+        "credit": "Wikimedia Commons (Auteur inconnu) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/observatoire-paris/intro-02.webp",
+        "badge": "Coupole Arago",
+        "caption": "La grande coupole astronomique dominant les toits de Paris sur l'axe exact du Méridien de Paris.",
+        "credit": "Wikimedia Commons (AlSepPhoenix) • CC BY 4.0"
+      },
+      {
+        "file": "photos/observatoire-paris/intro-03.webp",
+        "badge": "Salle Cassini",
+        "caption": "La salle historique de l'Observatoire où fut tracée au sol la ligne du Méridien de Paris.",
+        "credit": "Wikimedia Commons (Remi Mathis) • CC BY-SA 4.0"
+      }
+    ],
+    "arenes-lutece/intro": [
+      {
+        "file": "photos/arenes-lutece/intro-01.webp",
+        "badge": "Amphithéâtre gallo-romain",
+        "caption": "Les gradins en pierre et la vaste piste des Arènes de Lutèce (Ier siècle ap. J.-C.), sauvées par Victor Hugo en 1883.",
+        "credit": "Wikimedia Commons (Rodelar) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/arenes-lutece/intro-02.webp",
+        "badge": "Gradins & Scène",
+        "caption": "Lumière rasante sur l'amphithéâtre antique niché au calme au cœur du 5e arrondissement.",
+        "credit": "Wikimedia Commons (Rodelar) • CC BY-SA 4.0"
+      }
+    ],
+    "galeries-lafayette/intro": [
+      {
+        "file": "photos/galeries-lafayette/intro-01.webp",
+        "badge": "Coupole Art nouveau",
+        "caption": "La spectaculaire coupole néo-byzantine en vitrail (43 m) réalisée en 1912 par le maître verrier Jacques Grüber.",
+        "credit": "Wikimedia Commons (Stefan Drößler) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/galeries-lafayette/intro-02.webp",
+        "badge": "Façade Haussmann",
+        "caption": "L'angle Belle Époque des Galeries Lafayette sur le boulevard Haussmann, à deux pas du Palais Garnier.",
+        "credit": "Wikimedia Commons (Arthur Weidmann) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/galeries-lafayette/intro-03.webp",
+        "badge": "Terrasse panoramique",
+        "caption": "La vue célèbre depuis le toit-terrasse des Galeries Lafayette sur la coupole verte de l'Opéra et la Tour Eiffel.",
+        "credit": "Wikimedia Commons (Giorgio Galeotti) • CC BY 3.0"
+      }
+    ],
+    "place-des-victoires/intro": [
+      {
+        "file": "photos/place-des-victoires/intro-01.webp",
+        "badge": "Place royale & Louis XIV",
+        "caption": "La statue équestre en bronze de Louis XIV (Bosio, 1822) encadrée par les façades circulaires de Mansart.",
+        "credit": "Wikimedia Commons (Britchi Mirela) • CC BY-SA 3.0"
+      },
+      {
+        "file": "photos/place-des-victoires/intro-02.webp",
+        "badge": "Statue équestre",
+        "caption": "Le cheval cabré de Louis XIV en équilibre sur ses deux pattes arrière au cœur de la première place circulaire de Paris.",
+        "credit": "Wikimedia Commons (Romainbehar) • CC0"
+      }
+    ],
+    "place-dauphine/intro": [
+      {
+        "file": "photos/place-dauphine/intro-01.webp",
+        "badge": "Place Dauphine",
+        "caption": "Le triangle paisible de la place Dauphine voulu par Henri IV et ses marronniers au cœur de l'île de la Cité.",
+        "credit": "Wikimedia Commons (Ana Paula Hirama) • CC BY-SA 2.0"
+      },
+      {
+        "file": "photos/place-dauphine/intro-02.webp",
+        "badge": "Square du Vert-Galant",
+        "caption": "La pointe boisée du square du Vert-Galant s'avançant en proue de navire sur la Seine devant le Pont-Neuf.",
+        "credit": "Wikimedia Commons (Guilhem Vellut from Paris, France) • CC BY 2.0"
+      },
+      {
+        "file": "photos/place-dauphine/intro-03.webp",
+        "badge": "Proue de l'Île de la Cité",
+        "caption": "Vue plongeante sur le jardin du Vert-Galant en contrebas de la statue équestre d'Henri IV.",
+        "credit": "Wikimedia Commons (Guilhem Vellut from Paris, France) • CC BY 2.0"
       }
     ]
   }

@@ -11,17 +11,20 @@ import { mergeStaticGroupByMaterial } from '../perf-manager.js';
  * ============================================================================
  */
 
-export const GARNIER_WORLD_POS = new THREE.Vector3(-980, 0, -956);
+export const GARNIER_WORLD_POS = new THREE.Vector3(-975, 0, -962);
 export const GARNIER_ROT_Y = Math.atan2(58, 178);
+export const GARNIER_SCALE_XZ = 0.78;
 
 const COS_R = Math.cos(GARNIER_ROT_Y);
 const SIN_R = Math.sin(GARNIER_ROT_Y);
 
 export function garnierLocalToWorld(lx, ly, lz) {
+  const sx = lx * GARNIER_SCALE_XZ;
+  const sz = lz * GARNIER_SCALE_XZ;
   return new THREE.Vector3(
-    GARNIER_WORLD_POS.x + lx * COS_R + lz * SIN_R,
+    GARNIER_WORLD_POS.x + sx * COS_R + sz * SIN_R,
     GARNIER_WORLD_POS.y + ly,
-    GARNIER_WORLD_POS.z - lx * SIN_R + lz * COS_R
+    GARNIER_WORLD_POS.z - sx * SIN_R + sz * COS_R
   );
 }
 
@@ -29,8 +32,8 @@ export function worldToGarnierLocal(wx, wz) {
   const dx = wx - GARNIER_WORLD_POS.x;
   const dz = wz - GARNIER_WORLD_POS.z;
   return {
-    lx: dx * COS_R - dz * SIN_R,
-    lz: dx * SIN_R + dz * COS_R,
+    lx: (dx * COS_R - dz * SIN_R) / GARNIER_SCALE_XZ,
+    lz: (dx * SIN_R + dz * COS_R) / GARNIER_SCALE_XZ,
   };
 }
 
@@ -690,6 +693,7 @@ export function buildPalaisGarnierMonument(scene) {
   root.name = 'PalaisGarnier_Root';
   root.position.copy(GARNIER_WORLD_POS);
   root.rotation.y = GARNIER_ROT_Y;
+  root.scale.set(GARNIER_SCALE_XZ, 1, GARNIER_SCALE_XZ);
   scene.add(root);
 
   const exteriorGroup = new THREE.Group();
@@ -1745,80 +1749,36 @@ export function buildPalaisGarnierMonument(scene) {
   });
 
   // ==========================================================================
-  // 3. ENVIRONNEMENT PLACE DE L'OPÉRA, MÉTRO OPÉRA & CAFÉ DE LA PAIX (LOD < 2)
+  // 3. ENVIRONNEMENT PLACE DE L'OPÉRA & MÉTRO OPÉRA (LOD < 2)
   // ==========================================================================
-  addBox(202, 0.28, 322, 0, -0.055, 56, matAsphalt, envGroup, { cast: false });
-  addBox(128, 0.24, 178, 0, 0.1, -2, matGranite, envGroup, { cast: false });
-  addBox(96, 0.28, 38, 0, 0.08, 105, matGranite, envGroup, { cast: false });
+  // Parvis granit strictement inscrit dans le losange réel des rues Scribe, Gluck, Halévy, Auber & Place de l'Opéra
+  addBox(114, 0.22, 164, 0, 0.08, -2, matGranite, envGroup, { cast: false });
+  addBox(78, 0.24, 24, 0, 0.08, 92, matGranite, envGroup, { cast: false });
 
-  // Deux terre-pleins centraux de Place de l'Opéra & Bouches du Métro Opéra (balustrades Cassien-Bernard)
+  // Deux terre-pleins centraux de Place de l'Opéra & Bouches du Métro Opéra (calés pile entre les deux chaussées OSM !)
   [
-    { z: 138, w: 26, d: 15, metroSide: 1 },
-    { z: 194, w: 20, d: 14, metroSide: -1 },
+    { x: -3.5, z: 168, w: 22, d: 15, metroSide: 1 },
+    { x: -3.5, z: 234, w: 18, d: 14, metroSide: -1 },
   ].forEach((isl) => {
-    addBox(isl.w, 0.3, isl.d, 0, 0.08, isl.z, matGranite, envGroup, { cast: false });
-    addBalustradeRow(-4.3, isl.z - 2.3, 4.3, isl.z - 2.3, 0.22, 1.05, 8, matStone, matStone, envGroup);
-    addBalustradeRow(-4.3, isl.z - 2.3, -4.3, isl.z + 2.3, 0.22, 1.05, 4, matStone, matStone, envGroup);
-    addBalustradeRow(4.3, isl.z - 2.3, 4.3, isl.z + 2.3, 0.22, 1.05, 4, matStone, matStone, envGroup);
-    addBox(8.2, 0.08, 4.2, 0, 0.14, isl.z, matSlate, envGroup, { cast: false });
-    addBox(2.4, 0.52, 0.18, 0, 3.35, isl.z + isl.metroSide * 2.2, matMetroGreen, envGroup, { cast: false });
+    addBox(isl.w, 0.3, isl.d, isl.x, 0.08, isl.z, matGranite, envGroup, { cast: false });
+    addBalustradeRow(isl.x - 4.3, isl.z - 2.3, isl.x + 4.3, isl.z - 2.3, 0.22, 1.05, 8, matStone, matStone, envGroup);
+    addBalustradeRow(isl.x - 4.3, isl.z - 2.3, isl.x - 4.3, isl.z + 2.3, 0.22, 1.05, 4, matStone, matStone, envGroup);
+    addBalustradeRow(isl.x + 4.3, isl.z - 2.3, isl.x + 4.3, isl.z + 2.3, 0.22, 1.05, 4, matStone, matStone, envGroup);
+    addBox(8.2, 0.08, 4.2, isl.x, 0.14, isl.z, matSlate, envGroup, { cast: false });
+    addBox(2.4, 0.52, 0.18, isl.x, 3.35, isl.z + isl.metroSide * 2.2, matMetroGreen, envGroup, { cast: false });
     [-1.4, 1.4].forEach((mx) => {
-      addCyl(0.09, 0.12, 3.6, 8, mx, 2.0, isl.z + isl.metroSide * 2.2, matBronze, envGroup);
+      addCyl(0.09, 0.12, 3.6, 8, isl.x + mx, 2.0, isl.z + isl.metroSide * 2.2, matBronze, envGroup);
       const gm = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), matLampGlow);
-      gm.position.set(mx, 3.9, isl.z + isl.metroSide * 2.2);
+      gm.position.set(isl.x + mx, 3.9, isl.z + isl.metroSide * 2.2);
       envGroup.add(gm);
     });
   });
 
-  function buildCornerHaussmannPalace({ x, z, w, d, rotY = 0, isCafeDeLaPaix = false }) {
-    const bGrp = new THREE.Group();
-    bGrp.position.set(x, 0, z);
-    bGrp.rotation.y = rotY;
-    envGroup.add(bGrp);
-
-    addBox(w + 7, 0.28, d + 7, 0, 0.08, 0, matGranite, bGrp, { cast: false });
-    addBox(w, 21.5, d, 0, 10.75, 0, matHaussmannStone, bGrp);
-    addBox(w + 0.8, 0.65, d + 0.8, 0, 9.8, 0, matStone, bGrp, { cast: false });
-    addBox(w + 0.9, 0.65, d + 0.9, 0, 21.2, 0, matStone, bGrp, { cast: false });
-    addBox(w - 1.4, 4.8, d - 1.4, 0, 23.6, 0, matSlate, bGrp);
-
-    // Rotonde d'angle face à Place de l'Opéra
-    const rx = x < 0 ? w * 0.44 : -w * 0.44;
-    const rz = z < 160 ? d * 0.44 : -d * 0.44;
-    addCyl(7.6, 7.8, 22.0, 14, rx, 11.0, rz, matHaussmannStone, bGrp);
-    const cornerDome = new THREE.Mesh(
-      new THREE.SphereGeometry(7.6, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.54),
-      matSlate
-    );
-    cornerDome.scale.set(1, 0.88, 1);
-    cornerDome.position.set(rx, 22.0, rz);
-    bGrp.add(cornerDome);
-    addCyl(0.35, 0.85, 3.2, 8, rx, 29.4, rz, matGold, bGrp, { cast: false });
-
-    // Terrasse & stores du mythique Café de la Paix (InterContinental Le Grand)
-    if (isCafeDeLaPaix) {
-      addBox(2.8, 0.45, d * 0.86, w * 0.5 + 1.4, 4.4, 0, matMetroGreen, bGrp, { rotZ: -0.28, cast: false });
-      addBox(w * 0.84, 0.45, 2.8, 0, 4.4, d * 0.5 + 1.4, matMetroGreen, bGrp, { rotX: 0.28, cast: false });
-      addBox(w * 0.84, 0.18, 0.22, 0, 3.9, d * 0.5 + 2.7, matGold, bGrp, { cast: false });
-      // Petites tables & parasols verts sur le trottoir du Café de la Paix
-      for (let tz = -14; tz <= 14; tz += 7) {
-        addCyl(0.55, 0.55, 0.08, 8, w * 0.5 + 2.1, 1.0, tz, matWhiteMarble, bGrp, { cast: false });
-        addCyl(0.08, 0.14, 0.85, 6, w * 0.5 + 2.1, 0.58, tz, matBronze, bGrp, { cast: false });
-      }
-    }
-  }
-
-  buildCornerHaussmannPalace({ x: -78, z: 120, w: 36, d: 44, isCafeDeLaPaix: true });
-  buildCornerHaussmannPalace({ x: 78, z: 124, w: 36, d: 46, isCafeDeLaPaix: false });
-  buildCornerHaussmannPalace({ x: -50, z: 208, w: 42, d: 28, rotY: 0.08 });
-  buildCornerHaussmannPalace({ x: 50, z: 208, w: 42, d: 28, rotY: -0.08 });
-
   // Candélabres rostraux Second Empire à 3 globes (2 InstancedMesh)
   const lampCoords = [
     [-38, 86.5, 2.55], [-28, 86.5, 2.55], [28, 86.5, 2.55], [38, 86.5, 2.55],
-    [-42, 102, 0.22], [-42, 118, 0.22], [42, 102, 0.22], [42, 118, 0.22],
-    [-11, 138, 0.23], [11, 138, 0.23], [-9, 194, 0.23], [9, 194, 0.23],
-    [-56, 146, 0.22], [56, 149, 0.22], [-28, 194, 0.22], [28, 194, 0.22],
+    [-36, 98, 0.22], [36, 98, 0.22],
+    [-14.5, 168, 0.23], [7.5, 168, 0.23], [-12.5, 234, 0.23], [5.5, 234, 0.23],
   ];
   const polesInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.22, 4.6, 8), matBronze, lampCoords.length);
   const globesInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 8, 8), matLampGlow, lampCoords.length * 3);
@@ -1845,11 +1805,11 @@ export function buildPalaisGarnierMonument(scene) {
   globesInst.instanceMatrix.needsUpdate = true;
   envGroup.add(polesInst, globesInst);
 
-  // Alignement d'arbres parisiens le long des boulevards latéraux hors rampes des Pavillons (2 InstancedMesh)
+  // Alignement d'arbres parisiens sur les trottoirs granit du Palais Garnier (strictement hors rues Scribe / Halévy)
   const treeCoords = [];
-  for (let tz = -72; tz <= 84; tz += 18) {
-    if (tz >= -24 && tz <= 14) continue;
-    treeCoords.push([-74, tz], [74, tz]);
+  for (let tz = -66; tz <= 72; tz += 22) {
+    if (tz >= -26 && tz <= 16) continue;
+    treeCoords.push([-54, tz], [54, tz]);
   }
   const trunksInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.34, 4.4, 6), matBronze, treeCoords.length);
   const crownsInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.8, 1), matMetroGreen, treeCoords.length);
@@ -1896,10 +1856,6 @@ export function buildPalaisGarnierMonument(scene) {
   const pythieWorld = garnierLocalToWorld(0, 0, 35.6);
   circleColliders.push({ x: pythieWorld.x, z: pythieWorld.z, r: 2.9 });
   addWallCircles(-17, -21, 17, -21, 1.1);
-  addWallCircles(-95, 98, -59, 98, 2.2);
-  addWallCircles(-59, 98, -59, 142, 2.2);
-  addWallCircles(59, 100, 95, 100, 2.2);
-  addWallCircles(59, 100, 59, 146, 2.2);
 
   function getFloorHeightAt(wx, wz, currentY = 1.75) {
     const { lx, lz } = worldToGarnierLocal(wx, wz);

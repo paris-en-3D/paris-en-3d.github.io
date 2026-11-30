@@ -1919,7 +1919,8 @@ export function buildTourEiffelMonument(scene) {
   }
 
   // A. Parvis de la Tour Eiffel, Mur de Verre périmétrique, Jardins romantiques & Carrousel de la Tour Eiffel
-  addBox(234, 0.26, 220, 0, -0.01, -11, matGravelTex, { cast: false, parent: envGroup });
+  //    Calé strictement à l'intérieur des vraies rues OSM (Quai Jacques-Chirac à z=-132, Avenue Gustave-Eiffel à z=+82)
+  addBox(222, 0.22, 198, 0, -0.02, -13, matGravelTex, { cast: false, parent: envGroup });
   addBox(128, 0.12, 128, 0, 0.12, 0, matGranite, { cast: false, parent: envGroup });
   // Dallage central étoilé en granit clair sous le centre exact de la Tour
   const centerDisc = new THREE.Mesh(new THREE.CylinderGeometry(24, 24.4, 0.08, 32), matStoneLight);
@@ -1985,93 +1986,11 @@ export function buildTourEiffelMonument(scene) {
     envGroup.add(carG);
   }
 
-  // B. Réseau routier maillé Rive Gauche
-  addAvenueRoad(16, 874, -126, 0.22, 310.5, false);
-  addAvenueRoad(16, 874, +126, 0.22, 310.5, false);
-  addAvenueRoad(15, 236, 0, 0.22, 106, true);
-  addAvenueRoad(15, 96, -70, 0.22, 420, true);
-  addAvenueRoad(15, 96, +70, 0.22, 420, true);
-  addAvenueRoad(18, 360, 0, 0.22, 756, true);
-  addAvenueRoad(16, 112, -188, 0.22, 812, false);
-  addAvenueRoad(16, 112, +188, 0.22, 812, false);
-  addAvenueRoad(16, 376, 0, 0.22, 868, true);
-
-  addIntersectionPad(34, 15, 0, -133.5);
-  addCrosswalk(0, -123, 9, true);
-  addCrosswalk(-22, -133.5, 7, false);
-  addCrosswalk(+22, -133.5, 7, false);
-
-  [-126, 126].forEach((cx) => {
-    addIntersectionPad(22, 15, cx, -133.5);
-    addCrosswalk(cx, -123, 7, true);
-    addCrosswalk(cx - 13, -133.5, 7, false);
-    addCrosswalk(cx + 13, -133.5, 7, false);
-
-    [106, 420, 756].forEach((cz) => {
-      addIntersectionPad(16.4, cz === 756 ? 18.4 : 16.4, cx, cz);
-      addCrosswalk(cx > 0 ? cx - 12 : cx + 12, cz, 7, false);
-      addCrosswalk(cx, cz - 11.5, 7, true);
-      if (cz !== 756) addCrosswalk(cx, cz + 11.5, 7, true);
-    });
-  });
-  [-188, 188].forEach((cx) => {
-    addIntersectionPad(16.4, 18.4, cx, 756);
-    addIntersectionPad(16.4, 16.4, cx, 868);
-  });
-
-  // Boucle Rive Droite : Avenue de New-York <-> Place de Varsovie <-> Trocadéro <-> Chaillot
-  addIntersectionPad(34, 21, 0, -309.5);
-  addCrosswalk(-22, -306.5, 7, false);
-  addCrosswalk(+22, -306.5, 7, false);
-  addCrosswalk(0, -317, 9, true);
-
-  addAvenueRoad(15, 170, -109, 0.22, -340, true);
-  addAvenueRoad(15, 170, +109, 0.22, -340, true);
-  const varsovieRing = new THREE.Mesh(new THREE.RingGeometry(13, 26, 36), matAsphaltPlain);
-  varsovieRing.rotation.x = -Math.PI * 0.5;
-  varsovieRing.position.set(0, 0.296, -340);
-  varsovieRing.receiveShadow = true;
-  envGroup.add(varsovieRing);
-  const varsoviePlinth = new THREE.Mesh(new THREE.CylinderGeometry(13.2, 13.4, 0.22, 32), matStoneLight);
-  varsoviePlinth.position.set(0, 0.21, -340);
-  envGroup.add(varsoviePlinth);
-  const varsovieCenter = new THREE.Mesh(new THREE.CircleGeometry(13, 32), matGrassTex);
-  varsovieCenter.rotation.x = -Math.PI * 0.5;
-  varsovieCenter.position.set(0, 0.33, -340);
-  envGroup.add(varsovieCenter);
-  addBox(376, 0.14, 24, 0, 0.05, -323, matGravelTex, { cast: false, parent: envGroup });
-  [-1, 1].forEach((side) => {
-    addBox(156, 0.18, 15, side * 109, 0.14, -323, matGrassTex, { cast: false, parent: envGroup });
-  });
-
-  addAvenueRoad(16, 261.5, -196, 0.22, -437.25, false);
-  addAvenueRoad(16, 261.5, +196, 0.22, -437.25, false);
-  addAvenueRoad(16, 170, -109, 0.22, -568, true);
-  addAvenueRoad(16, 170, +109, 0.22, -568, true);
-
-  const trocaderoRing = new THREE.Mesh(new THREE.RingGeometry(14, 28, 36), matAsphaltPlain);
-  trocaderoRing.rotation.x = -Math.PI * 0.5;
-  trocaderoRing.position.set(0, 0.296, -568);
-  trocaderoRing.receiveShadow = true;
-  envGroup.add(trocaderoRing);
-  const trocaderoCenter = new THREE.Mesh(new THREE.CircleGeometry(14, 32), matGrassTex);
-  trocaderoCenter.rotation.x = -Math.PI * 0.5;
-  trocaderoCenter.position.set(0, 0.33, -568);
-  envGroup.add(trocaderoCenter);
+  // B. Réseau routier autour de Tour Eiffel / Quai Jacques-Chirac / Avenue de New-York / Place de Varsovie /
+  //    Trocadéro : désormais 100 % VRAIES ROUTES OPENSTREETMAP continues sans aucune fausse route superposée !
+  //    On conserve uniquement la statue équestre du Maréchal Foch sur la Place du Trocadéro (z = -568).
   addBox(4.2, 2.8, 4.2, 0, 1.7, -568, matStoneLight, { parent: envGroup });
   addClassicalGoldStatue(0, 3.1, -568, 1.15, 0, true); // Statue équestre du Maréchal Foch !
-
-  [-196, 196].forEach((cx) => {
-    addIntersectionPad(18, 15, cx, -306.5);
-    addCrosswalk(cx - 12, -306.5, 7, false);
-    addCrosswalk(cx + 12, -306.5, 7, false);
-    addCrosswalk(cx, -317, 7, true);
-    addIntersectionPad(18, 16.4, cx, -340);
-    addCrosswalk(cx > 0 ? cx - 12 : cx + 12, -340, 7, false);
-    addIntersectionPad(18, 17, cx, -568);
-    addCrosswalk(cx > 0 ? cx - 12 : cx + 12, -568, 7, false);
-    addCrosswalk(cx, -557, 7, true);
-  });
 
   // C. Champ-de-Mars détaillé (z = +114 .. +745)
   addBox(234, 0.24, 636, 0, 0.02, 430, matGravelTex, { cast: false, parent: envGroup });
@@ -2189,9 +2108,10 @@ export function buildTourEiffelMonument(scene) {
   benchInst.instanceMatrix.needsUpdate = true;
   envGroup.add(benchInst);
 
-  [-288, -254, -220, -186, -152].forEach((pz) => {
-    const ly = yPontIena(pz) + 0.14;
-    lampPositions.push([-15.4, ly, pz], [15.4, ly, pz]);
+  [-300, -268, -234, -200, -166].forEach((pz) => {
+    const t = (pz + 314) / 162;
+    const ly = 0.08 + Math.sin(THREE.MathUtils.clamp(t, 0, 1) * Math.PI) * 2.05;
+    lampPositions.push([-26.2, ly, pz], [-8.8, ly, pz]);
   });
   [-485, -455, -425, -395, -370].forEach((tz) => {
     lampPositions.push([-22, 0.35, tz], [22, 0.35, tz]);
@@ -2305,75 +2225,15 @@ export function buildTourEiffelMonument(scene) {
   emLantern.position.set(0, 47.5, -2);
   ecoleM.add(emLantern);
 
-  // E. Pont d'Iéna (5 arches, Aigles impériaux dorés sur les piles & 4 Cavaliers sculptés)
-  const bridgeSegs = 9;
-  const bridgeStep = 160 / bridgeSegs;
-  for (let i = 0; i < bridgeSegs; i++) {
-    const zA = -140 - i * bridgeStep;
-    const zB = -140 - (i + 1) * bridgeStep;
-    const yA = yPontIena(zA);
-    const yB = yPontIena(zB);
-    const zMid = (zA + zB) * 0.5;
-    const yMid = (yA + yB) * 0.5;
-    const segLen = Math.hypot(zA - zB, yB - yA) + 0.35;
-    const rx = Math.atan2(yB - yA, zA - zB);
-
-    const bStone = addBox(35.5, 0.95, segLen, 0, yMid - 0.52, zMid, matStone, { parent: envGroup });
-    bStone.rotation.x = rx;
-    const bRoad = addBox(26.4, 0.14, segLen, 0, yMid - 0.06, zMid, matAsphaltPlain, { cast: false, parent: envGroup });
-    bRoad.rotation.x = rx;
-    [-15.0, 15.0].forEach((sx) => {
-      const bWalk = addBox(3.6, 0.22, segLen, sx, yMid + 0.04, zMid, matStoneLight, { cast: false, parent: envGroup });
-      bWalk.rotation.x = rx;
-    });
-    [-17.1, 17.1].forEach((px) => {
-      const bWall = addBox(0.95, 1.05, segLen, px, yMid + 0.62, zMid, matStoneLight, { parent: envGroup });
-      bWall.rotation.x = rx;
-    });
-  }
-
-  [-294, -264.4, -234.8, -205.2, -175.6, -146].forEach((pz, pIdx) => {
-    const topY = yPontIena(pz) - 0.35;
-    const botY = -5.8;
-    const hPier = topY - botY;
-    addBox(37.5, hPier, 5.4, 0, (topY + botY) * 0.5, pz, matStone, { parent: envGroup });
-    const cutH = Math.max(2.6, topY - 0.2 - botY);
-    [-19.8, 19.8].forEach((cx) => {
-      const cutwater = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 2.7, cutH, 3), matStoneLight);
-      cutwater.position.set(cx, botY + cutH * 0.5, pz);
-      cutwater.rotation.y = cx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
-      envGroup.add(cutwater);
-      // Médaillons d'Aigles Impériaux dorés sur les 4 piles centrales
-      if (pIdx > 0 && pIdx < 5) {
-        const eagle = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.35, 12), matGold);
-        eagle.rotation.z = Math.PI * 0.5;
-        eagle.position.set(cx > 0 ? 19.2 : -19.2, topY - 1.35, pz);
-        envGroup.add(eagle);
-      }
-    });
+  // E. Pont d'Iéna : tablier & parapets 100 % OpenStreetMap exacts (raccordés millimétrés au Quai Jacques-Chirac et
+  //    à l'Avenue de New-York) + 4 Cavaliers monumentaux sculptés calés aux 4 angles exacts du pont OSM !
+  [[-30, -152, Math.PI], [-4, -152, Math.PI], [-30, -314, 0], [-4, -314, 0]].forEach(([sx, sz, rY]) => {
+    addBox(3.6, 3.6, 4.0, sx, 2.0, sz, matStoneLight, { parent: envGroup });
+    addClassicalGoldStatue(sx, 3.9, sz, 1.05, rY, true);
   });
 
-  [-279.2, -249.6, -220.0, -190.4, -160.8].forEach((az) => {
-    const archBaseY = -0.85;
-    const rise = Math.max(1.2, yPontIena(az) - 0.22 - archBaseY);
-    const radius = 26 * 0.44;
-    [-17.8, 17.8].forEach((sx) => {
-      const archRing = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.75, 8, 18, Math.PI), matStoneLight);
-      archRing.rotation.y = Math.PI * 0.5;
-      archRing.scale.set(1.0, rise / radius, 1.0);
-      archRing.position.set(sx, archBaseY, az);
-      envGroup.add(archRing);
-    });
-  });
-
-  // 4 Cavaliers monumentaux sculptés aux entrées du Pont d'Iéna
-  [[-16.2, -142, Math.PI], [16.2, -142, Math.PI], [-16.2, -298, 0], [16.2, -298, 0]].forEach(([sx, sz, rY]) => {
-    addBox(3.8, 3.8, 4.4, sx, 2.2, sz, matStoneLight, { parent: envGroup });
-    addClassicalGoldStatue(sx, 4.1, sz, 1.05, rY, true);
-  });
-
-  // F. Jardins du Trocadéro, Bassin de Varsovie (16 jets animés en 1 InstancedMesh !), Parvis & Palais de Chaillot
-  addBox(376, 0.24, 212, 0, 0.08, -454, matGravelTex, { cast: false, parent: envGroup });
+  // F. Jardins du Trocadéro (calés strictement entre Place de Varsovie z=-368 et Place du Trocadéro z=-552), Bassin de Varsovie & Palais de Chaillot
+  addBox(352, 0.20, 178, 0, 0.04, -461, matGravelTex, { cast: false, parent: envGroup });
   [-74, 74].forEach((gx) => {
     addBox(86, 0.34, 108, gx, 0.3, -428, matGrassTex, { cast: false, parent: envGroup });
     addBox(80, 0.65, 62, gx, 0.72, -456, matGrassTex, { cast: false, parent: envGroup });
@@ -2475,7 +2335,7 @@ export function buildTourEiffelMonument(scene) {
     if (currentY > 95 && Math.abs(lx) < 21 && Math.abs(lz) < 21) return 115.7;
     if (currentY > 45 && Math.abs(lx) < 36 && Math.abs(lz) < 36) return 57.6;
 
-    if (Math.abs(lx) < 18 && lz <= -140 && lz >= -300) {
+    if (Math.abs(lx + 17.5) < 13 && lz <= -150 && lz >= -316) {
       return yPontIena(lz);
     }
     if (Math.abs(lx) < 92 && lz <= -490 && lz >= -538) return 13.55;

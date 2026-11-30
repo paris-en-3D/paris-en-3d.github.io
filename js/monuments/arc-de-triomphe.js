@@ -824,6 +824,38 @@ export function buildArcDeTriompheMonument(scene) {
   });
   const matSlateRoof = new THREE.MeshStandardMaterial({ color: 0x3b4654, roughness: 0.54, metalness: 0.22 });
   const matPresbourgAsphalt = new THREE.MeshStandardMaterial({ color: 0x3a3e46, roughness: 0.9 });
+  const matEtoileSpokeRoad = (() => {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#33363c';
+    ctx.fillRect(0, 0, 256, 512);
+    // Bordures de trottoir en granit clair (assorties à paris-osm.js)
+    ctx.fillStyle = '#a8a090';
+    ctx.fillRect(0, 0, 14, 512);
+    ctx.fillRect(242, 0, 14, 512);
+    // Ligne médiane discontinue blanche
+    ctx.fillStyle = 'rgba(235, 232, 224, 0.72)';
+    for (let y = 84; y < 512; y += 64) {
+      ctx.fillRect(125, y, 6, 30);
+    }
+    // Passage piéton zébré juste au débouché du rond-point (haut de la texture = côté rond-point)
+    ctx.fillStyle = 'rgba(238, 234, 224, 0.78)';
+    for (let x = 26; x <= 214; x += 28) {
+      ctx.fillRect(x, 22, 14, 34);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.88,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2,
+    });
+  })();
   const matGardenLawn = new THREE.MeshStandardMaterial({ color: 0x4b7439, roughness: 0.92 });
   const matIronRail = new THREE.MeshStandardMaterial({ color: 0x202428, roughness: 0.44, metalness: 0.62 });
   const matLampPost = new THREE.MeshStandardMaterial({ color: 0x222726, roughness: 0.5, metalness: 0.5 });
@@ -1274,7 +1306,7 @@ export function buildArcDeTriompheMonument(scene) {
   const presbourgRoadGeo = new THREE.RingGeometry(132.5, 141.5, 72, 1);
   presbourgRoadGeo.rotateX(-Math.PI * 0.5);
   const presbourgRoadMesh = new THREE.Mesh(presbourgRoadGeo, matPresbourgAsphalt);
-  presbourgRoadMesh.position.y = 0.08;
+  presbourgRoadMesh.position.y = 0.058;
   presbourgRoadMesh.receiveShadow = true;
   envGroup.add(presbourgRoadMesh);
 
@@ -1282,9 +1314,40 @@ export function buildArcDeTriompheMonument(scene) {
     const swGeo = new THREE.RingGeometry(rIn, rOut, 72, 1);
     swGeo.rotateX(-Math.PI * 0.5);
     const swMesh = new THREE.Mesh(swGeo, matSidewalkStone);
-    swMesh.position.y = 0.11;
+    swMesh.position.y = 0.045;
     swMesh.receiveShadow = true;
     envGroup.add(swMesh);
+  });
+
+  // Raccords continus des 11 avenues rayonnantes (k = 1..11) jusqu'au bord du rond-point pavé (r = 82 .. 146 m)
+  // (k = 0 correspond aux Champs-Élysées déjà raccordés dans champs-elysees.js)
+  const ETOILE_SPOKES = [
+    { angDeg: 31.4, w: 13.0 },  // k=1  Friedland
+    { angDeg: 57.2, w: 15.2 },  // k=2  Hoche
+    { angDeg: 88.5, w: 13.0 },  // k=3  Wagram
+    { angDeg: 120.0, w: 12.6 }, // k=4  Mac-Mahon
+    { angDeg: 148.0, w: 12.6 }, // k=5  Carnot
+    { angDeg: 180.2, w: 17.6 }, // k=6  Grande-Armée
+    { angDeg: 211.0, w: 15.4 }, // k=7  Foch
+    { angDeg: 240.0, w: 13.0 }, // k=8  Victor-Hugo
+    { angDeg: 271.5, w: 15.2 }, // k=9  Kléber
+    { angDeg: 302.0, w: 12.4 }, // k=10 Iéna
+    { angDeg: 329.2, w: 15.2 }, // k=11 Marceau
+  ];
+  const spokeRIn = 82.0;
+  const spokeROut = 146.5;
+  const spokeLen = spokeROut - spokeRIn;
+  const spokeRMid = (spokeRIn + spokeROut) * 0.5;
+  ETOILE_SPOKES.forEach(({ angDeg, w }) => {
+    const a = THREE.MathUtils.degToRad(angDeg);
+    const spokeGeo = new THREE.PlaneGeometry(w, spokeLen);
+    spokeGeo.rotateX(-Math.PI * 0.5);
+    const spokeMesh = new THREE.Mesh(spokeGeo, matEtoileSpokeRoad);
+    spokeMesh.position.set(-Math.sin(a) * spokeRMid, 0.145, Math.cos(a) * spokeRMid);
+    // Rotation pour aligner le haut de la texture (passage piéton) vers le centre du rond-point
+    spokeMesh.rotation.y = -a;
+    spokeMesh.receiveShadow = true;
+    envGroup.add(spokeMesh);
   });
 
   // Passages piétons & îlots refuges aux débouchés des 12 avenues (r = 85 m)

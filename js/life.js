@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeStaticGroupByMaterial } from './perf-manager.js';
 import { getParisElevation } from './paris-data.js';
 import { champsLocalToWorld } from './monuments/champs-elysees.js';
-import { GARNIER_WORLD_POS, GARNIER_ROT_Y } from './monuments/palais-garnier.js';
+import { GARNIER_WORLD_POS, GARNIER_ROT_Y, GARNIER_SCALE_XZ } from './monuments/palais-garnier.js';
 import { NOTRE_DAME_WORLD_POS, NOTRE_DAME_ROT_Y } from './monuments/notre-dame.js';
 import { SACRE_COEUR_WORLD_POS, SACRE_COEUR_ROT_Y } from './monuments/sacre-coeur.js';
 import { PANTHEON_WORLD_POS, PANTHEON_ROT_Y } from './monuments/pantheon.js';
@@ -41,6 +41,7 @@ export function createLivingWorld(scene) {
   const garnierLifeGroup = new THREE.Group();
   garnierLifeGroup.position.copy(GARNIER_WORLD_POS);
   garnierLifeGroup.rotation.y = GARNIER_ROT_Y;
+  garnierLifeGroup.scale.set(GARNIER_SCALE_XZ, 1, GARNIER_SCALE_XZ);
   garnierLifeGroup.visible = false;
   lifeRoot.add(garnierLifeGroup);
 

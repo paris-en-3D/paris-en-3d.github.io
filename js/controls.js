@@ -7,6 +7,8 @@ import { worldToGarnierLocal } from './monuments/palais-garnier.js';
 import { worldToNotreDameLocal } from './monuments/notre-dame.js';
 import { worldToSacreCoeurLocal, SACRE_COEUR_WORLD_POS } from './monuments/sacre-coeur.js';
 import { worldToPantheonLocal, PANTHEON_WORLD_POS } from './monuments/pantheon.js';
+import { worldToLouvreLocal } from './monuments/louvre.js';
+import { worldToGrandPalaisLocal } from './monuments/grand-palais.js';
 
 /**
  * ============================================================================
@@ -78,6 +80,7 @@ export function createCameraController({
     keys: new Set(),
     flyAnim: null,
     orbit360: null,
+    externalControl: false,
   };
 
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -336,6 +339,33 @@ export function createCameraController({
     state.orbit360 = null;
   }
 
+  /**
+   * Délègue temporairement le pilotage caméra à un moteur externe (ex. Mode Cinéma itinéraire)
+   * afin d'éviter tout conflit avec l'inertie (damping) d'OrbitControls.
+   */
+  function setExternalCameraControl(active, syncTarget = null) {
+    state.externalControl = Boolean(active);
+    if (active) {
+      state.flyAnim = null;
+      state.orbit360 = null;
+      if (pointerLock.isLocked) pointerLock.unlock();
+      orbit.enabled = false;
+    } else {
+      orbit.enabled = state.mode === 'orbit';
+      if (syncTarget) {
+        orbit.target.copy(syncTarget);
+      }
+      if (state.mode === 'orbit') {
+        const prevDamping = orbit.enableDamping;
+        orbit.enableDamping = false;
+        orbit.update();
+        orbit.enableDamping = prevDamping;
+      } else {
+        syncAnglesFromCamera();
+      }
+    }
+  }
+
   function getZoneName() {
     const { x, y, z } = camera.position;
 
@@ -438,11 +468,28 @@ export function createCameraController({
       return 'Place du Panthéon • Montagne Sainte-Geneviève';
     }
 
-    // 3. Proximité de la Seine ou des autres monuments
-    if (distanceToPolyline(x, z, SEINE_POINTS) < 110 && y < 120) {
-      return 'Paris • Rives de la Seine';
+    // 2h. Secteur Musée du Louvre & Grande Pyramide (-599, 0, +294)
+    const lv = worldToLouvreLocal(x, z);
+    if (lv.lx > -235 && lv.lx < 175 && Math.abs(lv.lz) < 135) {
+      if (y < -0.5 && Math.hypot(lv.lx + 75, lv.lz) < 42) return 'Musée du Louvre • Hall Napoléon & Escalier Hélicoïdal';
+      if (lv.lx >= -122 && lv.lx <= -28 && lv.lz >= 68 && lv.lz <= 118 && y < 22) return 'Musée du Louvre • Salle des États (La Joconde)';
+      if (Math.hypot(lv.lx + 75, lv.lz) < 34) return 'Musée du Louvre • Grande Pyramide (I. M. Pei)';
+      if (lv.lx > 125) return 'Musée du Louvre • Colonnade de Perrault';
+      if (lv.lx > 14) return 'Musée du Louvre • Cour Carrée & Pavillon de l’Horloge';
+      return 'Musée du Louvre • Cour Napoléon';
     }
 
+    // 2i. Secteur Le Grand Palais & Palais de la Découverte (-2400, 0, -306)
+    const gp = worldToGrandPalaisLocal(x, z);
+    if (gp.lx > -145 && gp.lx < 120 && Math.abs(gp.lz) < 138) {
+      if (gp.lx >= -36 && gp.lx <= -16 && Math.abs(gp.lz) < 26 && y < 24) return 'Le Grand Palais • Grand Escalier d’Honneur';
+      if (gp.lx >= -36 && gp.lx <= 66 && Math.abs(gp.lz) < 104 && y < 44) return 'Le Grand Palais • La Grande Nef (Verrière 45 m)';
+      if (gp.lx < -72) return 'Palais de la Découverte • Avenue Franklin-D.-Roosevelt';
+      if (gp.lx > 74) return 'Le Grand Palais • Péristyle & Avenue Winston-Churchill';
+      return 'Le Grand Palais • Champs-Élysées';
+    }
+
+    // 3. Proximité immédiate d'un monument Découverte ou de la Seine
     let closest = null;
     let minD = 320;
     for (let i = 0; i < MONUMENTS.length; i++) {
@@ -453,6 +500,12 @@ export function createCameraController({
         closest = m;
       }
     }
+    if (closest && minD < 210) return `Survol • ${closest.shortName}`;
+
+    if (distanceToPolyline(x, z, SEINE_POINTS) < 110 && y < 120) {
+      return 'Paris • Rives de la Seine';
+    }
+
     if (closest) return `Survol • ${closest.shortName}`;
     return 'Paris 3D • Vue aérienne';
   }
@@ -543,6 +596,7 @@ export function createCameraController({
   }
 
   function update(dt) {
+    if (state.externalControl) return;
     const clampedDt = Math.min(dt, 0.05);
 
     if (state.orbit360) {
@@ -665,6 +719,7 @@ export function createCameraController({
     startOrbit360,
     setOrbit360Paused,
     cancelFlight,
+    setExternalCameraControl,
     getZoneName,
     wasDragGesture,
     update,

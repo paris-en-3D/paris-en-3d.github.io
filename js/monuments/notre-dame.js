@@ -14,8 +14,8 @@ import { mergeStaticGroupByMaterial } from '../perf-manager.js';
  * ============================================================================
  */
 
-export const NOTRE_DAME_WORLD_POS = new THREE.Vector3(358, 0.45, 1156);
-export const NOTRE_DAME_ROT_Y = -0.6727;
+export const NOTRE_DAME_WORLD_POS = new THREE.Vector3(359, 0.04, 1159);
+export const NOTRE_DAME_ROT_Y = -0.4641;
 
 const COS_R = Math.cos(NOTRE_DAME_ROT_Y);
 const SIN_R = Math.sin(NOTRE_DAME_ROT_Y);
@@ -1856,151 +1856,68 @@ export function buildNotreDameMonument(scene) {
   interiorGroup.add(chairInst);
 
   // ==========================================================================
-  // 3. ENVIRONNEMENT ÎLE DE LA CITÉ (Parvis, Point Zéro, Charlemagne, Square, Ponts)
+  // 3. ENVIRONNEMENT NOTRE-DAME (Parvis Jean-Paul-II, Point Zéro, Charlemagne & Square Jean-XXIII)
+  //    Calé au mètre près dans le vrai îlot OSM : Hôtel-Dieu, Chanoinesse, quais & ponts viennent 100 % d'OSM !
   // ==========================================================================
 
-  // A. Parvis Notre-Dame — Place Jean-Paul-II (lx = -60 .. -152, lz = -42 .. +42)
-  addBox(envGroup, 94.0, 0.24, 84.0, matParvisStone, -106.0, 0.0, 0, 0, 0, 0, false, true);
+  // A. Parvis Notre-Dame — Place Jean-Paul-II & abords calés bord-à-bord sur les vraies rues OSM
+  //    (de Rue de la Cité lx=-172 jusqu'à la Cathédrale, et de l'Hôtel-Dieu lz=-39 jusqu'au Pont au Double / Petit Bras lz=+68 !)
+  addBox(envGroup, 112.0, 0.16, 106.0, matParvisStone, -116.0, -0.02, 14.5, 0, 0, 0, false, true);
+  // Esplanade pavée Sud & Nord autour de la Cathédrale raccordant le Parvis au Square Jean-XXIII et au Quai de l'Archevêché
+  addBox(envGroup, 128.0, 0.14, 38.0, matParvisStone, 4.0, -0.03, 47.0, 0, 0, 0, false, true);
+  // Rue du Cloître-Notre-Dame (bande de chaussée sombre longeant la façade Nord jusqu'aux vrais immeubles OSM Chanoinesse à lz=-44.5)
+  addBox(envGroup, 200.0, 0.14, 7.6, matAsphalt, 10.0, -0.01, -40.2, 0, 0, 0, false, true);
+  // Promenade Maurice-Carême & allée arborée longeant le Petit Bras (reçoit directement l'arrivée du Pont au Double !)
+  addBox(envGroup, 294.0, 0.15, 7.2, matAsphalt, -20.0, -0.01, 64.5, 0, 0, 0, false, true);
   // Tracés archéologiques au sol (ancienne Rue Neuve-Notre-Dame & Sainte-Geneviève-des-Ardents)
-  addBox(envGroup, 58.0, 0.05, 1.1, matStoneDark, -104.0, 0.13, -11.5, 0, 0, 0, false, true);
-  addBox(envGroup, 58.0, 0.05, 1.1, matStoneDark, -104.0, 0.13, 11.5, 0, 0, 0, false, true);
-  addBox(envGroup, 14.0, 0.05, 14.0, matStoneDark, -118.0, 0.13, 19.0, 0, 0, 0, false, true);
+  addBox(envGroup, 54.0, 0.04, 1.1, matStoneDark, -106.0, 0.08, -8.0, 0, 0, 0, false, true);
+  addBox(envGroup, 54.0, 0.04, 1.1, matStoneDark, -106.0, 0.08, 14.0, 0, 0, 0, false, true);
+  addBox(envGroup, 13.0, 0.04, 13.0, matStoneDark, -118.0, 0.08, 22.0, 0, 0, 0, false, true);
   // Marches / gradins Ouest du Parvis & garde-corps Crypte archéologique
-  addBox(envGroup, 4.0, 0.65, 62.0, matBridgeStone, -149.0, 0.32, 0, 0, 0, 0, false, true);
-  addBox(envGroup, 14.0, 0.95, 0.45, matStoneSculpt, -132.0, 0.58, -16.5);
-  addBox(envGroup, 0.45, 0.95, 5.2, matStoneSculpt, -125.2, 0.58, -19.0);
+  addBox(envGroup, 3.4, 0.45, 52.0, matBridgeStone, -168.0, 0.22, 6.0, 0, 0, 0, false, true);
+  addBox(envGroup, 12.0, 0.95, 0.45, matStoneSculpt, -130.0, 0.52, -14.5);
+  addBox(envGroup, 0.45, 0.95, 4.8, matStoneSculpt, -124.2, 0.52, -16.8);
 
   // Point Zéro des Routes de France (médaillon bronze octogonal à lx = -94, lz = 0)
-  addCyl(envGroup, 2.3, 2.3, 0.06, 24, matPointZero, -94.0, 0.14, 0, 0, 0, 0, false, true);
+  addCyl(envGroup, 2.3, 2.3, 0.06, 24, matPointZero, -94.0, 0.09, 0, 0, 0, 0, false, true);
 
-  // Statue équestre de Charlemagne et ses Leudes (lx = -88, lz = +28)
-  addCyl(envGroup, 2.3, 2.7, 3.6, 8, matBridgeStone, -88.0, 1.9, 28.0);
-  addBox(envGroup, 2.9, 1.35, 1.1, matBronze, -88.0, 4.45, 28.0, 0, -0.3, 0); // Cheval
-  addCyl(envGroup, 0.42, 0.42, 1.45, 8, matBronze, -88.1, 5.5, 28.0); // Empereur
-  addCyl(envGroup, 0.34, 0.44, 2.2, 8, matBronze, -86.1, 2.9, 29.3); // Roland
-  addCyl(envGroup, 0.34, 0.44, 2.2, 8, matBronze, -89.8, 2.9, 26.8); // Olivier
+  // Statue équestre de Charlemagne et ses Leudes (lx = -88, lz = +25)
+  addCyl(envGroup, 2.3, 2.7, 3.6, 8, matBridgeStone, -88.0, 1.85, 25.0);
+  addBox(envGroup, 2.9, 1.35, 1.1, matBronze, -88.0, 4.40, 25.0, 0, -0.3, 0); // Cheval
+  addCyl(envGroup, 0.42, 0.42, 1.45, 8, matBronze, -88.1, 5.45, 25.0); // Empereur
+  addCyl(envGroup, 0.34, 0.44, 2.2, 8, matBronze, -86.1, 2.85, 26.3); // Roland
+  addCyl(envGroup, 0.34, 0.44, 2.2, 8, matBronze, -89.8, 2.85, 23.8); // Olivier
 
-  // Helper d'îlot parisien à cour intérieure & toiture mansardée d'ardoise
-  const addCourtyardBlock = (cx, cz, w, d, h, courtW, courtD, bodyMat = matHotelDieu) => {
-    const sideX = (w - courtW) * 0.5;
-    const sideZ = (d - courtD) * 0.5;
-    if (sideX > 1.5 && sideZ > 1.5 && courtW > 2 && courtD > 2) {
-      // 4 ailes encadrant une cour intérieure verdoyante
-      const wings = [
-        [cx, cz - d * 0.5 + sideZ * 0.5, w, sideZ],
-        [cx, cz + d * 0.5 - sideZ * 0.5, w, sideZ],
-        [cx - w * 0.5 + sideX * 0.5, cz, sideX, courtD],
-        [cx + w * 0.5 - sideX * 0.5, cz, sideX, courtD],
-      ];
-      wings.forEach(([wx, wz, ww, wd]) => {
-        addBox(envGroup, ww, h, wd, bodyMat, wx, h * 0.5, wz);
-        addBox(envGroup, ww + 0.6, 3.2, wd + 0.6, matSlate, wx, h + 1.6, wz);
-      });
-      addBox(envGroup, courtW - 0.4, 0.18, courtD - 0.4, matLawn, cx, 0.08, cz, 0, 0, 0, false, true);
-    } else {
-      addBox(envGroup, w, h, d, bodyMat, cx, h * 0.5, cz);
-      addBox(envGroup, w + 0.8, 3.4, d + 0.8, matSlate, cx, h + 1.7, cz);
-    }
-  };
-
-  // B. Hôtel-Dieu (grand quadrilatère Second Empire à 2 cours arborées au Nord du Parvis, lx = -66 .. -148, lz = -43 .. -71)
-  addBox(envGroup, 82.0, 17.5, 8.2, matHotelDieu, -107.0, 8.75, -46.8);
-  addBox(envGroup, 83.0, 3.4, 9.0, matSlate, -107.0, 19.2, -46.8);
-  addBox(envGroup, 82.0, 17.5, 7.6, matHotelDieu, -107.0, 8.75, -67.6);
-  addBox(envGroup, 83.0, 3.4, 8.4, matSlate, -107.0, 19.2, -67.6);
-  // Ailes Ouest, Centrale & Est délimitant les 2 cours intérieures
-  [-143.5, -107.0, -70.5].forEach((wx, wIdx) => {
-    const aw = wIdx === 1 ? 10.5 : 8.5;
-    addBox(envGroup, aw, 17.5, 25.0, matHotelDieu, wx, 8.75, -57.2);
-    addBox(envGroup, aw + 0.8, 3.4, 25.8, matSlate, wx, 19.2, -57.2);
+  // B. Square Jean-XXIII derrière le Chevet (lx = +62 .. +140, lz = -34 .. +54)
+  addBox(envGroup, 78.0, 0.16, 86.0, matGravel, 101.0, -0.02, 10.0, 0, 0, 0, false, true);
+  [[-14], [18]].forEach(([lz]) => {
+    addBox(envGroup, 42.0, 0.20, 19.0, matLawn, 90.0, 0.02, lz, 0, 0, 0, false, true);
   });
-  // Pavillon central d'entrée sur le Parvis + dôme d'ardoise
-  addBox(envGroup, 18.0, 20.5, 11.2, matHotelDieu, -107.0, 10.25, -47.2);
-  addMesh(envGroup, new THREE.ConeGeometry(9.6, 5.4, 4), matSlate, -107.0, 23.2, -47.2, 0, Math.PI * 0.25, 0);
-  [-125.2, -88.8].forEach((kx) => {
-    addBox(envGroup, 26.0, 0.18, 12.6, matLawn, kx, 0.08, -57.2, 0, 0, 0, false, true);
-  });
+  addCyl(envGroup, 13.0, 13.0, 0.20, 16, matLawn, 118.0, 0.02, 2.0, 0, 0, 0, false, true);
 
-  // B2. QUARTIER CHANOINESSE & ANCIEN CLOÎTRE (rive Nord de Notre-Dame, lz = -38 .. -71, lx = -58 .. +62)
-  addCourtyardBlock(-44.0, -54.5, 24.0, 25.0, 15.8, 9.5, 10.0, matHotelDieu);
-  addCourtyardBlock(-12.5, -54.5, 26.0, 25.0, 16.4, 11.0, 10.0, matHotelDieu);
-  addCourtyardBlock(19.5, -54.5, 25.0, 24.0, 15.2, 10.0, 9.5, matHotelDieu);
-  // Jardin & Maison des Chantres près du Chevet Nord (lx = +48, lz = -52)
-  addBox(envGroup, 18.0, 13.8, 18.0, matHotelDieu, 48.0, 6.9, -56.0);
-  addBox(envGroup, 18.8, 3.2, 18.8, matSlate, 48.0, 15.4, -56.0);
-  addBox(envGroup, 26.0, 0.22, 11.0, matLawn, 48.0, 0.05, -41.5, 0, 0, 0, false, true);
+  // Fontaine néogothique de la Vierge au cœur du Square Jean-XXIII (lx = +94, lz = 0)
+  addCyl(envGroup, 3.8, 4.1, 0.72, 8, matBridgeStone, 94.0, 0.45, 0);
+  addCyl(envGroup, 0.85, 1.35, 3.4, 8, matStoneSculpt, 94.0, 2.5, 0);
+  addStatue(envGroup, matStoneSculpt, 94.0, 4.1, 0, 1.8, 0, false);
+  addMesh(envGroup, new THREE.ConeGeometry(1.15, 5.2, 4), matStoneSculpt, 94.0, 8.2, 0, 0, Math.PI * 0.25, 0);
 
-  // C. Square Jean-XXIII derrière le Chevet (lx = +62 .. +134, lz = -34 .. +34)
-  addBox(envGroup, 72.0, 0.22, 68.0, matGravel, 98.0, 0.0, 0, 0, 0, 0, false, true);
-  [[-16], [16]].forEach(([lz]) => {
-    addBox(envGroup, 42.0, 0.26, 20.0, matLawn, 90.0, 0.04, lz, 0, 0, 0, false, true);
-  });
-  addCyl(envGroup, 14.0, 14.0, 0.26, 16, matLawn, 118.0, 0.04, 0, 0, 0, 0, false, true);
-
-  // Fontaine néogothique de la Vierge au cœur du Square Jean-XXIII (lx = +96, lz = 0)
-  addCyl(envGroup, 3.8, 4.1, 0.72, 8, matBridgeStone, 96.0, 0.45, 0);
-  addCyl(envGroup, 0.85, 1.35, 3.4, 8, matStoneSculpt, 96.0, 2.5, 0);
-  addStatue(envGroup, matStoneSculpt, 96.0, 4.1, 0, 1.8, 0, false);
-  addMesh(envGroup, new THREE.ConeGeometry(1.15, 5.2, 4), matStoneSculpt, 96.0, 8.2, 0, 0, Math.PI * 0.25, 0);
-
-  // D. Rues, quais de l'Île de la Cité, parapets, réverbères & bouquinistes
-  // Rue du Cloître (Nord, lz = -33.0) & Quai de l'Archevêché (Sud, lz = +36.2 dégageant la Sacristie)
-  addBox(envGroup, 290.0, 0.20, 9.6, matAsphalt, -10.0, -0.02, -33.2, 0, 0, 0, false, true);
-  addBox(envGroup, 212.0, 0.20, 9.2, matAsphalt, -48.0, -0.02, 36.2, 0, 0, 0, false, true);
-  addBox(envGroup, 84.0, 0.20, 9.2, matAsphalt, 92.0, -0.02, 39.0, 0, 0, 0, false, true);
-  addBox(envGroup, 290.0, 0.22, 24.0, matGravel, -10.0, 0.0, 56.0, 0, 0, 0, false, true);
-
-  // Parapets en pierre le long de l'Île de la Cité (|lz| ≈ 74) & boîtes vertes de bouquinistes
-  [-74.0, 74.0].forEach((qz, qIdx) => {
-    addBox(envGroup, 280.0, 1.05, 0.65, matBridgeStone, -10.0, 0.55, qz);
-    if (qIdx === 1) {
-      for (let bx = -115; bx <= 65; bx += 18) {
-        addBox(envGroup, 4.8, 1.25, 0.95, matBouquiniste, bx, 0.75, qz - 1.2, 0, 0, 0, false, true);
-      }
-    }
-  });
-
-  // Réverbères parisiens (Parvis, Cloître, Promenade Sud & Square Jean-XXIII)
+  // C. Réverbères parisiens (Parvis, Rue du Cloître, Promenade Sud & Square Jean-XXIII)
   const lampPositions = [
-    [-142, -31], [-116, -31], [-88, -31], [-142, 33], [-116, 33], [-88, 33],
-    [-42, -29], [12, -29], [64, -29], [-42, 41.2], [12, 41.2], [60, 41.2],
-    [82, -18], [108, -18], [82, 18], [108, 18],
+    [-156, -26], [-126, -26], [-94, -26], [-156, 56], [-118, 56], [-54, 56],
+    [-42, -34], [12, -34], [62, -34], [-10, 56], [42, 56], [90, 56],
+    [80, -18], [108, -18], [80, 22], [108, 22],
   ];
   lampPositions.forEach(([lx, lz]) => {
     addCyl(envGroup, 0.09, 0.16, 4.4, 8, matIron, lx, 2.25, lz, 0, 0, 0, false, true);
     addMesh(envGroup, new THREE.SphereGeometry(0.28, 8, 6), matLampGlow, lx, 4.65, lz, 0, 0, 0, false, false);
   });
 
-  // E. 4 PONTS AUTHENTIQUES RELIANT NOTRE-DAME AUX DEUX RIVES (Bras Marie & Petit Bras)
-  function addSeineBridge(lx, zStart, zEnd, width, style = 'stone') {
-    const zMid = (zStart + zEnd) * 0.5;
-    const span = Math.abs(zEnd - zStart);
-    const bodyMat = style === 'iron' ? matRustIron : style === 'arcole' ? matIron : matBridgeStone;
-
-    addBox(envGroup, width, 1.4, span, bodyMat, lx, 0.95, zMid);
-    addBox(envGroup, width - 3.0, 0.24, span + 1.5, style === 'double' ? matGravel : matAsphalt, lx, 1.72, zMid, 0, 0, 0, false, true);
-    addBox(envGroup, 0.45, 1.05, span, style === 'stone' ? matBridgeStone : matIron, lx - width * 0.47, 2.15, zMid);
-    addBox(envGroup, 0.45, 1.05, span, style === 'stone' ? matBridgeStone : matIron, lx + width * 0.47, 2.15, zMid);
-    // Courtes rampes d'approche vers les quais à ly = 0
-    [zStart, zEnd].forEach((ze) => {
-      const sign = ze < zMid ? -1 : 1;
-      addBox(envGroup, width, 1.4, 12.0, bodyMat, lx, 0.15, ze + sign * 5.0, sign * 0.12, 0, 0, false, true);
-    });
-  }
-
-  addSeineBridge(-132, 74, 152, 20.0, 'stone');   // Petit-Pont — Cardinal-Lustiger
-  addSeineBridge(-26, 75, 152, 12.0, 'iron');     // Pont au Double devant la Nef Sud
-  addSeineBridge(-132, -74, -152, 19.0, 'arcole'); // Pont d'Arcole (Bras Marie)
-  addSeineBridge(118, 64, 146, 12.0, 'stone');    // Pont de l'Archevêché
-
-  // Arbres du Square Jean-XXIII, des cours de l'Hôtel-Dieu, du Cloître & des berges (InstancedMesh, 2 Draw Calls)
+  // Arbres du Square Jean-XXIII et de la Promenade Sud (InstancedMesh, 2 Draw Calls)
   const ndTreeCoords = [
-    [70, -24], [82, -26], [96, -25], [112, -23], [124, -14],
-    [70, 24], [82, 26], [96, 25], [112, 23], [124, 14],
-    [-146, -24], [-146, 24],
-    [-132, 50], [-102, 50], [-72, 50], [-36, 50], [-2, 50], [32, 50], [64, 50],
-    [-132, 66], [-92, 66], [-48, 66], [4, 66], [48, 66],
-    [-125, -57], [-89, -57], [-12, -54], [48, -42], [60, -42],
+    [70, -24], [84, -26], [98, -24], [114, -22], [126, -12],
+    [70, 32], [84, 34], [98, 34], [114, 32], [126, 20],
+    [-148, 55], [-122, 55], [-46, 55], [-16, 55], [16, 55], [48, 55],
+    [-158, -22], [-158, 32],
   ];
   const matTreeTrunk = new THREE.MeshStandardMaterial({ color: 0x524030, roughness: 0.92 });
   const matTreeLeaf = new THREE.MeshStandardMaterial({ color: 0x4f7d3d, roughness: 0.85 });

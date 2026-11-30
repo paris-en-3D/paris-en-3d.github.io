@@ -1,0 +1,2132 @@
+import * as THREE from 'three';
+import { getParisElevation } from './paris-data.js';
+import { computePedestrianItinerary, findOnTheWaySuggestions, getStopWalkCoords } from './paris-routing.js';
+
+/**
+ * ============================================================================
+ * PLANIFICATEUR D'ITINÉRAIRES TOURISTIQUES 3D (RUE PAR RUE SUR VRAI PARIS OSM)
+ * - 6 parcours clés en main (Demi-journée / Journée complète)
+ * - Constructeur sur mesure (2 à 6 lieux parmi les 63 monuments de Paris)
+ * - Optimisation exacte d'ordre (TSP sur vraies distances piétonnes OSM)
+ * - Suggestions intelligentes « Sur votre chemin » (corridor 340 m)
+ * - Ruban lumineux doré 3D au-dessus des vraies rues + médaillons numérotés 1..N
+ * - Mode « Prévisualiser ma journée en 3D » (survol drone + soleil 9h -> 21h15)
+ * - Export Google Maps (à pied) & lien partageable (#itineraire=...)
+ * ============================================================================
+ */
+
+export const PRESET_ITINERARIES = [
+  {
+    id: 'coeur-historique',
+    title: 'Cœur historique & Île de la Cité',
+    durationType: 'half',
+    badge: 'Demi-journée',
+    tagline: 'Du Louvre aux vitraux de la Sainte-Chapelle et Notre-Dame par le Pont-Neuf.',
+    stopIds: ['louvre', 'palais-royal', 'pont-neuf', 'sainte-chapelle', 'notre-dame', 'hotel-de-ville'],
+  },
+  {
+    id: 'axe-royal',
+    title: 'Axe Royal & Prestige',
+    durationType: 'half',
+    badge: 'Demi-journée',
+    tagline: 'La grande perspective de l’Arc de Triomphe aux Tuileries par le Pont Alexandre-III.',
+    stopIds: ['arc-de-triomphe', 'grand-palais', 'petit-palais', 'pont-alexandre-iii', 'place-concorde', 'tuileries-orangerie'],
+  },
+  {
+    id: 'rive-gauche',
+    title: 'Rive Gauche & Quartier Latin',
+    durationType: 'half',
+    badge: 'Demi-journée',
+    tagline: 'De Saint-Germain-des-Prés au Panthéon et aux Arènes de Lutèce par le Luxembourg.',
+    stopIds: ['saint-germain-des-pres', 'saint-sulpice', 'palais-luxembourg', 'sorbonne', 'pantheon', 'arenes-lutece'],
+  },
+  {
+    id: 'montmartre-opera',
+    title: 'Montmartre & Grands Boulevards',
+    durationType: 'half',
+    badge: 'Demi-journée',
+    tagline: 'De la coupole des Galeries Lafayette et l’Opéra Garnier jusqu’au sommet du Sacré-Cœur.',
+    stopIds: ['palais-garnier', 'galeries-lafayette', 'moulin-rouge', 'sacre-coeur'],
+  },
+  {
+    id: 'marais-bastille',
+    title: 'Marais, Bastille & Paris Moderne',
+    durationType: 'half',
+    badge: 'Demi-journée',
+    tagline: 'De Beaubourg et la Place des Vosges jusqu’à l’Opéra Bastille et l’Institut du Monde Arabe.',
+    stopIds: ['pompidou', 'place-des-vosges', 'colonne-juillet', 'opera-bastille', 'institut-monde-arabe'],
+  },
+  {
+    id: 'grand-classique',
+    title: 'Le Grand Classique de Paris',
+    durationType: 'full',
+    badge: 'Journée complète',
+    tagline: 'Les icônes absolues de la capitale, du Trocadéro et la Tour Eiffel jusqu’au Panthéon.',
+    stopIds: ['trocadero', 'tour-eiffel', 'arc-de-triomphe', 'place-concorde', 'louvre', 'notre-dame', 'pantheon'],
+  },
+];
+
+function formatMinutes(totalMin) {
+  const m = Math.max(0, Math.round(totalMin));
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  if (h === 0) return `${rem} min`;
+  if (rem === 0) return `${h}h`;
+  return `${h}h${String(rem).padStart(2, '0')}`;
+}
+
+function formatDistance(meters) {
+  if (meters < 1000) return `${Math.round(meters / 10) * 10} m`;
+  return `${(meters / 1000).toFixed(2).replace('.', ',')} km`;
+}
+
+function normalizeSearch(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function createStepBadgeTexture(stepNum, label) {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+
+  ctx.clearRect(0, 0, size, size);
+
+  // Halo extérieur doré doux
+  const glow = ctx.createRadialGradient(128, 114, 34, 128, 114, 108);
+  glow.addColorStop(0, 'rgba(244, 208, 140, 0.55)');
+  glow.addColorStop(0.55, 'rgba(229, 179, 87, 0.22)');
+  glow.addColorStop(1, 'rgba(229, 179, 87, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, size, size);
+
+  // Médaillon principal bleu nuit cerclé d'or
+  ctx.beginPath();
+  ctx.arc(128, 114, 68, 0, Math.PI * 2);
+  ctx.fillStyle = '#0f1626';
+  ctx.fill();
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = '#f4d08c';
+  ctx.stroke();
+
+  // Numéro d'étape net
+  ctx.fillStyle = '#fff5dc';
+  ctx.font = '700 84px Cinzel, Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(stepNum), 128, 117);
+
+  // Petite cartouche titre en bas du badge
+  if (label) {
+    const short = label.length > 18 ? `${label.slice(0, 17)}…` : label;
+    ctx.font = '600 22px Inter, system-ui, sans-serif';
+    const tw = Math.min(236, ctx.measureText(short).width + 26);
+    const rx = 128 - tw * 0.5;
+    const ry = 196;
+    ctx.fillStyle = 'rgba(11, 16, 28, 0.92)';
+    ctx.strokeStyle = 'rgba(244, 208, 140, 0.72)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(rx, ry, tw, 40, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f8f2e4';
+    ctx.fillText(short, 128, ry + 21);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function createItineraryPlanner({
+  scene,
+  camera,
+  controller,
+  lighting,
+  monuments,
+  ui,
+  onFlyToMonument,
+  onSyncSunUI,
+  onCloseOtherPanels,
+}) {
+  const monumentById = new Map(monuments.map((m) => [m.id, m]));
+
+  // --- GROUPE 3D DU TRACÉ & MÉDAILLONS NUMÉROTÉS ---
+  const routeGroup = new THREE.Group();
+  routeGroup.name = 'ParisItinerary3D';
+  scene.add(routeGroup);
+
+  const matRouteCore = new THREE.MeshStandardMaterial({
+    color: 0xffd275,
+    emissive: new THREE.Color(0xffb43b),
+    emissiveIntensity: 0.78,
+    roughness: 0.25,
+    metalness: 0.15,
+  });
+
+  const matRouteHalo = new THREE.MeshBasicMaterial({
+    color: 0xffc65c,
+    transparent: true,
+    opacity: 0.24,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+
+  const matBeacon = new THREE.MeshBasicMaterial({
+    color: 0xf4d08c,
+    transparent: true,
+    opacity: 0.52,
+    depthWrite: false,
+  });
+
+  const matComet = new THREE.MeshBasicMaterial({
+    color: 0xfff5d6,
+    transparent: true,
+    opacity: 0.95,
+  });
+
+  let routeSampledPts = []; // THREE.Vector3[] le long du tracé 3D complet
+  let routeCumDist = [];
+  let routeTotal3DLen = 0;
+  let routeRibbonMeta = null;
+  let stepSprites = [];
+  let cometMesh = null;
+  let cometProgress = 0;
+  let disposableGeos = [];
+  let disposableTexs = [];
+  let disposableMats = [];
+
+  // --- MOTEUR AUDIO & PHOTOS DU MODE CINÉMA (CHARGEMENT PARESSEUX) ---
+  const PREVIEW_SPEEDS = [1, 1.5, 2];
+  const MUSIC_VOL_NORMAL = 0.36;
+  const MUSIC_VOL_DUCKED = 0.10;
+  const hasSpeech =
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    typeof SpeechSynthesisUtterance !== 'undefined';
+
+  let musicAudio = null;
+  let musicVolumeCurrent = 0;
+  let photoManifestCache = null;
+  let photoManifestPromise = null;
+  let preferredCinemaVoice = null;
+  let speechToken = 0;
+  let speechSafetyTimer = null;
+  let speechNextDelayTimer = null;
+  let activeUtterance = null; // Référence forte : empêche le GC Chromium de couper la voix off !
+  let pendingCinemaLine = null; // File sans coupure si une phrase finit pendant une transition de phase
+
+  function pickCinemaFrenchVoice() {
+    if (!hasSpeech) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const fr = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('fr'));
+    if (!fr.length) return null;
+    return (
+      fr.find((v) => /natural|online|neural|google/i.test(v.name) && /fr[-_]fr/i.test(v.lang)) ||
+      fr.find((v) => /natural|online|neural|google/i.test(v.name)) ||
+      fr.find((v) => /denise|henri|vivienne|remy|r[ée]my|paul|am[ée]lie|thomas|hortense/i.test(v.name)) ||
+      fr.find((v) => v.lang.toLowerCase() === 'fr-fr') ||
+      fr[0]
+    );
+  }
+
+  if (hasSpeech) {
+    preferredCinemaVoice = pickCinemaFrenchVoice();
+    window.speechSynthesis.addEventListener('voiceschanged', () => {
+      preferredCinemaVoice = pickCinemaFrenchVoice();
+    });
+  }
+
+  function ensurePhotoManifest() {
+    if (photoManifestCache) return Promise.resolve(photoManifestCache);
+    if (photoManifestPromise) return photoManifestPromise;
+    if (typeof fetch !== 'function') return Promise.resolve(null);
+    photoManifestPromise = fetch('./photos/manifest.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && data.steps) photoManifestCache = data;
+        return photoManifestCache;
+      })
+      .catch(() => null);
+    return photoManifestPromise;
+  }
+
+  function resolveMonumentPhoto(monumentId) {
+    if (!photoManifestCache || !photoManifestCache.steps) return null;
+    const steps = photoManifestCache.steps;
+    const intro = steps[`${monumentId}/intro`];
+    if (Array.isArray(intro) && intro.length > 0) {
+      const modern = intro.find((p) => p && p.file && !/^archive/i.test(p.badge || ''));
+      return modern || intro.find((p) => p && p.file) || null;
+    }
+    const prefix = `${monumentId}/`;
+    const fallbackKey = Object.keys(steps).find((k) => k.startsWith(prefix) && Array.isArray(steps[k]) && steps[k].length > 0);
+    return fallbackKey ? steps[fallbackKey][0] : null;
+  }
+
+  function ensureMusicAudio() {
+    if (musicAudio || typeof Audio === 'undefined') return musicAudio;
+    // Chargement strictement à la demande : 0 octet téléchargé tant que le mode Cinéma n'est pas lancé
+    musicAudio = new Audio();
+    musicAudio.preload = 'none';
+    musicAudio.loop = true;
+    musicAudio.src = './audio/paris-promenade.mp3';
+    musicAudio.volume = 0;
+    musicVolumeCurrent = 0;
+    return musicAudio;
+  }
+
+  // --- ÉTAT DU PLANIFICATEUR ---
+  const state = {
+    isOpen: false,
+    activeTab: 'presets', // 'presets' | 'custom'
+    activePresetId: null,
+    customStopIds: ['louvre', 'notre-dame', 'pantheon'],
+    durationMode: 'half', // 'half' (4h = 240m) | 'full' (8h = 480m)
+    autoOptimize: true,
+    includedSuggestionIds: new Set(),
+    activeRoute: null,
+    routeVisible: true,
+    suggestions: [],
+    isLoadingGraph: false,
+    preview: {
+      active: false,
+      paused: false,
+      phase: 'stop', // 'stop' | 'travel'
+      stopIdx: 0,
+      legIdx: 0,
+      t: 0,
+      stopElapsed: 0,
+      stopRealElapsed: 0,
+      travelSecCurrent: 5.5,
+      speedIdx: 0,
+      musicMuted: false,
+      voiceMuted: false,
+      isSpeaking: false,
+      drawerWasOpen: false,
+      blendInRemaining: 0,
+      startHour: 9.0,
+      endHour: 21.15,
+      plan: null,
+      lastPostcardIdx: -1,
+      postcardVisible: false,
+      camPosSmooth: new THREE.Vector3(),
+      lookTargetSmooth: new THREE.Vector3(),
+    },
+  };
+
+  function syncRouteVisibilityUI() {
+    const hasRoute = Boolean(state.activeRoute);
+    const vis = hasRoute && state.routeVisible;
+    routeGroup.visible = vis;
+
+    if (ui.itineraryActivePill) {
+      ui.itineraryActivePill.hidden = !hasRoute;
+      ui.itineraryActivePill.classList.toggle('is-muted', !vis);
+    }
+    if (ui.btnItineraryToggleVis) {
+      ui.btnItineraryToggleVis.setAttribute('aria-pressed', String(vis));
+      ui.btnItineraryToggleVis.title = vis
+        ? 'Masquer le tracé 3D sans perdre ton itinéraire'
+        : 'Réafficher le tracé 3D sur Paris';
+    }
+    if (ui.itineraryToggleVisLabel) {
+      ui.itineraryToggleVisLabel.textContent = vis ? 'Masquer le tracé' : 'Afficher le tracé';
+    }
+    if (ui.btnItineraryDrawerVis) {
+      ui.btnItineraryDrawerVis.setAttribute('aria-pressed', String(vis));
+      ui.btnItineraryDrawerVis.textContent = vis ? 'Masquer' : 'Afficher';
+    }
+  }
+
+  function setRouteVisible(visible) {
+    state.routeVisible = Boolean(visible);
+    syncRouteVisibilityUI();
+    if (state.activeRoute) {
+      announceStatus(state.routeVisible ? 'Tracé 3D affiché sur Paris.' : 'Tracé 3D masqué (itinéraire conservé).');
+    }
+  }
+
+  function clear3DRoute() {
+    while (routeGroup.children.length > 0) {
+      routeGroup.remove(routeGroup.children[0]);
+    }
+    disposableGeos.forEach((g) => g.dispose());
+    disposableTexs.forEach((t) => t.dispose());
+    disposableMats.forEach((m) => m.dispose());
+    disposableGeos = [];
+    disposableTexs = [];
+    disposableMats = [];
+    routeSampledPts = [];
+    routeCumDist = [];
+    routeTotal3DLen = 0;
+    routeRibbonMeta = null;
+    stepSprites = [];
+    cometMesh = null;
+  }
+
+  function setRibbonDrawFraction(frac) {
+    if (!routeRibbonMeta) return;
+    const { coreGeo, haloGeo, tubularSegs, radialSegs } = routeRibbonMeta;
+    if (frac === null || frac === undefined || frac >= 0.999) {
+      coreGeo.setDrawRange(0, Infinity);
+      haloGeo.setDrawRange(0, Infinity);
+      return;
+    }
+    const clamped = THREE.MathUtils.clamp(frac, 0.012, 1);
+    const segs = Math.max(1, Math.min(tubularSegs, Math.round(clamped * tubularSegs)));
+    const count = segs * radialSegs * 6;
+    coreGeo.setDrawRange(0, count);
+    haloGeo.setDrawRange(0, count);
+  }
+
+  function buildBeveledStreetPolyline(rawPts2D, bevelM = 3.0) {
+    if (rawPts2D.length <= 2) return rawPts2D.slice();
+    const out = [rawPts2D[0]];
+    for (let i = 1; i < rawPts2D.length - 1; i++) {
+      const a = rawPts2D[i - 1];
+      const b = rawPts2D[i];
+      const c = rawPts2D[i + 1];
+      const abx = b.x - a.x;
+      const abz = b.z - a.z;
+      const bcx = c.x - b.x;
+      const bcz = c.z - b.z;
+      const lenAB = Math.hypot(abx, abz);
+      const lenBC = Math.hypot(bcx, bcz);
+      if (lenAB < 2.0 || lenBC < 2.0) {
+        out.push(b);
+        continue;
+      }
+      const dot = (abx * bcx + abz * bcz) / (lenAB * lenBC);
+      // Si l'angle est quasi-droit (> 15° de virage), crée un micro-chanfrein de 3 m sans jamais dépasser sur un immeuble !
+      if (dot < 0.96) {
+        const cut = Math.min(bevelM, lenAB * 0.32, lenBC * 0.32);
+        const onBr = Boolean(b.onBridge);
+        out.push({ x: b.x - (abx / lenAB) * cut, z: b.z - (abz / lenAB) * cut, onBridge: onBr || Boolean(a.onBridge) });
+        out.push({ x: b.x + (bcx / lenBC) * cut, z: b.z + (bcz / lenBC) * cut, onBridge: onBr || Boolean(c.onBridge) });
+      } else {
+        out.push(b);
+      }
+    }
+    out.push(rawPts2D[rawPts2D.length - 1]);
+    return out;
+  }
+
+  function build3DRoute(routeResult) {
+    clear3DRoute();
+    if (!routeResult || !routeResult.stops || routeResult.stops.length < 2) return;
+
+    // 1. Rassembler la polyligne 3D strictement centrée sur les vraies rues OSM (avec surélévation nette sur les ponts)
+    const pts3D = [];
+    const legPtEndIdx = [];
+    const push3D = (x, z, onBridge = false) => {
+      const y = onBridge ? 3.25 : getParisElevation(x, z) + 2.55;
+      const last = pts3D[pts3D.length - 1];
+      if (!last || Math.hypot(x - last.x, z - last.z) > 0.8) {
+        pts3D.push(new THREE.Vector3(x, y, z));
+      }
+    };
+
+    for (let l = 0; l < routeResult.legs.length; l++) {
+      const beveled = buildBeveledStreetPolyline(routeResult.legs[l].points, 2.8);
+      for (let i = 0; i < beveled.length; i++) {
+        const cur = beveled[i];
+        if (i > 0) {
+          const prev = beveled[i - 1];
+          const segLen = Math.hypot(cur.x - prev.x, cur.z - prev.z);
+          if (segLen > 24) {
+            const steps = Math.ceil(segLen / 22);
+            const segBridge = Boolean(prev.onBridge && cur.onBridge);
+            for (let s = 1; s < steps; s++) {
+              const f = s / steps;
+              push3D(prev.x + (cur.x - prev.x) * f, prev.z + (cur.z - prev.z) * f, segBridge);
+            }
+          }
+        }
+        push3D(cur.x, cur.z, Boolean(cur.onBridge));
+      }
+      legPtEndIdx.push(Math.max(0, pts3D.length - 1));
+    }
+
+    if (pts3D.length >= 2) {
+      // CurvePath de segments linéaires exacts : le ruban doré épouse 100 % la chaussée réelle sans jamais couper un coin d'immeuble !
+      const pathCurve = new THREE.CurvePath();
+      for (let i = 0; i < pts3D.length - 1; i++) {
+        if (pts3D[i].distanceToSquared(pts3D[i + 1]) > 0.04) {
+          pathCurve.add(new THREE.LineCurve3(pts3D[i], pts3D[i + 1]));
+        }
+      }
+      const tubularSegs = Math.min(1200, Math.max(120, Math.round(routeResult.totalDistanceM / 9)));
+      const radialSegs = 8;
+
+      const coreGeo = new THREE.TubeGeometry(pathCurve, tubularSegs, 2.3, radialSegs, false);
+      const haloGeo = new THREE.TubeGeometry(pathCurve, tubularSegs, 4.8, radialSegs, false);
+      disposableGeos.push(coreGeo, haloGeo);
+
+      const coreMesh = new THREE.Mesh(coreGeo, matRouteCore);
+      coreMesh.renderOrder = 3;
+      const haloMesh = new THREE.Mesh(haloGeo, matRouteHalo);
+      haloMesh.renderOrder = 2;
+      routeGroup.add(haloMesh, coreMesh);
+
+      // Comète lumineuse animée parcourant l'itinéraire dans le sens de marche
+      const cometGeo = new THREE.SphereGeometry(5.2, 12, 10);
+      disposableGeos.push(cometGeo);
+      cometMesh = new THREE.Mesh(cometGeo, matComet);
+      cometMesh.renderOrder = 5;
+      routeGroup.add(cometMesh);
+
+      // Pré-échantillonnage uniforme pour la comète & le tracé progressif en Mode Cinéma
+      routeSampledPts = pts3D;
+      routeCumDist = [0];
+      let acc = 0;
+      for (let i = 1; i < pts3D.length; i++) {
+        acc += pts3D[i].distanceTo(pts3D[i - 1]);
+        routeCumDist.push(acc);
+      }
+      routeTotal3DLen = acc;
+      cometProgress = 0;
+
+      const legFracs = [];
+      let prevFrac = 0;
+      for (let l = 0; l < legPtEndIdx.length; l++) {
+        const endFrac = routeTotal3DLen > 0 ? routeCumDist[legPtEndIdx[l]] / routeTotal3DLen : (l + 1) / legPtEndIdx.length;
+        legFracs.push({ start: prevFrac, end: endFrac });
+        prevFrac = endFrac;
+      }
+      routeRibbonMeta = { coreGeo, haloGeo, tubularSegs, radialSegs, legFracs };
+    }
+
+    // 2. Médaillons numérotés 1..N + faisceaux lumineux dorés verticaux sur chaque étape
+    routeResult.stops.forEach((stop, idx) => {
+      const baseH = stop.pinHeight || (stop.id === 'tour-eiffel' ? 345 : 78);
+      const badgeY = stop.pos.y + Math.max(46, Math.min(baseH + 34, 155));
+      const beamH = Math.max(30, badgeY - stop.pos.y - 12);
+      const beamGeo = new THREE.CylinderGeometry(0.9, 2.2, beamH, 8, 1, true);
+      disposableGeos.push(beamGeo);
+      const beam = new THREE.Mesh(beamGeo, matBeacon);
+      beam.position.set(stop.pos.x, stop.pos.y + beamH * 0.5 + 2, stop.pos.z);
+      routeGroup.add(beam);
+
+      // Anneau lumineux placé proprement sur l'entrée de rue (ancre OSM) pour raccorder net le ruban au monument
+      const anchor =
+        idx === 0
+          ? routeResult.legs[0]?.startAnchor || stop.pos
+          : routeResult.legs[idx - 1]?.endAnchor || stop.pos;
+      const anchorY = getParisElevation(anchor.x, anchor.z);
+      const ringGeo = new THREE.RingGeometry(8.5, 13.5, 28);
+      ringGeo.rotateX(-Math.PI * 0.5);
+      disposableGeos.push(ringGeo);
+      const ring = new THREE.Mesh(ringGeo, matRouteCore);
+      ring.position.set(anchor.x, anchorY + 3.6, anchor.z);
+      routeGroup.add(ring);
+
+      const tex = createStepBadgeTexture(idx + 1, stop.shortName);
+      const spMat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      });
+      disposableTexs.push(tex);
+      disposableMats.push(spMat);
+
+      const sprite = new THREE.Sprite(spMat);
+      sprite.position.set(stop.pos.x, badgeY + 12, stop.pos.z);
+      sprite.scale.set(78, 78, 1);
+      sprite.renderOrder = 20;
+      routeGroup.add(sprite);
+      stepSprites.push({ sprite, baseY: badgeY + 12, stopIdx: idx });
+    });
+  }
+
+  function samplePointAtDist(d) {
+    if (routeSampledPts.length === 0) return new THREE.Vector3();
+    if (d <= 0) return routeSampledPts[0].clone();
+    if (d >= routeTotal3DLen) return routeSampledPts[routeSampledPts.length - 1].clone();
+    let lo = 0;
+    let hi = routeCumDist.length - 1;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1;
+      if (routeCumDist[mid] <= d) lo = mid;
+      else hi = mid;
+    }
+    const seg = routeCumDist[hi] - routeCumDist[lo] || 1;
+    const f = (d - routeCumDist[lo]) / seg;
+    return routeSampledPts[lo].clone().lerp(routeSampledPts[hi], f);
+  }
+
+  /**
+   * Cadre automatiquement la caméra Drone pour englober tout l'itinéraire lumineux sur Paris.
+   */
+  function frameWholeItinerary(routeResult = state.activeRoute) {
+    if (!routeResult || !routeResult.stops || routeResult.stops.length === 0) return;
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+
+    const consider = (x, z) => {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    };
+
+    routeResult.stops.forEach((s) => consider(s.pos.x, s.pos.z));
+    routeResult.legs.forEach((leg) => leg.points.forEach((p) => consider(p.x, p.z)));
+
+    const cx = (minX + maxX) * 0.5;
+    const cz = (minZ + maxZ) * 0.5;
+    const span = Math.max(420, Math.hypot(maxX - minX, maxZ - minZ));
+    const camAlt = THREE.MathUtils.clamp(span * 0.52, 230, 1480);
+    const camDist = THREE.MathUtils.clamp(span * 0.78, 340, 2100);
+
+    // Légèrement décalé vers le Sud-Ouest + compensation visuelle pour le panneau gauche ouvert
+    const leftBiasX = state.isOpen ? -span * 0.14 : 0;
+    const target = new THREE.Vector3(cx + leftBiasX, getParisElevation(cx, cz) + 22, cz);
+    const camPos = new THREE.Vector3(cx + leftBiasX - camDist * 0.34, camAlt, cz + camDist * 0.78);
+    controller.setMode('orbit');
+    controller.flyArcTo(camPos, target, 1.55);
+  }
+
+  // --- MOTEUR CINÉMA : SPLINES LISSEÉS, MUSIQUE + DUCKING, VOIX OFF FR & CARTE POSTALE ---
+  const _tmpCamA = new THREE.Vector3();
+  const _tmpLookA = new THREE.Vector3();
+  const _tmpCamB = new THREE.Vector3();
+  const _tmpLookB = new THREE.Vector3();
+  const _tmpMidCam = new THREE.Vector3();
+  const _tmpMidLook = new THREE.Vector3();
+  const _desiredCam = new THREE.Vector3();
+  const _desiredLook = new THREE.Vector3();
+
+  function smootherstep(t) {
+    const x = THREE.MathUtils.clamp(t, 0, 1);
+    return x * x * x * (x * (x * 6 - 15) + 10);
+  }
+
+  function prefersReducedMotion() {
+    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function getPreviewSpeed() {
+    return PREVIEW_SPEEDS[state.preview.speedIdx] || 1;
+  }
+
+  function firstSentence(text, maxLen = 175) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return '';
+    const m = clean.match(/^[^.!?]+[.!?]/);
+    let s = m ? m[0].trim() : clean;
+    if (s.length > maxLen) {
+      s = `${s.slice(0, maxLen - 1).replace(/\s+\S*$/, '')}…`;
+    }
+    return s;
+  }
+
+  function formatSpokenHour(hourFloat) {
+    const totalMin = Math.round(hourFloat * 60 / 5) * 5;
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    if (m === 0) return `${h} heures`;
+    return `${h} heures ${m}`;
+  }
+
+  function splitCinemaSentences(text) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    const matches = clean.match(/[^.!?]+[.!?…]*/g);
+    if (!matches) return [clean];
+    return matches.map((s) => s.trim()).filter(Boolean);
+  }
+
+  function cancelCinemaSpeech() {
+    speechToken++;
+    pendingCinemaLine = null;
+    activeUtterance = null;
+    if (speechSafetyTimer) {
+      clearTimeout(speechSafetyTimer);
+      speechSafetyTimer = null;
+    }
+    if (speechNextDelayTimer) {
+      clearTimeout(speechNextDelayTimer);
+      speechNextDelayTimer = null;
+    }
+    state.preview.isSpeaking = false;
+    if (hasSpeech) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
+  function speakCinemaLine(text, { interrupt = true } = {}) {
+    const pv = state.preview;
+    if (!text || pv.voiceMuted || !pv.active || pv.paused || !hasSpeech) return;
+
+    // Sans coupure lors d'une transition automatique : si une phrase parle encore, on la laisse finir !
+    if (!interrupt && pv.isSpeaking) {
+      pendingCinemaLine = text;
+      return;
+    }
+
+    cancelCinemaSpeech();
+    const token = speechToken;
+    if (!preferredCinemaVoice) {
+      preferredCinemaVoice = pickCinemaFrenchVoice();
+    }
+
+    const sentences = splitCinemaSentences(text);
+    if (!sentences.length) return;
+
+    let idx = 0;
+    pv.isSpeaking = true;
+
+    const finishAll = () => {
+      if (token !== speechToken) return;
+      activeUtterance = null;
+      if (speechSafetyTimer) {
+        clearTimeout(speechSafetyTimer);
+        speechSafetyTimer = null;
+      }
+      pv.isSpeaking = false;
+      if (pendingCinemaLine && pv.active && !pv.paused && !pv.voiceMuted) {
+        const queued = pendingCinemaLine;
+        pendingCinemaLine = null;
+        speechNextDelayTimer = setTimeout(() => {
+          speechNextDelayTimer = null;
+          if (token === speechToken && pv.active && !pv.paused && !pv.voiceMuted) {
+            speakCinemaLine(queued, { interrupt: true });
+          }
+        }, 280);
+      }
+    };
+
+    const speakNext = () => {
+      if (token !== speechToken || !pv.active || pv.paused || pv.voiceMuted) {
+        finishAll();
+        return;
+      }
+      if (idx >= sentences.length) {
+        finishAll();
+        return;
+      }
+
+      const sentence = sentences[idx];
+      const utt = new SpeechSynthesisUtterance(sentence);
+      utt.lang = 'fr-FR';
+      const spd = getPreviewSpeed();
+      utt.rate = spd >= 2 ? 1.15 : spd >= 1.5 ? 1.07 : 1.0;
+      utt.pitch = 1.0;
+      if (preferredCinemaVoice) utt.voice = preferredCinemaVoice;
+
+      // Référence forte pour éviter le garbage-collection Chromium en pleine phrase !
+      activeUtterance = utt;
+
+      let settled = false;
+      const doneOne = () => {
+        if (settled || token !== speechToken) return;
+        settled = true;
+        if (speechSafetyTimer) {
+          clearTimeout(speechSafetyTimer);
+          speechSafetyTimer = null;
+        }
+        idx++;
+        speakNext();
+      };
+
+      utt.onstart = () => {
+        if (token === speechToken) pv.isSpeaking = true;
+      };
+      utt.onend = doneOne;
+      utt.onerror = doneOne;
+
+      // Garde-fou très généreux (ne coupe jamais une voix française normale en train de parler)
+      speechSafetyTimer = setTimeout(doneOne, Math.max(10500, sentence.length * 175));
+
+      try {
+        window.speechSynthesis.speak(utt);
+      } catch {
+        doneOne();
+      }
+    };
+
+    speakNext();
+  }
+
+  function buildStopNarration(route, plan, stopIdx) {
+    const stop = route.stops[stopIdx];
+    const hour = plan.stopHours[stopIdx];
+    const spokenTime = formatSpokenHour(hour);
+    const teaser = firstSentence(stop.summary, 138);
+    const isFirst = stopIdx === 0;
+    const isLast = stopIdx === route.stops.length - 1;
+
+    if (isFirst) {
+      return `${spokenTime} : début de ta journée à Paris devant ${stop.name}. ${teaser}`;
+    }
+    if (isLast && hour >= 19.6) {
+      return `${spokenTime} : la nuit tombe sur Paris et les illuminations s’allument devant ${stop.name}. ${teaser}`;
+    }
+    if (hour >= 18.0 && hour < 19.8) {
+      return `${spokenTime}, à l’heure dorée : arrivée à ${stop.name}. ${teaser}`;
+    }
+    return `${spokenTime} : arrivée à ${stop.name}. ${teaser}`;
+  }
+
+  function buildLegNarration(route, legIdx) {
+    const leg = route.legs[legIdx];
+    const nextStop = route.stops[legIdx + 1];
+    if (!leg || !nextStop) return '';
+
+    const namedStreets = (leg.streets || []).filter((s) => s && s.length > 2).slice(0, 2);
+    const walkTxt = leg.walkMinutes <= 1 ? 'quelques pas' : `${leg.walkMinutes} minutes à pied`;
+
+    if (namedStreets.length >= 2) {
+      const via = `${namedStreets[0]} et ${namedStreets[1]}`;
+      return leg.crossesBridge
+        ? `On traverse la Seine vers ${nextStop.shortName} par ${via}, ${walkTxt}.`
+        : `Cap sur ${nextStop.shortName} par ${via}, ${walkTxt}.`;
+    }
+    if (namedStreets.length === 1) {
+      return leg.crossesBridge
+        ? `Traversée de la Seine vers ${nextStop.shortName} par ${namedStreets[0]}, ${walkTxt}.`
+        : `En route vers ${nextStop.shortName} par ${namedStreets[0]}, ${walkTxt}.`;
+    }
+    return `En route vers ${nextStop.shortName}, à ${walkTxt}.`;
+  }
+
+  function buildSmoothedLegCurve(leg) {
+    const raw = leg.points || [];
+    if (raw.length < 2) {
+      const p0 = new THREE.Vector3(leg.from.pos.x, getParisElevation(leg.from.pos.x, leg.from.pos.z) + 5, leg.from.pos.z);
+      const p1 = new THREE.Vector3(leg.to.pos.x, getParisElevation(leg.to.pos.x, leg.to.pos.z) + 5, leg.to.pos.z);
+      return new THREE.CatmullRomCurve3([p0, p0.clone().lerp(p1, 0.5), p1], false, 'centripetal', 0.5);
+    }
+
+    // 1. Ré-échantillonnage régulier (~38 m) pour lisser les virages serrés à 90° en courbes aériennes douces
+    const resampled = [{ x: raw[0].x, z: raw[0].z }];
+    let acc = 0;
+    const stepM = 38;
+    for (let i = 1; i < raw.length; i++) {
+      const a = raw[i - 1];
+      const b = raw[i];
+      const seg = Math.hypot(b.x - a.x, b.z - a.z);
+      if (seg < 1e-3) continue;
+      let d = stepM - acc;
+      while (d <= seg) {
+        const f = d / seg;
+        resampled.push({ x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f });
+        d += stepM;
+      }
+      acc = seg - (d - stepM);
+    }
+    const lastRaw = raw[raw.length - 1];
+    const lastRes = resampled[resampled.length - 1];
+    if (Math.hypot(lastRaw.x - lastRes.x, lastRaw.z - lastRes.z) > 8) {
+      resampled.push({ x: lastRaw.x, z: lastRaw.z });
+    } else {
+      resampled[resampled.length - 1] = { x: lastRaw.x, z: lastRaw.z };
+    }
+
+    // 2. Trois passes de lissage Laplacien sur les points intérieurs (extrémités ancrées)
+    let pts = resampled;
+    for (let pass = 0; pass < 3; pass++) {
+      if (pts.length <= 2) break;
+      const next = [pts[0]];
+      for (let i = 1; i < pts.length - 1; i++) {
+        next.push({
+          x: pts[i - 1].x * 0.25 + pts[i].x * 0.5 + pts[i + 1].x * 0.25,
+          z: pts[i - 1].z * 0.25 + pts[i].z * 0.5 + pts[i + 1].z * 0.25,
+        });
+      }
+      next.push(pts[pts.length - 1]);
+      pts = next;
+    }
+
+    const vecs = pts.map((p) => new THREE.Vector3(p.x, getParisElevation(p.x, p.z) + 5, p.z));
+    return new THREE.CatmullRomCurve3(vecs, false, 'centripetal', 0.5);
+  }
+
+  function buildPreviewPlan(route) {
+    const stops = route.stops;
+    const legs = route.legs;
+    const reduced = prefersReducedMotion();
+
+    // 1. Courbes lissées par tronçon
+    const legCurves = legs.map((leg) => buildSmoothedLegCurve(leg));
+
+    // 2. Spécifications de cadrage orbital par monument (sans saut à l'arrivée)
+    const stopSpecs = stops.map((stop, idx) => {
+      const isEiffel = stop.id === 'tour-eiffel';
+      const isTall = ['sacre-coeur', 'arc-de-triomphe', 'notre-dame', 'pantheon', 'palais-garnier', 'invalides', 'louvre'].includes(stop.id);
+      const radius = isEiffel ? 395 : isTall ? 205 : 172;
+      const orbitHeight = isEiffel ? 235 : isTall ? 124 : 108;
+      const targetHeight = isEiffel ? 125 : Math.min(38, Math.max(18, (stop.pinHeight || 42) * 0.44));
+
+      let entryAngle;
+      if (idx === 0 && stop.defaultCameraPos) {
+        entryAngle = Math.atan2(stop.defaultCameraPos.z - stop.pos.z, stop.defaultCameraPos.x - stop.pos.x);
+      } else if (idx > 0 && legCurves[idx - 1]) {
+        const curve = legCurves[idx - 1];
+        const pTail = curve.getPointAt(0.84);
+        const pHead = curve.getPointAt(1.0);
+        const dx = pHead.x - pTail.x;
+        const dz = pHead.z - pTail.z;
+        entryAngle = Math.hypot(dx, dz) > 1 ? Math.atan2(-dz, -dx) - 0.42 : 0.75;
+      } else {
+        entryAngle = 0.75;
+      }
+
+      const sweepRad = reduced ? 0.14 : 0.58;
+      return { radius, orbitHeight, targetHeight, entryAngle, sweepRad };
+    });
+
+    // 3. Emploi du temps réaliste de la journée (09h00 -> 21h09 illuminations nocturnes)
+    const weights = [];
+    let totalWeight = 0;
+    for (let i = 0; i < stops.length - 1; i++) {
+      const w = Math.max(25, (stops[i].visitMinutes || 45) + (legs[i]?.walkMinutes || 12) * 1.4);
+      weights.push(w);
+      totalWeight += w;
+    }
+    const startH = state.preview.startHour;
+    const endH = state.preview.endHour;
+    const stopHours = [startH];
+    let accW = 0;
+    for (let i = 0; i < weights.length; i++) {
+      accW += weights[i];
+      stopHours.push(THREE.MathUtils.lerp(startH, endH, totalWeight > 0 ? accW / totalWeight : (i + 1) / weights.length));
+    }
+
+    return { legCurves, stopSpecs, stopHours, reduced };
+  }
+
+  function evaluateStopPose(route, plan, stopIdx, progress01, outCam, outLook) {
+    const stop = route.stops[stopIdx];
+    const spec = plan.stopSpecs[stopIdx];
+    const p = THREE.MathUtils.clamp(progress01, 0, 1);
+    const ang = spec.entryAngle + spec.sweepRad * p;
+    const yWave = Math.sin(p * Math.PI) * (plan.reduced ? 1.8 : 7.5);
+    outCam.set(
+      stop.pos.x + Math.cos(ang) * spec.radius,
+      stop.pos.y + spec.orbitHeight + yWave,
+      stop.pos.z + Math.sin(ang) * spec.radius
+    );
+    outLook.set(stop.pos.x, stop.pos.y + spec.targetHeight, stop.pos.z);
+  }
+
+  function evaluateLegPose(route, plan, legIdx, rawT, outCam, outLook) {
+    const leg = route.legs[legIdx];
+    const curve = plan.legCurves[legIdx];
+    const s = smootherstep(rawT);
+
+    // Poses exactes de sortie de l'étape précédente et d'entrée de l'étape suivante (continuité C2)
+    evaluateStopPose(route, plan, legIdx, 1.0, _tmpCamA, _tmpLookA);
+    evaluateStopPose(route, plan, legIdx + 1, 0.0, _tmpCamB, _tmpLookB);
+
+    const groundPt = curve.getPointAt(s);
+    const aheadPt = curve.getPointAt(Math.min(1, s + 0.14));
+    const behindPt = curve.getPointAt(Math.max(0, s - 0.06));
+    const dx = aheadPt.x - behindPt.x;
+    const dz = aheadPt.z - behindPt.z;
+    const dLen = Math.hypot(dx, dz) || 1;
+    const ux = dx / dLen;
+    const uz = dz / dLen;
+
+    const groundY = getParisElevation(groundPt.x, groundPt.z);
+    const arcLift = Math.sin(Math.PI * s) * THREE.MathUtils.clamp(leg.distanceM * 0.048, 32, 92);
+    const sideSign = legIdx % 2 === 0 ? 1 : -1;
+
+    _tmpMidCam.set(
+      groundPt.x - ux * 168 - uz * 56 * sideSign,
+      groundY + 122 + arcLift,
+      groundPt.z - uz * 168 + ux * 56 * sideSign
+    );
+    _tmpMidLook.set(groundPt.x + ux * 92, groundY + 24, groundPt.z + uz * 92);
+
+    const wStart = 1 - THREE.MathUtils.smoothstep(s, 0.0, 0.28);
+    const wEnd = THREE.MathUtils.smoothstep(s, 0.72, 1.0);
+    const wMid = Math.max(0, 1 - wStart - wEnd);
+    const wSum = wStart + wMid + wEnd || 1;
+
+    outCam
+      .set(0, 0, 0)
+      .addScaledVector(_tmpCamA, wStart / wSum)
+      .addScaledVector(_tmpMidCam, wMid / wSum)
+      .addScaledVector(_tmpCamB, wEnd / wSum);
+
+    outLook
+      .set(0, 0, 0)
+      .addScaledVector(_tmpLookA, wStart / wSum)
+      .addScaledVector(_tmpMidLook, wMid / wSum)
+      .addScaledVector(_tmpLookB, wEnd / wSum);
+
+    const minSafeY = getParisElevation(outCam.x, outCam.z) + 52;
+    if (outCam.y < minSafeY) outCam.y = minSafeY;
+  }
+
+  function updatePostcardContent(stopIdx) {
+    if (!ui.itineraryPostcard || !state.activeRoute || !state.preview.plan) return;
+    const route = state.activeRoute;
+    const plan = state.preview.plan;
+    const stop = route.stops[stopIdx];
+    if (!stop) return;
+
+    state.preview.lastPostcardIdx = stopIdx;
+    const total = route.stops.length;
+    const timeStr = lighting.formatHour(plan.stopHours[stopIdx]);
+
+    if (ui.postcardStepBadge) {
+      ui.postcardStepBadge.textContent = `Étape ${stopIdx + 1} / ${total} • ${timeStr}`;
+    }
+    if (ui.postcardTitle) {
+      ui.postcardTitle.textContent = stop.name;
+    }
+    if (ui.postcardMeta) {
+      ui.postcardMeta.textContent = `${stop.district} • Visite ~${stop.visitMinutes} min`;
+    }
+    if (ui.postcardRouteChip) {
+      if (stopIdx === 0) {
+        ui.postcardRouteChip.textContent = 'Départ de ta journée dans Paris';
+      } else {
+        const prevLeg = route.legs[stopIdx - 1];
+        const via =
+          prevLeg && prevLeg.streets && prevLeg.streets.length > 0
+            ? `Via ${prevLeg.streets.slice(0, 2).join(' → ')}`
+            : `${prevLeg?.walkMinutes || 10} min à pied`;
+        ui.postcardRouteChip.textContent = via;
+      }
+    }
+    if (ui.postcardSummary) {
+      ui.postcardSummary.textContent = firstSentence(stop.summary, 138);
+    }
+
+    const photo = resolveMonumentPhoto(stop.id);
+    if (ui.postcardMedia && ui.postcardImg) {
+      if (photo && photo.file) {
+        const rel = String(photo.file).replace(/^\.?\//, '');
+        ui.postcardImg.src = `./${rel}`;
+        ui.postcardImg.alt = `Photo de ${stop.name}`;
+        ui.postcardMedia.hidden = false;
+      } else {
+        ui.postcardMedia.hidden = true;
+        ui.postcardImg.removeAttribute('src');
+      }
+    }
+
+    // Pré-chargement discret de la photo de l'étape suivante pour une transition instantanée
+    const nextStop = route.stops[stopIdx + 1];
+    if (nextStop && typeof Image !== 'undefined') {
+      const nextPhoto = resolveMonumentPhoto(nextStop.id);
+      if (nextPhoto && nextPhoto.file) {
+        const img = new Image();
+        img.src = `./${String(nextPhoto.file).replace(/^\.?\//, '')}`;
+      }
+    }
+  }
+
+  function setPostcardVisible(visible) {
+    if (!ui.itineraryPostcard) return;
+    if (state.preview.postcardVisible === visible) return;
+    state.preview.postcardVisible = visible;
+    if (visible) {
+      ui.itineraryPostcard.hidden = false;
+      requestAnimationFrame(() => {
+        if (state.preview.postcardVisible) {
+          ui.itineraryPostcard.classList.add('is-visible');
+        }
+      });
+    } else {
+      ui.itineraryPostcard.classList.remove('is-visible');
+      if (prefersReducedMotion()) {
+        ui.itineraryPostcard.hidden = true;
+      } else {
+        setTimeout(() => {
+          if (!state.preview.postcardVisible && ui.itineraryPostcard) {
+            ui.itineraryPostcard.hidden = true;
+          }
+        }, 320);
+      }
+    }
+  }
+
+  function renderPreviewTimeline() {
+    if (!ui.itineraryPreviewTimeline || !state.activeRoute) return;
+    ui.itineraryPreviewTimeline.innerHTML = '';
+    const stops = state.activeRoute.stops;
+
+    stops.forEach((stop, idx) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preview-step-dot';
+      btn.dataset.stopIdx = String(idx);
+      btn.textContent = String(idx + 1);
+      btn.setAttribute('aria-label', `Étape ${idx + 1} : ${stop.shortName}`);
+      btn.title = `${idx + 1}. ${stop.shortName}`;
+      btn.addEventListener('click', () => {
+        jumpToPreviewStop(idx);
+      });
+      li.appendChild(btn);
+      ui.itineraryPreviewTimeline.appendChild(li);
+    });
+  }
+
+  function syncPreviewTimelineState() {
+    if (!ui.itineraryPreviewTimeline || !state.activeRoute) return;
+    const pv = state.preview;
+    const activeIdx = pv.phase === 'stop' ? pv.stopIdx : Math.min(state.activeRoute.stops.length - 1, pv.legIdx + 1);
+    const buttons = ui.itineraryPreviewTimeline.querySelectorAll('.preview-step-dot');
+    buttons.forEach((btn, idx) => {
+      const isActive = idx === activeIdx;
+      const isDone = idx < activeIdx;
+      btn.classList.toggle('active', isActive);
+      btn.classList.toggle('done', isDone);
+      if (isActive) {
+        btn.setAttribute('aria-current', 'step');
+      } else {
+        btn.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function updateAudioDucking(dt) {
+    if (!musicAudio) return;
+    const pv = state.preview;
+    const wantAudio = pv.active && !pv.paused && !pv.musicMuted;
+    const targetVol = !wantAudio
+      ? 0
+      : pv.isSpeaking && !pv.voiceMuted
+        ? MUSIC_VOL_DUCKED
+        : MUSIC_VOL_NORMAL;
+
+    const rate = targetVol < musicVolumeCurrent ? 5.8 : 2.1;
+    const alpha = 1 - Math.exp(-rate * Math.min(dt, 0.05));
+    musicVolumeCurrent = THREE.MathUtils.lerp(musicVolumeCurrent, targetVol, alpha);
+    if (Math.abs(musicVolumeCurrent - targetVol) < 0.002) {
+      musicVolumeCurrent = targetVol;
+    }
+    musicAudio.volume = THREE.MathUtils.clamp(musicVolumeCurrent, 0, 1);
+
+    if (!wantAudio && musicVolumeCurrent <= 0.003 && !musicAudio.paused) {
+      musicAudio.pause();
+    } else if (wantAudio && musicAudio.paused) {
+      musicAudio.play().catch(() => {});
+    }
+  }
+
+  function getRibbonFractionForState() {
+    const pv = state.preview;
+    if (!routeRibbonMeta || !state.activeRoute) return 1;
+    const fracs = routeRibbonMeta.legFracs;
+    if (!fracs.length) return 1;
+    if (pv.phase === 'stop') {
+      if (pv.stopIdx <= 0) return 0.025;
+      const legInfo = fracs[Math.min(fracs.length - 1, pv.stopIdx - 1)];
+      return legInfo ? legInfo.end : 1;
+    }
+    const legInfo = fracs[Math.min(fracs.length - 1, pv.legIdx)];
+    if (!legInfo) return 1;
+    const s = smootherstep(pv.t);
+    return Math.min(1, THREE.MathUtils.lerp(legInfo.start, legInfo.end, s) + 0.035);
+  }
+
+  function jumpToPreviewStop(targetIdx) {
+    const pv = state.preview;
+    if (!pv.active || !state.activeRoute || !pv.plan) return;
+    const clamped = THREE.MathUtils.clamp(targetIdx, 0, state.activeRoute.stops.length - 1);
+
+    cancelCinemaSpeech();
+    pv.phase = 'stop';
+    pv.stopIdx = clamped;
+    pv.legIdx = clamped;
+    pv.t = 0;
+    pv.stopElapsed = 0;
+    pv.stopRealElapsed = 0;
+    pv.blendInRemaining = 0.95;
+
+    // Synchronise la caméra de départ du blend depuis la position actuelle
+    pv.camPosSmooth.copy(camera.position);
+    pv.lookTargetSmooth.copy(controller.orbit.target);
+
+    if (pv.paused) {
+      pv.paused = false;
+      controller.setExternalCameraControl(true);
+    }
+
+    const hour = pv.plan.stopHours[clamped];
+    lighting.setTimeOfDay(hour);
+    onSyncSunUI?.();
+    setRibbonDrawFraction(getRibbonFractionForState());
+    updatePostcardContent(clamped);
+    setPostcardVisible(true);
+    updatePreviewHUD();
+    speakCinemaLine(buildStopNarration(state.activeRoute, pv.plan, clamped));
+  }
+
+  // --- PRÉVISUALISATION CINÉMA 3D + MUSIQUE + VOIX OFF + SOLEIL (9h00 -> 21h09) ---
+  function startDayPreview() {
+    if (!state.activeRoute || state.activeRoute.stops.length < 2) return;
+    const pv = state.preview;
+
+    if (pv.active && pv.paused) {
+      togglePauseDayPreview();
+      return;
+    }
+
+    controller.setMode('orbit');
+    controller.cancelFlight();
+    lighting.state.isPlaying = false;
+
+    const plan = buildPreviewPlan(state.activeRoute);
+    pv.plan = plan;
+    pv.active = true;
+    pv.paused = false;
+    pv.phase = 'stop';
+    pv.stopIdx = 0;
+    pv.legIdx = 0;
+    pv.t = 0;
+    pv.stopElapsed = 0;
+    pv.stopRealElapsed = 0;
+    pv.blendInRemaining = 1.15;
+    pv.lastPostcardIdx = -1;
+    pv.drawerWasOpen = state.isOpen;
+
+    // Mode Cinéma plein écran : masque le tiroir itinéraire, la barre latérale & les fiches
+    document.body.classList.add('cinema-preview-active');
+    if (ui.itineraryDrawer) ui.itineraryDrawer.hidden = true;
+    if (ui.btnItineraryMenu) {
+      ui.btnItineraryMenu.classList.remove('active');
+      ui.btnItineraryMenu.setAttribute('aria-expanded', 'false');
+    }
+    state.isOpen = false;
+    onCloseOtherPanels?.();
+    if (ui.poiCard && ui.poiCard.open) {
+      try {
+        ui.poiCard.close();
+      } catch {
+        // Ignore
+      }
+    }
+
+    // Active le contrôle caméra exclusif sans interférence d'OrbitControls
+    pv.camPosSmooth.copy(camera.position);
+    pv.lookTargetSmooth.copy(controller.orbit.target);
+    controller.setExternalCameraControl(true);
+
+    // Démarre à 09h00 devant la 1re étape + ruban doré progressif
+    setRouteVisible(true);
+    lighting.setTimeOfDay(plan.stopHours[0]);
+    onSyncSunUI?.();
+    setRibbonDrawFraction(0.025);
+
+    // Lance la bande-son parisienne (lazy-loaded) avec fondu d'entrée progressif
+    const audio = ensureMusicAudio();
+    if (audio && !pv.musicMuted) {
+      audio.currentTime = 0;
+      audio.volume = 0;
+      musicVolumeCurrent = 0;
+      audio.play().catch(() => {});
+    }
+
+    renderPreviewTimeline();
+    updatePreviewHUD();
+
+    // Charge le manifeste photo si nécessaire puis révèle la Carte Postale #1
+    ensurePhotoManifest().then(() => {
+      if (!state.preview.active) return;
+      updatePostcardContent(state.preview.phase === 'stop' ? state.preview.stopIdx : Math.min(state.activeRoute.stops.length - 1, state.preview.legIdx + 1));
+      setPostcardVisible(true);
+    });
+    updatePostcardContent(0);
+    setPostcardVisible(true);
+
+    // Voix off guide touristique en français (départ 9h00)
+    speakCinemaLine(buildStopNarration(state.activeRoute, plan, 0));
+  }
+
+  function togglePauseDayPreview() {
+    const pv = state.preview;
+    if (!pv.active) return;
+    pv.paused = !pv.paused;
+    if (pv.paused) {
+      cancelCinemaSpeech();
+      // Libère OrbitControls pendant la pause pour explorer librement le panorama
+      controller.setExternalCameraControl(false, pv.lookTargetSmooth);
+    } else {
+      pv.camPosSmooth.copy(camera.position);
+      pv.lookTargetSmooth.copy(controller.orbit.target);
+      pv.blendInRemaining = 0.85;
+      controller.setExternalCameraControl(true);
+      if (musicAudio && !pv.musicMuted) {
+        musicAudio.play().catch(() => {});
+      }
+    }
+    updatePreviewHUD();
+  }
+
+  function cyclePreviewSpeed() {
+    const pv = state.preview;
+    pv.speedIdx = (pv.speedIdx + 1) % PREVIEW_SPEEDS.length;
+    updatePreviewHUD();
+  }
+
+  function togglePreviewMusic() {
+    const pv = state.preview;
+    pv.musicMuted = !pv.musicMuted;
+    if (!pv.musicMuted && pv.active && !pv.paused) {
+      const audio = ensureMusicAudio();
+      audio?.play().catch(() => {});
+    }
+    updatePreviewHUD();
+  }
+
+  function togglePreviewVoice() {
+    const pv = state.preview;
+    pv.voiceMuted = !pv.voiceMuted;
+    if (pv.voiceMuted) {
+      cancelCinemaSpeech();
+    }
+    updatePreviewHUD();
+  }
+
+  function stopDayPreview({ restoreDrawer = true } = {}) {
+    const pv = state.preview;
+    if (!pv.active) return;
+    pv.active = false;
+    pv.paused = false;
+    pv.plan = null;
+    cancelCinemaSpeech();
+
+    if (musicAudio) {
+      musicAudio.pause();
+      musicAudio.volume = 0;
+      musicVolumeCurrent = 0;
+    }
+
+    setRibbonDrawFraction(1);
+    controller.setExternalCameraControl(false, pv.lookTargetSmooth);
+    document.body.classList.remove('cinema-preview-active');
+    setPostcardVisible(false);
+    if (ui.itineraryPostcard) ui.itineraryPostcard.hidden = true;
+
+    if (restoreDrawer && pv.drawerWasOpen) {
+      setOpen(true);
+    }
+    updatePreviewHUD();
+  }
+
+  function updatePreviewHUD() {
+    if (!ui.itineraryPreviewBar) return;
+    const pv = state.preview;
+    ui.itineraryPreviewBar.hidden = !pv.active;
+    if (ui.btnItineraryPreview) {
+      ui.btnItineraryPreview.classList.toggle('active', pv.active);
+      ui.btnItineraryPreview.querySelector('span').textContent = pv.active
+        ? 'Arrêter l’aperçu 3D'
+        : 'Prévisualiser ma journée en 3D';
+    }
+    if (!pv.active || !state.activeRoute) return;
+
+    const stops = state.activeRoute.stops;
+    const stopIdx = Math.min(stops.length - 1, pv.phase === 'stop' ? pv.stopIdx : pv.legIdx + 1);
+    const curStop = stops[stopIdx];
+    const timeStr = lighting.formatHour(lighting.state.hour);
+
+    if (ui.itineraryPreviewClock) {
+      ui.itineraryPreviewClock.textContent = timeStr;
+    }
+    if (ui.itineraryPreviewTitle) {
+      ui.itineraryPreviewTitle.textContent =
+        pv.phase === 'stop'
+          ? `Étape ${stopIdx + 1}/${stops.length} • ${curStop.shortName}`
+          : `En route vers ${curStop.shortName}`;
+    }
+    if (ui.btnItineraryPreviewPause) {
+      ui.btnItineraryPreviewPause.textContent = pv.paused ? 'Reprendre' : 'Pause';
+    }
+    if (ui.btnItineraryPreviewSpeed) {
+      const spd = getPreviewSpeed();
+      const label = `${String(spd).replace('.', ',')}×`;
+      ui.btnItineraryPreviewSpeed.textContent = label;
+      ui.btnItineraryPreviewSpeed.setAttribute('aria-label', `Vitesse de lecture ${label}`);
+    }
+    if (ui.btnItineraryPreviewMusic) {
+      const musicOn = !pv.musicMuted;
+      ui.btnItineraryPreviewMusic.classList.toggle('active', musicOn);
+      ui.btnItineraryPreviewMusic.setAttribute('aria-pressed', String(musicOn));
+    }
+    if (ui.btnItineraryPreviewVoice) {
+      const voiceOn = !pv.voiceMuted;
+      ui.btnItineraryPreviewVoice.classList.toggle('active', voiceOn);
+      ui.btnItineraryPreviewVoice.setAttribute('aria-pressed', String(voiceOn));
+    }
+
+    syncPreviewTimelineState();
+  }
+
+  function update(dt) {
+    const clampedDt = Math.min(dt, 0.05);
+    const pv = state.preview;
+
+    // 0. Fondu / ducking audio fluide à chaque image
+    updateAudioDucking(clampedDt);
+
+    // 0b. Mise à l'échelle adaptative des médaillons 1..N (lisibles de loin, jamais géants de près en Mode Cinéma)
+    if (stepSprites.length > 0) {
+      for (let i = 0; i < stepSprites.length; i++) {
+        const entry = stepSprites[i];
+        const dist = camera.position.distanceTo(entry.sprite.position);
+        const cinemaFactor = pv.active ? 0.68 : 1.0;
+        const size = THREE.MathUtils.clamp(dist * 0.125 * cinemaFactor, 24, 84);
+        entry.sprite.scale.set(size, size, 1);
+      }
+    }
+
+    // 1. Comète lumineuse le long du tracé 3D (suit la pointe du ruban en Mode Cinéma, sinon boucle douce)
+    if (cometMesh && routeTotal3DLen > 10) {
+      if (pv.active) {
+        const tipDist = getRibbonFractionForState() * routeTotal3DLen;
+        cometMesh.position.copy(samplePointAtDist(tipDist));
+      } else {
+        const speed = Math.max(140, routeTotal3DLen / 14);
+        cometProgress = (cometProgress + speed * clampedDt) % routeTotal3DLen;
+        cometMesh.position.copy(samplePointAtDist(cometProgress));
+      }
+      const pulse = 1.0 + Math.sin(performance.now() * 0.006) * 0.16;
+      cometMesh.scale.setScalar(pulse);
+    }
+
+    // 2. Moteur Cinéma (survol spline lissé + orbite douce + soleil + carte postale + voix off)
+    if (!pv.active || pv.paused || !state.activeRoute || !pv.plan) return;
+
+    const route = state.activeRoute;
+    const plan = pv.plan;
+    const totalLegs = route.legs.length;
+    if (totalLegs === 0) {
+      stopDayPreview();
+      return;
+    }
+
+    const speed = getPreviewSpeed();
+    const scaledDt = clampedDt * speed;
+    if (pv.blendInRemaining > 0) {
+      pv.blendInRemaining = Math.max(0, pv.blendInRemaining - clampedDt);
+    }
+
+    if (pv.phase === 'stop') {
+      const minStopSec = 5.0;
+      const maxRealVoiceWaitSec = 24.0;
+      pv.stopElapsed += scaledDt;
+      pv.stopRealElapsed += clampedDt;
+
+      // Attend TOUJOURS la fin naturelle de la voix off (en temps réel non accéléré !) — zéro coupure en milieu de phrase
+      const waitVoice = (pv.isSpeaking || Boolean(pendingCinemaLine)) && !pv.voiceMuted && pv.stopRealElapsed < maxRealVoiceWaitSec;
+      const orbitProg = Math.min(1, pv.stopElapsed / minStopSec);
+
+      evaluateStopPose(route, plan, pv.stopIdx, orbitProg, _desiredCam, _desiredLook);
+
+      // Lissage exponentiel continu indépendant du framerate (zéro saccade)
+      const damp = pv.blendInRemaining > 0 ? 3.2 : 5.4;
+      const alpha = 1 - Math.exp(-damp * clampedDt);
+      pv.camPosSmooth.lerp(_desiredCam, alpha);
+      pv.lookTargetSmooth.lerp(_desiredLook, alpha);
+      camera.position.copy(pv.camPosSmooth);
+      camera.lookAt(pv.lookTargetSmooth);
+      controller.orbit.target.copy(pv.lookTargetSmooth);
+
+      // Légère évolution lumineuse pendant la halte
+      const nextStopH = plan.stopHours[Math.min(plan.stopHours.length - 1, pv.stopIdx + 1)];
+      const curStopH = plan.stopHours[pv.stopIdx];
+      const holdHour = THREE.MathUtils.lerp(curStopH, nextStopH, orbitProg * 0.22);
+      lighting.setTimeOfDay(holdHour);
+      onSyncSunUI?.();
+      if (ui.itineraryPreviewClock) {
+        ui.itineraryPreviewClock.textContent = lighting.formatHour(lighting.state.hour);
+      }
+
+      setRibbonDrawFraction(getRibbonFractionForState());
+
+      if (pv.stopElapsed >= minStopSec && !waitVoice) {
+        if (pv.stopIdx >= totalLegs) {
+          stopDayPreview({ restoreDrawer: true });
+          frameWholeItinerary(route);
+          announceStatus('Prévisualisation de ta journée terminée !');
+          return;
+        }
+        pv.phase = 'travel';
+        pv.legIdx = pv.stopIdx;
+        pv.t = 0;
+        const legText = buildLegNarration(route, pv.legIdx);
+        const legDistSec = THREE.MathUtils.clamp(route.legs[pv.legIdx].distanceM / 180, 4.8, 8.6);
+        // Donne au vol au moins le temps confortable de prononcer la phrase de liaison
+        const estSpeechSec = pv.voiceMuted ? 0 : Math.min(9.0, legText.length * 0.068 + 0.9);
+        pv.travelSecCurrent = Math.max(legDistSec, estSpeechSec * speed);
+        updatePreviewHUD();
+        speakCinemaLine(legText, { interrupt: false });
+      }
+      return;
+    }
+
+    // Phase 'travel' : glisse sur la spline lissée au-dessus des vraies rues OSM
+    const travelSec = pv.travelSecCurrent || THREE.MathUtils.clamp(route.legs[pv.legIdx].distanceM / 180, 4.8, 8.6);
+    pv.t = Math.min(1, pv.t + scaledDt / travelSec);
+
+    evaluateLegPose(route, plan, pv.legIdx, pv.t, _desiredCam, _desiredLook);
+
+    const damp = pv.blendInRemaining > 0 ? 3.4 : 5.8;
+    const alpha = 1 - Math.exp(-damp * clampedDt);
+    pv.camPosSmooth.lerp(_desiredCam, alpha);
+    pv.lookTargetSmooth.lerp(_desiredLook, alpha);
+    camera.position.copy(pv.camPosSmooth);
+    camera.lookAt(pv.lookTargetSmooth);
+    controller.orbit.target.copy(pv.lookTargetSmooth);
+
+    // Tracé doré 3D qui se déploie en direct sous le drone !
+    setRibbonDrawFraction(getRibbonFractionForState());
+
+    // Progression solaire fluide entre l'heure de l'étape précédente et la suivante
+    const h0 = THREE.MathUtils.lerp(plan.stopHours[pv.legIdx], plan.stopHours[pv.legIdx + 1], 0.22);
+    const h1 = plan.stopHours[pv.legIdx + 1];
+    lighting.setTimeOfDay(THREE.MathUtils.lerp(h0, h1, smootherstep(pv.t)));
+    onSyncSunUI?.();
+    if (ui.itineraryPreviewClock) {
+      ui.itineraryPreviewClock.textContent = lighting.formatHour(lighting.state.hour);
+    }
+
+    // Carte postale : s'efface en plein vol pour libérer Paris, puis apparaît à l'approche de l'étape suivante
+    if (pv.t > 0.16 && pv.t < 0.78) {
+      setPostcardVisible(false);
+    } else if (pv.t >= 0.78) {
+      const upcomingIdx = pv.legIdx + 1;
+      if (pv.lastPostcardIdx !== upcomingIdx) {
+        updatePostcardContent(upcomingIdx);
+      }
+      setPostcardVisible(true);
+    }
+
+    if (pv.t >= 1) {
+      pv.stopIdx = pv.legIdx + 1;
+      pv.phase = 'stop';
+      pv.stopElapsed = 0;
+      pv.stopRealElapsed = 0;
+      if (pv.lastPostcardIdx !== pv.stopIdx) {
+        updatePostcardContent(pv.stopIdx);
+      }
+      setPostcardVisible(true);
+      updatePreviewHUD();
+      // interrupt: false -> si la phrase de trajet finit son dernier mot, elle termine proprement avant la phrase d'arrivée !
+      speakCinemaLine(buildStopNarration(route, plan, pv.stopIdx), { interrupt: false });
+    }
+  }
+
+  // --- EXPORT GOOGLE MAPS & LIEN PARTAGEABLE ---
+  function buildGoogleMapsWalkingUrl(stops) {
+    if (!stops || stops.length < 2) return null;
+    const coordStr = (m) => {
+      const w = getStopWalkCoords(m);
+      return `${w.lat.toFixed(5)},${w.lon.toFixed(5)}`;
+    };
+    const origin = encodeURIComponent(coordStr(stops[0]));
+    const destination = encodeURIComponent(coordStr(stops[stops.length - 1]));
+    const mid = stops.slice(1, -1).map(coordStr).join('|');
+    let url = `https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=${origin}&destination=${destination}`;
+    if (mid) url += `&waypoints=${encodeURIComponent(mid)}`;
+    return url;
+  }
+
+  function updateUrlHash(stops) {
+    if (!stops || stops.length < 2) {
+      if (window.location.hash.startsWith('#itineraire=')) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      return;
+    }
+    const ids = stops.map((s) => s.id).join(',');
+    history.replaceState(null, '', `#itineraire=${ids}`);
+  }
+
+  function announceStatus(msg) {
+    if (!ui.itineraryStatus) return;
+    ui.itineraryStatus.textContent = msg;
+  }
+
+  // --- CALCUL D'ITINÉRAIRE SUR VRAIES RUES OSM ---
+  async function computeAndDisplayRoute(stopIds, { optimize = false, frameCamera = true, syncHash = true } = {}) {
+    stopDayPreview({ restoreDrawer: false });
+    const stopsRaw = stopIds.map((id) => monumentById.get(id)).filter(Boolean);
+    if (stopsRaw.length < 2) {
+      state.activeRoute = null;
+      state.suggestions = [];
+      clear3DRoute();
+      syncRouteVisibilityUI();
+      renderResultSection();
+      return;
+    }
+
+    state.isLoadingGraph = true;
+    renderResultSection();
+    announceStatus('Calcul du trajet piéton en direct (Valhalla / OSRM OpenStreetMap)…');
+
+    try {
+      const result = await computePedestrianItinerary(stopsRaw, { optimize });
+
+      state.activeRoute = result;
+      state.routeVisible = true;
+      state.suggestions = findOnTheWaySuggestions(result, monuments, new Set(), 340, 6);
+      state.isLoadingGraph = false;
+
+      build3DRoute(result);
+      syncRouteVisibilityUI();
+      if (syncHash) updateUrlHash(result.stops);
+      renderResultSection();
+      if (frameCamera) frameWholeItinerary(result);
+
+      const srcTag = result.engine === 'valhalla' ? 'Valhalla Piéton' : result.engine === 'osrm' ? 'OSRM Piéton' : 'Hors-ligne';
+      announceStatus(
+        `Itinéraire prêt (${srcTag}) : ${result.stops.length} étapes, ${formatDistance(result.totalDistanceM)} à pied (${formatMinutes(result.totalMinutes)} au total).`
+      );
+    } catch (err) {
+      console.error('Erreur routage Paris 3D:', err);
+      state.isLoadingGraph = false;
+      renderResultSection();
+      announceStatus('Impossible de calculer le trajet piéton dans Paris.');
+    }
+  }
+
+  function recomputeCustomItinerary({ frameCamera = false } = {}) {
+    state.activePresetId = null;
+    const allIds = [...new Set([...state.customStopIds, ...state.includedSuggestionIds])];
+    renderCustomStopsUI();
+    renderPresetsList();
+    if (allIds.length >= 2) {
+      computeAndDisplayRoute(allIds, {
+        optimize: state.autoOptimize,
+        frameCamera,
+        syncHash: true,
+      });
+    } else {
+      state.activeRoute = null;
+      state.suggestions = [];
+      clear3DRoute();
+      syncRouteVisibilityUI();
+      updateUrlHash([]);
+      renderResultSection();
+    }
+  }
+
+  // --- RENDU UI DU TIROIR ITINÉRAIRES ---
+  function setActiveTab(tabName) {
+    state.activeTab = tabName;
+    const isPresets = tabName === 'presets';
+
+    ui.tabPresets.setAttribute('aria-selected', String(isPresets));
+    ui.tabCustom.setAttribute('aria-selected', String(!isPresets));
+    ui.tabPresets.tabIndex = isPresets ? 0 : -1;
+    ui.tabCustom.tabIndex = !isPresets ? 0 : -1;
+
+    ui.panelPresets.hidden = !isPresets;
+    ui.panelCustom.hidden = isPresets;
+
+    if (!isPresets) {
+      renderCustomStopsUI();
+      renderCustomPicker(ui.itinerarySearch ? ui.itinerarySearch.value : '');
+    }
+  }
+
+  function renderPresetsList() {
+    if (!ui.itineraryPresetsList) return;
+    ui.itineraryPresetsList.innerHTML = '';
+
+    PRESET_ITINERARIES.forEach((preset) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `preset-route-card${state.activePresetId === preset.id ? ' active' : ''}`;
+      btn.dataset.presetId = preset.id;
+
+      const stopsNames = preset.stopIds
+        .map((id) => monumentById.get(id)?.shortName)
+        .filter(Boolean)
+        .join(' → ');
+
+      btn.innerHTML = `
+        <div class="preset-route-top">
+          <span class="preset-route-title">${escapeHtml(preset.title)}</span>
+          <span class="preset-duration-pill ${preset.durationType}">${escapeHtml(preset.badge)}</span>
+        </div>
+        <p class="preset-route-tagline">${escapeHtml(preset.tagline)}</p>
+        <p class="preset-route-stops">${escapeHtml(stopsNames)}</p>
+      `;
+
+      btn.addEventListener('click', () => {
+        state.activePresetId = preset.id;
+        state.durationMode = preset.durationType;
+        state.includedSuggestionIds.clear();
+        renderPresetsList();
+        syncDurationButtons();
+        computeAndDisplayRoute(preset.stopIds, { optimize: false, frameCamera: true, syncHash: true }).then(() => {
+          ui.itineraryResultBox?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      ui.itineraryPresetsList.appendChild(btn);
+    });
+  }
+
+  function syncDurationButtons() {
+    ui.itineraryDurationBtns.forEach((btn) => {
+      const active = btn.dataset.duration === state.durationMode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function renderCustomStopsUI() {
+    if (!ui.itinerarySelectedChips) return;
+    ui.itinerarySelectedChips.innerHTML = '';
+
+    const combinedIds = [...new Set([...state.customStopIds, ...state.includedSuggestionIds])];
+    if (ui.itineraryCountLabel) {
+      ui.itineraryCountLabel.textContent = `${state.customStopIds.length} / 6 lieux choisis`;
+    }
+
+    if (combinedIds.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'itinerary-empty-hint';
+      empty.textContent = 'Sélectionne 2 à 6 lieux ci-dessous pour générer ton parcours rue par rue.';
+      ui.itinerarySelectedChips.appendChild(empty);
+      return;
+    }
+
+    combinedIds.forEach((id) => {
+      const m = monumentById.get(id);
+      if (!m) return;
+      const isBonus = !state.customStopIds.includes(id);
+      const chip = document.createElement('span');
+      chip.className = `selected-stop-chip${isBonus ? ' bonus' : ''}`;
+      chip.innerHTML = `
+        <span>${escapeHtml(m.shortName)}</span>
+        <button type="button" class="chip-remove-btn" aria-label="Retirer ${escapeHtml(m.shortName)}" title="Retirer">×</button>
+      `;
+      chip.querySelector('button').addEventListener('click', () => {
+        state.customStopIds = state.customStopIds.filter((x) => x !== id);
+        state.includedSuggestionIds.delete(id);
+        renderCustomPicker(ui.itinerarySearch ? ui.itinerarySearch.value : '');
+        recomputeCustomItinerary({ frameCamera: false });
+      });
+      ui.itinerarySelectedChips.appendChild(chip);
+    });
+  }
+
+  function renderCustomPicker(query = '') {
+    if (!ui.itineraryPickerList) return;
+    ui.itineraryPickerList.innerHTML = '';
+
+    const q = normalizeSearch(query).trim();
+    const list = monuments.filter((m) => {
+      if (!q) return true;
+      const hay = normalizeSearch(`${m.name} ${m.shortName} ${m.district}`);
+      return hay.includes(q);
+    });
+
+    const maxReached = state.customStopIds.length >= 6;
+
+    list.forEach((m) => {
+      const isPicked = state.customStopIds.includes(m.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `picker-monument-row${isPicked ? ' selected' : ''}`;
+      btn.disabled = !isPicked && maxReached;
+      btn.innerHTML = `
+        <span class="picker-check-dot" aria-hidden="true">${isPicked ? '✓' : '+'}</span>
+        <span class="picker-monument-main">
+          <strong>${escapeHtml(m.shortName)}</strong>
+          <small>${escapeHtml(m.district)}</small>
+        </span>
+        <span class="picker-visit-time">${m.visitMinutes} min</span>
+      `;
+      btn.addEventListener('click', () => {
+        if (isPicked) {
+          state.customStopIds = state.customStopIds.filter((x) => x !== m.id);
+        } else if (state.customStopIds.length < 6) {
+          state.customStopIds.push(m.id);
+          state.includedSuggestionIds.delete(m.id);
+        }
+        renderCustomPicker(ui.itinerarySearch ? ui.itinerarySearch.value : '');
+        recomputeCustomItinerary({ frameCamera: state.customStopIds.length >= 2 });
+      });
+      ui.itineraryPickerList.appendChild(btn);
+    });
+  }
+
+  function renderResultSection() {
+    if (!ui.itineraryResultBox) return;
+
+    if (state.isLoadingGraph) {
+      ui.itineraryResultBox.hidden = false;
+      ui.itinerarySummaryMetrics.innerHTML = '<p class="itinerary-loading-msg">Chargement des 50 000 carrefours de Paris & calcul A*…</p>';
+      ui.itineraryStepsList.innerHTML = '';
+      ui.itinerarySuggestionsBox.hidden = true;
+      return;
+    }
+
+    const r = state.activeRoute;
+    if (!r) {
+      ui.itineraryResultBox.hidden = true;
+      return;
+    }
+
+    ui.itineraryResultBox.hidden = false;
+
+    // 1. Jauge de durée sémantique (<progress>) & KPIs
+    const budgetMin = state.durationMode === 'full' ? 480 : 240;
+    const isOver = r.totalMinutes > budgetMin + 30;
+    const budgetLabel = state.durationMode === 'full' ? 'Journée (8h)' : 'Demi-journée (4h)';
+
+    ui.itinerarySummaryMetrics.innerHTML = `
+      <div class="itinerary-kpi-grid">
+        <div class="itinerary-kpi">
+          <span class="kpi-val">${formatDistance(r.totalDistanceM)}</span>
+          <span class="kpi-lbl">À pied (rues réelles)</span>
+        </div>
+        <div class="itinerary-kpi">
+          <span class="kpi-val">${formatMinutes(r.totalWalkMinutes)}</span>
+          <span class="kpi-lbl">Marche totale</span>
+        </div>
+        <div class="itinerary-kpi">
+          <span class="kpi-val">${formatMinutes(r.totalMinutes)}</span>
+          <span class="kpi-lbl">Visites + marche</span>
+        </div>
+      </div>
+      <div class="itinerary-gauge-row">
+        <div class="itinerary-gauge-meta">
+          <label for="itinerary-duration-progress">Rythme conseillé • ${budgetLabel}</label>
+          <span class="${isOver ? 'gauge-over' : 'gauge-ok'}">${formatMinutes(r.totalMinutes)} / ${formatMinutes(budgetMin)}</span>
+        </div>
+        <progress id="itinerary-duration-progress" class="itinerary-progress${isOver ? ' over' : ''}" value="${Math.min(budgetMin * 1.25, r.totalMinutes)}" max="${budgetMin}"></progress>
+      </div>
+    `;
+
+    // 2. Suggestions intelligentes « Sur votre chemin » (avec cases à cocher accessibles)
+    const sugToDisplay = state.suggestions.filter((s) => !state.customStopIds.includes(s.monument.id));
+    if (sugToDisplay.length > 0 || state.includedSuggestionIds.size > 0) {
+      ui.itinerarySuggestionsBox.hidden = false;
+      ui.itinerarySuggestionsList.innerHTML = '';
+
+      // Affiche les bonus déjà cochés + les nouvelles suggestions sur le corridor
+      const renderedIds = new Set();
+      const items = [];
+      state.includedSuggestionIds.forEach((id) => {
+        const mon = monumentById.get(id);
+        if (mon) {
+          renderedIds.add(id);
+          items.push({ monument: mon, distM: 0, betweenLabel: 'Ajouté à ton itinéraire', checked: true });
+        }
+      });
+      sugToDisplay.forEach((s) => {
+        if (!renderedIds.has(s.monument.id)) {
+          renderedIds.add(s.monument.id);
+          items.push({ ...s, checked: false });
+        }
+      });
+
+      items.forEach((item) => {
+        const label = document.createElement('label');
+        label.className = `suggestion-check-row${item.checked ? ' checked' : ''}`;
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'itinerary-checkbox';
+        cb.checked = item.checked;
+        cb.addEventListener('change', () => {
+          if (cb.checked) {
+            state.includedSuggestionIds.add(item.monument.id);
+          } else {
+            state.includedSuggestionIds.delete(item.monument.id);
+          }
+          const baseIds = state.activePresetId
+            ? PRESET_ITINERARIES.find((p) => p.id === state.activePresetId)?.stopIds || state.customStopIds
+            : state.customStopIds;
+          const nextIds = [...new Set([...baseIds, ...state.includedSuggestionIds])];
+          renderCustomStopsUI();
+          computeAndDisplayRoute(nextIds, {
+            optimize: true,
+            frameCamera: false,
+            syncHash: true,
+          });
+        });
+
+        const textWrap = document.createElement('span');
+        textWrap.className = 'suggestion-text';
+        const distNote = item.checked
+          ? `Inclus dans le parcours (+${item.monument.visitMinutes} min)`
+          : `À ${item.distM} m du trajet • ${item.betweenLabel} (+${item.monument.visitMinutes} min)`;
+        textWrap.innerHTML = `
+          <strong>${escapeHtml(item.monument.shortName)}</strong>
+          <small>${escapeHtml(distNote)}</small>
+        `;
+        label.append(cb, textWrap);
+        ui.itinerarySuggestionsList.appendChild(label);
+      });
+    } else {
+      ui.itinerarySuggestionsBox.hidden = true;
+    }
+
+    // 3. Feuille de route détaillée étape par étape + vraies rues OSM empruntées
+    ui.itineraryStepsList.innerHTML = '';
+    r.stops.forEach((stop, idx) => {
+      const stopRow = document.createElement('button');
+      stopRow.type = 'button';
+      stopRow.className = 'route-step-row';
+      stopRow.innerHTML = `
+        <span class="route-step-num">${idx + 1}</span>
+        <span class="route-step-info">
+          <strong>${escapeHtml(stop.name)}</strong>
+          <small>${escapeHtml(stop.district)} • Visite ~${stop.visitMinutes} min</small>
+        </span>
+      `;
+      stopRow.addEventListener('click', () => {
+        stopDayPreview();
+        onFlyToMonument?.(stop.id);
+      });
+      ui.itineraryStepsList.appendChild(stopRow);
+
+      if (idx < r.legs.length) {
+        const leg = r.legs[idx];
+        const legDiv = document.createElement('div');
+        legDiv.className = 'route-leg-connector';
+
+        const metroBadge = leg.suggestMetro
+          ? `<span class="leg-metro-badge" title="Tronçon supérieur à 2,2 km">Métro conseillé (~${leg.metroMinutes} min)</span>`
+          : '';
+        const bridgeBadge = leg.crossesBridge ? '<span class="leg-bridge-badge">Traversée Seine</span>' : '';
+        const streetsText = leg.streets.length > 0 ? leg.streets.slice(0, 7).join(' → ') : 'Voies piétonnes & parcs';
+
+        legDiv.innerHTML = `
+          <div class="leg-header-line">
+            <span class="leg-walk-pill">${formatDistance(leg.distanceM)} • ${leg.walkMinutes} min à pied</span>
+            ${metroBadge}
+            ${bridgeBadge}
+          </div>
+          <p class="leg-streets-list">Via ${escapeHtml(streetsText)}</p>
+        `;
+        ui.itineraryStepsList.appendChild(legDiv);
+      }
+    });
+
+    // 4. Synchroniser le lien Google Maps
+    if (ui.btnItineraryGmaps) {
+      const gmapsUrl = buildGoogleMapsWalkingUrl(r.stops);
+      ui.btnItineraryGmaps.href = gmapsUrl || '#';
+      ui.btnItineraryGmaps.setAttribute('aria-disabled', String(!gmapsUrl));
+    }
+  }
+
+  // --- OUVERTURE / FERMETURE DU TIROIR ---
+  function setOpen(open) {
+    if (open && state.preview.active) {
+      stopDayPreview({ restoreDrawer: false });
+    }
+    state.isOpen = open;
+    if (ui.itineraryDrawer) ui.itineraryDrawer.hidden = !open;
+    if (ui.btnItineraryMenu) {
+      ui.btnItineraryMenu.classList.toggle('active', open);
+      ui.btnItineraryMenu.setAttribute('aria-expanded', String(open));
+    }
+    if (open) {
+      onCloseOtherPanels?.();
+      renderPresetsList();
+      renderCustomStopsUI();
+      renderCustomPicker(ui.itinerarySearch ? ui.itinerarySearch.value : '');
+    }
+  }
+
+  function clearItinerary() {
+    stopDayPreview({ restoreDrawer: false });
+    state.activePresetId = null;
+    state.activeRoute = null;
+    state.routeVisible = true;
+    state.suggestions = [];
+    state.includedSuggestionIds.clear();
+    clear3DRoute();
+    syncRouteVisibilityUI();
+    updateUrlHash([]);
+    renderPresetsList();
+    renderCustomStopsUI();
+    renderResultSection();
+    announceStatus('Tracé effacé.');
+  }
+
+  // --- LIAISON DES ÉVÉNEMENTS DOM ---
+  function bindEvents() {
+    ui.btnItineraryMenu?.addEventListener('click', () => {
+      setOpen(!state.isOpen);
+    });
+
+    ui.btnCloseItinerary?.addEventListener('click', () => {
+      setOpen(false);
+    });
+
+    // Navigation par onglets (conforme WAI-ARIA tabs + flèches clavier)
+    const tabs = [ui.tabPresets, ui.tabCustom].filter(Boolean);
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        setActiveTab(idx === 0 ? 'presets' : 'custom');
+      });
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
+          e.preventDefault();
+          const nextIdx =
+            e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+          setActiveTab(nextIdx === 0 ? 'presets' : 'custom');
+          tabs[nextIdx].focus();
+        }
+      });
+    });
+
+    ui.itineraryDurationBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.durationMode = btn.dataset.duration || 'half';
+        syncDurationButtons();
+        renderResultSection();
+      });
+    });
+
+    if (ui.itineraryOptimizeCheck) {
+      ui.itineraryOptimizeCheck.checked = state.autoOptimize;
+      ui.itineraryOptimizeCheck.addEventListener('change', () => {
+        state.autoOptimize = ui.itineraryOptimizeCheck.checked;
+        if (state.activeTab === 'custom' && state.customStopIds.length >= 2) {
+          recomputeCustomItinerary({ frameCamera: false });
+        }
+      });
+    }
+
+    ui.itinerarySearch?.addEventListener('input', () => {
+      renderCustomPicker(ui.itinerarySearch.value);
+    });
+
+    ui.btnItineraryCompute?.addEventListener('click', () => {
+      recomputeCustomItinerary({ frameCamera: true });
+    });
+
+    ui.btnItineraryFrame?.addEventListener('click', () => {
+      stopDayPreview();
+      frameWholeItinerary();
+    });
+
+    ui.btnItineraryPreview?.addEventListener('click', () => {
+      if (state.preview.active) {
+        stopDayPreview();
+      } else {
+        startDayPreview();
+      }
+    });
+
+    ui.btnItineraryPreviewPause?.addEventListener('click', () => togglePauseDayPreview());
+    ui.btnItineraryPreviewSpeed?.addEventListener('click', () => cyclePreviewSpeed());
+    ui.btnItineraryPreviewMusic?.addEventListener('click', () => togglePreviewMusic());
+    ui.btnItineraryPreviewVoice?.addEventListener('click', () => togglePreviewVoice());
+    ui.btnItineraryPreviewStop?.addEventListener('click', () => stopDayPreview());
+
+    ui.btnItineraryShare?.addEventListener('click', async () => {
+      if (!state.activeRoute) return;
+      updateUrlHash(state.activeRoute.stops);
+      const shareUrl = window.location.href;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        announceStatus('Lien d’itinéraire copié dans le presse-papiers !');
+      } catch {
+        announceStatus(`Lien prêt dans la barre d’adresse (${window.location.hash}).`);
+      }
+    });
+
+    ui.btnItineraryClear?.addEventListener('click', clearItinerary);
+    ui.btnItineraryQuickClear?.addEventListener('click', clearItinerary);
+    ui.btnItineraryToggleVis?.addEventListener('click', () => {
+      if (!state.activeRoute) return;
+      setRouteVisible(!state.routeVisible);
+    });
+    ui.btnItineraryDrawerVis?.addEventListener('click', () => {
+      if (!state.activeRoute) return;
+      setRouteVisible(!state.routeVisible);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (state.preview.active) {
+          stopDayPreview();
+          return;
+        }
+        if (state.isOpen) {
+          setOpen(false);
+        }
+      } else if (e.key === ' ' && state.preview.active) {
+        const tag = e.target?.tagName;
+        if (!['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(tag)) {
+          e.preventDefault();
+          togglePauseDayPreview();
+        }
+      }
+    });
+  }
+
+  /**
+   * Restaure automatiquement un itinéraire partagé depuis le hash URL (#itineraire=louvre,notre-dame,...).
+   */
+  function restoreFromUrlHash() {
+    const hash = window.location.hash || '';
+    const match = hash.match(/^#itineraire=([a-z0-9,-]+)$/i);
+    if (!match) return false;
+    const ids = match[1]
+      .split(',')
+      .map((s) => s.trim())
+      .filter((id) => monumentById.has(id));
+    if (ids.length < 2) return false;
+
+    state.customStopIds = ids.slice(0, 6);
+    setOpen(true);
+    setActiveTab('custom');
+    computeAndDisplayRoute(ids, { optimize: false, frameCamera: true, syncHash: false });
+    return true;
+  }
+
+  bindEvents();
+  renderPresetsList();
+  syncDurationButtons();
+
+  return {
+    state,
+    setOpen,
+    update,
+    computeAndDisplayRoute,
+    frameWholeItinerary,
+    startDayPreview,
+    togglePauseDayPreview,
+    jumpToPreviewStop,
+    cyclePreviewSpeed,
+    togglePreviewMusic,
+    togglePreviewVoice,
+    stopDayPreview,
+    setRouteVisible,
+    clearItinerary,
+    restoreFromUrlHash,
+  };
+}
