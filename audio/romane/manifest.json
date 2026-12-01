@@ -1,0 +1,452 @@
+{
+  "voiceName": "Romane",
+  "voiceId": "jBULVCDhf05tOJN5",
+  "generatedAt": "2026-12-01T05:54:01+00:00",
+  "tracks": {
+    "stop/saint-eustache": {
+      "file": "audio/romane/stops/saint-eustache.mp3",
+      "duration": 12.78,
+      "sha1": "978b644334d493be25721f316db495aa264126db"
+    },
+    "stop/tour-eiffel": {
+      "file": "audio/romane/stops/tour-eiffel.mp3",
+      "duration": 12.72,
+      "sha1": "2e469d2d366196425476d309fee6f61c0315342b"
+    },
+    "stop/arc-de-triomphe": {
+      "file": "audio/romane/stops/arc-de-triomphe.mp3",
+      "duration": 14.27,
+      "sha1": "d8de70572c383841a4bd4d9bcfc65ac4f8849111"
+    },
+    "stop/palais-garnier": {
+      "file": "audio/romane/stops/palais-garnier.mp3",
+      "duration": 10.71,
+      "sha1": "5d66f83bcd1a96f2c3bb041dc9474569d8589db9"
+    },
+    "stop/notre-dame": {
+      "file": "audio/romane/stops/notre-dame.mp3",
+      "duration": 16.16,
+      "sha1": "1b739fd87feb8d407446b176d9a031bef9e6291b"
+    },
+    "stop/sacre-coeur": {
+      "file": "audio/romane/stops/sacre-coeur.mp3",
+      "duration": 19.67,
+      "sha1": "1778f68107c6b68169c7efcaf33cfdfe870ecfe2"
+    },
+    "stop/pantheon": {
+      "file": "audio/romane/stops/pantheon.mp3",
+      "duration": 19.3,
+      "sha1": "b966d764a048504e9a63dd14dceccfcc50a3db30"
+    },
+    "stop/sainte-chapelle": {
+      "file": "audio/romane/stops/sainte-chapelle.mp3",
+      "duration": 10.0,
+      "sha1": "426798108d47a26de076fe2e8d113b4ac7b02c34"
+    },
+    "stop/invalides": {
+      "file": "audio/romane/stops/invalides.mp3",
+      "duration": 9.21,
+      "sha1": "f809069f90872e280ce97b0f84df71317016ebe3"
+    },
+    "stop/petit-palais": {
+      "file": "audio/romane/stops/petit-palais.mp3",
+      "duration": 10.17,
+      "sha1": "4b1b96314800091f36a9abd80a4876813f008785"
+    },
+    "stop/conciergerie": {
+      "file": "audio/romane/stops/conciergerie.mp3",
+      "duration": 16.08,
+      "sha1": "c3a4a4d17a3d902d1c376e51206d80c791447f1c"
+    },
+    "stop/palais-luxembourg": {
+      "file": "audio/romane/stops/palais-luxembourg.mp3",
+      "duration": 12.98,
+      "sha1": "75bc8d98f13adcc56d5924b2d1a170a88b3a0206"
+    },
+    "stop/pont-alexandre-iii": {
+      "file": "audio/romane/stops/pont-alexandre-iii.mp3",
+      "duration": 12.53,
+      "sha1": "78c8f3fe5980f424ffd87c24f6bfc8fd544cebcc"
+    },
+    "stop/place-concorde": {
+      "file": "audio/romane/stops/place-concorde.mp3",
+      "duration": 10.08,
+      "sha1": "fdcf1a6cb0e25cec0616ebf3bd05ced51353f2f6"
+    },
+    "stop/palais-royal": {
+      "file": "audio/romane/stops/palais-royal.mp3",
+      "duration": 10.95,
+      "sha1": "4e37af0ba3d5cc46489e077526322c07113a7689"
+    },
+    "stop/bourse-commerce": {
+      "file": "audio/romane/stops/bourse-commerce.mp3",
+      "duration": 12.59,
+      "sha1": "96727824b78618e228f84b68d7d78988eb4cee41"
+    },
+    "stop/hotel-de-ville": {
+      "file": "audio/romane/stops/hotel-de-ville.mp3",
+      "duration": 15.61,
+      "sha1": "12bd963874c09e8aed0a45d3659a2e01357b79a7"
+    },
+    "stop/place-des-vosges": {
+      "file": "audio/romane/stops/place-des-vosges.mp3",
+      "duration": 9.72,
+      "sha1": "c24e2019d01544ddd426b9f0e1c29d75cde830ee"
+    },
+    "stop/madeleine": {
+      "file": "audio/romane/stops/madeleine.mp3",
+      "duration": 11.02,
+      "sha1": "a912664b930ea36b40cf1c138346df7f066e09ae"
+    },
+    "stop/saint-sulpice": {
+      "file": "audio/romane/stops/saint-sulpice.mp3",
+      "duration": 17.79,
+      "sha1": "2a245c6190437f4b29ab1696212de37497cff815"
+    },
+    "stop/pont-neuf": {
+      "file": "audio/romane/stops/pont-neuf.mp3",
+      "duration": 12.49,
+      "sha1": "3e1c87de83e6c02352def715c97d8d1616d6cb7f"
+    },
+    "stop/tour-saint-jacques": {
+      "file": "audio/romane/stops/tour-saint-jacques.mp3",
+      "duration": 10.54,
+      "sha1": "778b4b0c3417942eb8b4b30c1920e943d5222e84"
+    },
+    "stop/institut-de-france": {
+      "file": "audio/romane/stops/institut-de-france.mp3",
+      "duration": 10.8,
+      "sha1": "09d7a4fc93bb4bf3213e6790cc11f1efe105af08"
+    },
+    "stop/colonne-vendome": {
+      "file": "audio/romane/stops/colonne-vendome.mp3",
+      "duration": 10.98,
+      "sha1": "193c9929fd45ed1fe7c3638e6490087dae02aad7"
+    },
+    "stop/colonne-juillet": {
+      "file": "audio/romane/stops/colonne-juillet.mp3",
+      "duration": 17.54,
+      "sha1": "df3f1f2e0e266320dc8ddebbae9c999eb7bb1142"
+    },
+    "stop/louvre": {
+      "file": "audio/romane/stops/louvre.mp3",
+      "duration": 17.46,
+      "sha1": "3b8d3e9556c7dfba10748706c7a7c26fd99d2288"
+    },
+    "stop/orsay": {
+      "file": "audio/romane/stops/orsay.mp3",
+      "duration": 27.21,
+      "sha1": "b863c86c8a6135539edc1d18c2c9b2c360b5b81a"
+    },
+    "stop/grand-palais": {
+      "file": "audio/romane/stops/grand-palais.mp3",
+      "duration": 22.76,
+      "sha1": "f772095d72fdce0e323b473425d3729b75ce871c"
+    },
+    "stop/pompidou": {
+      "file": "audio/romane/stops/pompidou.mp3",
+      "duration": 26.76,
+      "sha1": "58a6723a0bde2f3ae7d41911d8e1defc20e8d5f1"
+    },
+    "stop/fondation-lv": {
+      "file": "audio/romane/stops/fondation-lv.mp3",
+      "duration": 10.39,
+      "sha1": "1e73aa9d0036f5f741e3deffcf97054b8e90f939"
+    },
+    "stop/palais-bourbon": {
+      "file": "audio/romane/stops/palais-bourbon.mp3",
+      "duration": 9.42,
+      "sha1": "5d677a4fafb0adc3937bed9c3809f8246c8eb13d"
+    },
+    "stop/arc-carrousel": {
+      "file": "audio/romane/stops/arc-carrousel.mp3",
+      "duration": 12.06,
+      "sha1": "9959c3e726dc089eadbc0ea8b2b17de92c1dcbaa"
+    },
+    "stop/moulin-rouge": {
+      "file": "audio/romane/stops/moulin-rouge.mp3",
+      "duration": 12.64,
+      "sha1": "29b5d2728b617dfebfe7ce26e433aad72519fa14"
+    },
+    "stop/tour-montparnasse": {
+      "file": "audio/romane/stops/tour-montparnasse.mp3",
+      "duration": 11.79,
+      "sha1": "36f429459fe11595de11bc3d679674e2707681b1"
+    },
+    "stop/gare-de-lyon": {
+      "file": "audio/romane/stops/gare-de-lyon.mp3",
+      "duration": 19.86,
+      "sha1": "b4b1db765767d8954964d5bca068035a43724cc4"
+    },
+    "stop/grande-mosquee": {
+      "file": "audio/romane/stops/grande-mosquee.mp3",
+      "duration": 11.99,
+      "sha1": "abc1ca073009677b3edca49c4d3a674ae7d687ce"
+    },
+    "stop/buttes-chaumont": {
+      "file": "audio/romane/stops/buttes-chaumont.mp3",
+      "duration": 14.35,
+      "sha1": "f5a100d849446f05dc0988ee435c438d69dfc4ce"
+    },
+    "stop/palais-elysee": {
+      "file": "audio/romane/stops/palais-elysee.mp3",
+      "duration": 14.0,
+      "sha1": "947e889901521253e2748f4e6e57090f1e6d3f4b"
+    },
+    "stop/place-republique": {
+      "file": "audio/romane/stops/place-republique.mp3",
+      "duration": 12.99,
+      "sha1": "47beb0208924485ca112daf55b5853220f423eb6"
+    },
+    "stop/tuileries-orangerie": {
+      "file": "audio/romane/stops/tuileries-orangerie.mp3",
+      "duration": 15.86,
+      "sha1": "4d8947bee8253c9b01eb5d3688b1309d7578a4c8"
+    },
+    "stop/trocadero": {
+      "file": "audio/romane/stops/trocadero.mp3",
+      "duration": 13.53,
+      "sha1": "1387f9a3dc55dd02bbae2c0e9b739c9a635d82c3"
+    },
+    "stop/place-nation": {
+      "file": "audio/romane/stops/place-nation.mp3",
+      "duration": 18.91,
+      "sha1": "8450de79e137eaee2d78a15352bc95767e180561"
+    },
+    "stop/place-chatelet": {
+      "file": "audio/romane/stops/place-chatelet.mp3",
+      "duration": 17.15,
+      "sha1": "c74b877b4ad3130fedae50012daf5320f549963c"
+    },
+    "stop/palais-brongniart": {
+      "file": "audio/romane/stops/palais-brongniart.mp3",
+      "duration": 18.27,
+      "sha1": "35e98d0e0cc714dd4713b50a8368184cdfa6f7e4"
+    },
+    "stop/denfert-catacombes": {
+      "file": "audio/romane/stops/denfert-catacombes.mp3",
+      "duration": 18.31,
+      "sha1": "199b25e48fb8d8b037a98831f44596f8da39fa56"
+    },
+    "stop/canal-saint-martin": {
+      "file": "audio/romane/stops/canal-saint-martin.mp3",
+      "duration": 18.41,
+      "sha1": "7a64b0f9bfb7d59e5ecc1581ff3f2d85be25448b"
+    },
+    "stop/pere-lachaise": {
+      "file": "audio/romane/stops/pere-lachaise.mp3",
+      "duration": 17.88,
+      "sha1": "7414e71a6d6a22d5112464fbbd21ec449a4d3eb1"
+    },
+    "stop/jardin-des-plantes": {
+      "file": "audio/romane/stops/jardin-des-plantes.mp3",
+      "duration": 20.8,
+      "sha1": "935e5340e82ce1a229e552f98f53121aa40c4365"
+    },
+    "stop/parc-monceau": {
+      "file": "audio/romane/stops/parc-monceau.mp3",
+      "duration": 10.86,
+      "sha1": "9565727ccee49dc780f503903cef2ceb7c6f9bdd"
+    },
+    "stop/gare-du-nord": {
+      "file": "audio/romane/stops/gare-du-nord.mp3",
+      "duration": 19.21,
+      "sha1": "f1f7dd94ea7b68c16e5918cd8350038e46368edf"
+    },
+    "stop/sorbonne": {
+      "file": "audio/romane/stops/sorbonne.mp3",
+      "duration": 18.95,
+      "sha1": "fc8c5fd983768bb5dd0205ca43757504c62acc91"
+    },
+    "stop/saint-germain-des-pres": {
+      "file": "audio/romane/stops/saint-germain-des-pres.mp3",
+      "duration": 9.65,
+      "sha1": "3c40dfb6ee549862b62b42ac89921e33bc74bd9e"
+    },
+    "stop/bnf-mitterrand": {
+      "file": "audio/romane/stops/bnf-mitterrand.mp3",
+      "duration": 8.91,
+      "sha1": "5e46a4fdec1c64700aa79934c56c4cfa1b1dd813"
+    },
+    "stop/opera-bastille": {
+      "file": "audio/romane/stops/opera-bastille.mp3",
+      "duration": 14.44,
+      "sha1": "d166790d83ab90a7adde4d44126ed30a1294e5cb"
+    },
+    "stop/institut-monde-arabe": {
+      "file": "audio/romane/stops/institut-monde-arabe.mp3",
+      "duration": 12.76,
+      "sha1": "8f85fa217403e2c48557fb4185fb7f75a279120f"
+    },
+    "stop/bir-hakeim": {
+      "file": "audio/romane/stops/bir-hakeim.mp3",
+      "duration": 17.48,
+      "sha1": "e1bce3a3f695b9f97cbbae032075fa2939a1a2da"
+    },
+    "stop/maison-radio": {
+      "file": "audio/romane/stops/maison-radio.mp3",
+      "duration": 15.28,
+      "sha1": "08c180a69696f653bbcb7242faf6ca0d9755c679"
+    },
+    "stop/geode-villette": {
+      "file": "audio/romane/stops/geode-villette.mp3",
+      "duration": 26.51,
+      "sha1": "b7d1ee7d928ba09df5001c1738580fc35b904dff"
+    },
+    "stop/observatoire-paris": {
+      "file": "audio/romane/stops/observatoire-paris.mp3",
+      "duration": 14.65,
+      "sha1": "644592fcb8da9471bbe5089f2d740d027b2b7686"
+    },
+    "stop/arenes-lutece": {
+      "file": "audio/romane/stops/arenes-lutece.mp3",
+      "duration": 14.03,
+      "sha1": "507abb72eacc80979de2cc6b79463f93c6755fda"
+    },
+    "stop/galeries-lafayette": {
+      "file": "audio/romane/stops/galeries-lafayette.mp3",
+      "duration": 16.82,
+      "sha1": "5ba02b729c23e3cb449ed84ac8607ad26a544a98"
+    },
+    "stop/place-des-victoires": {
+      "file": "audio/romane/stops/place-des-victoires.mp3",
+      "duration": 19.19,
+      "sha1": "379bfa16c625c9aa3e03bce561b581db1d63d638"
+    },
+    "stop/place-dauphine": {
+      "file": "audio/romane/stops/place-dauphine.mp3",
+      "duration": 16.71,
+      "sha1": "cdad67cd9f7bdc30a1475d499c67349eb66cc09c"
+    },
+    "lunch/bouillon-pigalle": {
+      "file": "audio/romane/lunch/bouillon-pigalle.mp3",
+      "duration": 11.27,
+      "sha1": "c969dc3335d3e52c16dd3447c58801154d876d66"
+    },
+    "lunch/le-consulat": {
+      "file": "audio/romane/lunch/le-consulat.mp3",
+      "duration": 10.94,
+      "sha1": "294813465f1398b363ad5dfa6216bfaab912e468"
+    },
+    "lunch/cafe-de-la-paix": {
+      "file": "audio/romane/lunch/cafe-de-la-paix.mp3",
+      "duration": 10.86,
+      "sha1": "8cac0629b2b1c752d0ede13c89d8f6f972fafcca"
+    },
+    "lunch/bouillon-chartier": {
+      "file": "audio/romane/lunch/bouillon-chartier.mp3",
+      "duration": 13.2,
+      "sha1": "12a83fb9df9bc65b95fb827f724b5e5e930a5c81"
+    },
+    "lunch/le-nemours": {
+      "file": "audio/romane/lunch/le-nemours.mp3",
+      "duration": 9.99,
+      "sha1": "dcbbe94e5908c8c8f8dc70dc00f2ba869b5c55e1"
+    },
+    "lunch/pied-de-cochon": {
+      "file": "audio/romane/lunch/pied-de-cochon.mp3",
+      "duration": 10.42,
+      "sha1": "748b015054f132d44a2668ad476a076d1d241666"
+    },
+    "lunch/vieux-paris-arcole": {
+      "file": "audio/romane/lunch/vieux-paris-arcole.mp3",
+      "duration": 10.63,
+      "sha1": "5966c8a5a310814a7c3520af8c475720df6d52e6"
+    },
+    "lunch/benoit-paris": {
+      "file": "audio/romane/lunch/benoit-paris.mp3",
+      "duration": 10.93,
+      "sha1": "2870278ac3b392de9ab0bb8e4603789c76a8c877"
+    },
+    "lunch/chez-janou": {
+      "file": "audio/romane/lunch/chez-janou.mp3",
+      "duration": 11.1,
+      "sha1": "e990667a78dd196ab7d5b9645f4f1cd0ce1a214e"
+    },
+    "lunch/brasserie-bofinger": {
+      "file": "audio/romane/lunch/brasserie-bofinger.mp3",
+      "duration": 12.07,
+      "sha1": "f27e41658a6465a8d6cb591033145e772f234207"
+    },
+    "lunch/le-procope": {
+      "file": "audio/romane/lunch/le-procope.mp3",
+      "duration": 11.59,
+      "sha1": "8929c89ec82d0ba1b8cfda1d9b466c0401a1f4c0"
+    },
+    "lunch/cafe-de-flore": {
+      "file": "audio/romane/lunch/cafe-de-flore.mp3",
+      "duration": 11.27,
+      "sha1": "496c5186851192a2c02015b29d9c38aebe7c7030"
+    },
+    "lunch/brasserie-balzar": {
+      "file": "audio/romane/lunch/brasserie-balzar.mp3",
+      "duration": 11.02,
+      "sha1": "e01c36fa528c2100b1d3b03ad56b3cf2dcb45df9"
+    },
+    "lunch/cafe-campana": {
+      "file": "audio/romane/lunch/cafe-campana.mp3",
+      "duration": 11.36,
+      "sha1": "6abb91aac42b8be117236a1dee7d773109d80551"
+    },
+    "lunch/mini-palais": {
+      "file": "audio/romane/lunch/mini-palais.mp3",
+      "duration": 10.79,
+      "sha1": "6fa9a0dbcace5d0326ae4101b44a270b1050c7f3"
+    },
+    "lunch/cafe-constant": {
+      "file": "audio/romane/lunch/cafe-constant.mp3",
+      "duration": 11.34,
+      "sha1": "4e9709e713941ffa50facaa42627555d1e765ad1"
+    },
+    "lunch/carette-trocadero": {
+      "file": "audio/romane/lunch/carette-trocadero.mp3",
+      "duration": 10.76,
+      "sha1": "6ea6c77d2962776d9c49494a5d427bc18cb0456f"
+    },
+    "lunch/la-coupole": {
+      "file": "audio/romane/lunch/la-coupole.mp3",
+      "duration": 10.71,
+      "sha1": "484c2fa055e79e10063b0e5ee0b55fb2375a0c93"
+    },
+    "transition/walk-0": {
+      "file": "audio/romane/transitions/walk-0.mp3",
+      "duration": 3.87,
+      "sha1": "9154b2b43af935f7bf9ac806d857b8d9f95d7be0"
+    },
+    "transition/walk-1": {
+      "file": "audio/romane/transitions/walk-1.mp3",
+      "duration": 4.19,
+      "sha1": "c2bceaad258772618b582fd1e1d67be44fef78aa"
+    },
+    "transition/walk-2": {
+      "file": "audio/romane/transitions/walk-2.mp3",
+      "duration": 4.43,
+      "sha1": "35a52e96f58e4877b90f6bd4d28a67e208e49920"
+    },
+    "transition/walk-3": {
+      "file": "audio/romane/transitions/walk-3.mp3",
+      "duration": 3.78,
+      "sha1": "5ec8489be3a58e5bdda63882c77973808c3a1256"
+    },
+    "transition/walk-4": {
+      "file": "audio/romane/transitions/walk-4.mp3",
+      "duration": 4.16,
+      "sha1": "8161077fe909bb328e09616bbfdde81a796d6343"
+    },
+    "transition/walk-5": {
+      "file": "audio/romane/transitions/walk-5.mp3",
+      "duration": 4.46,
+      "sha1": "f0f2cb07a9a714de92cea8ad13ceda1e3052f0ea"
+    },
+    "transition/bridge-0": {
+      "file": "audio/romane/transitions/bridge-0.mp3",
+      "duration": 4.14,
+      "sha1": "8a86371b8bbf989ac6ad1b1b1e050af1dc1a1212"
+    },
+    "transition/bridge-1": {
+      "file": "audio/romane/transitions/bridge-1.mp3",
+      "duration": 4.46,
+      "sha1": "5cc39ebe9be9f54a841df61b7b046121893cf92a"
+    }
+  }
+}

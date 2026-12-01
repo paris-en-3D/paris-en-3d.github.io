@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeStaticGroupByMaterial } from './perf-manager.js';
 import { buildOsmBuildingsGroup, buildOsmStreetsGroup, buildOsmWaterGroup } from './paris-osm.js';
+import { buildBirHakeimComplex } from './monuments/bir-hakeim.js';
 import {
   MONUMENTS,
   SEINE_POINTS,
@@ -1484,7 +1485,7 @@ export function buildParisWorld(scene, osmAssets = null) {
     // 14 candélabres Art nouveau dorés posés exactement sur les 2 parapets en pierre du Pont Alexandre-III (±10,05 m)
     for (let k = 1; k <= 7; k++) {
       const t = k / 8;
-      const archY = 1.05 + Math.sin(t * Math.PI) * 2.05;
+      const archY = 1.05 + Math.sin(t * Math.PI) * 4.5;
       [-10.05, 10.05].forEach((lat) => {
         const lx = a3Ax + a3Dx * t + a3Nx * lat;
         const lz = a3Az + a3Dz * t + a3Nz * lat;
@@ -2281,6 +2282,120 @@ export function buildParisWorld(scene, osmAssets = null) {
       [-halfZ - 0.6, halfZ + 0.6].forEach((fz) => {
         addMonumentGableRoof(staticCityLandmarks, tW - 0.8, 7.8, 2.0, pos.x, py + 27.6, pos.z + fz, matParisWhite, 'z');
       });
+    } else if (ornament === 'brongniart') {
+      // PALAIS BRONGNIART (Ancienne Bourse de Paris, 1808–1826 / Cavel 1902)
+      // Calé 1:1 sur WAY OSM 54657155 : centre (-265.8, -638.2), rot -17.6°, plan cruciforme 68×49 m + 42×77 m !
+      const bg = new THREE.Group();
+      bg.position.set(pos.x, py, pos.z);
+      bg.rotation.y = -0.3078;
+      staticCityLandmarks.add(bg);
+
+      const mainW = 68.0; // X (Ouest-Est)
+      const mainD = 48.8; // Z (Nord-Sud)
+      const wingW = 41.6; // Ailes croisées Nord & Sud (1902)
+      const wingD = 76.8;
+
+      // Soubassement / podium cruciforme en pierre de taille
+      const pod1 = new THREE.Mesh(new THREE.BoxGeometry(mainW, 3.2, mainD), matBridgeStone);
+      pod1.position.set(0, 1.6, 0);
+      const pod2 = new THREE.Mesh(new THREE.BoxGeometry(wingW, 3.2, wingD), matBridgeStone);
+      pod2.position.set(0, 1.6, 0);
+      bg.add(pod1, pod2);
+
+      // Grand perron monumental sur la façade OUEST (-X, face au grand parvis de la Place de la Bourse — zéro débordement sur la rue !)
+      for (let st = 0; st < 6; st++) {
+        const step = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.54, 34.0), matParisWhite);
+        step.position.set(-mainW * 0.5 - 0.8 - st * 1.15, 2.95 - st * 0.52, 0);
+        bg.add(step);
+      }
+      // 4 piédestaux & statues allégoriques encadrant le perron Ouest (Commerce, Justice, Industrie, Agriculture)
+      [-19.5, 19.5].forEach((sz) => {
+        const cheek = new THREE.Mesh(new THREE.BoxGeometry(8.2, 3.3, 3.2), matParisWhite);
+        cheek.position.set(-mainW * 0.5 - 4.0, 1.65, sz);
+        const stat = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.92, 3.4, 8), matLimestone);
+        stat.position.set(-mainW * 0.5 - 6.8, 4.9, sz);
+        const sHead = new THREE.Mesh(new THREE.SphereGeometry(0.48, 8, 6), matLimestone);
+        sHead.position.set(-mainW * 0.5 - 6.8, 6.9, sz);
+        bg.add(cheek, stat, sHead);
+      });
+
+      // Corps central néoclassique cruciforme (arcades vitrées derrière la colonnade)
+      const cella1 = new THREE.Mesh(createTiledBoxGeo(mainW - 10.5, 15.8, mainD - 10.5, 22), matMonumentFacade);
+      cella1.position.set(0, 11.1, 0);
+      const cella2 = new THREE.Mesh(createTiledBoxGeo(wingW - 10.5, 15.8, wingD - 10.5, 22), matMonumentFacade);
+      cella2.position.set(0, 11.1, 0);
+      bg.add(cella1, cella2);
+
+      // Péristyle complet des 64 colonnes corinthiennes ceinturant les façades & ailes croisées
+      const addBrongCol = (cx, cz) => {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.66, 15.6, 8), matParisWhite);
+        col.position.set(cx, 11.0, cz);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.72, 1.55), matLimestone);
+        cap.position.set(cx, 19.0, cz);
+        bg.add(col, cap);
+      };
+      // Façades Ouest & Est (14 colonnes chacune)
+      const hxM = mainW * 0.5 - 1.9;
+      const hzM = mainD * 0.5 - 1.9;
+      for (let i = 0; i <= 11; i++) {
+        const cz = -hzM + (i / 11) * (hzM * 2);
+        addBrongCol(-hxM, cz);
+        addBrongCol(hxM, cz);
+      }
+      // Façades Nord & Sud des ailes avancées (10 colonnes chacune) + retours latéraux
+      const hxW = wingW * 0.5 - 1.9;
+      const hzW = wingD * 0.5 - 1.9;
+      for (let i = 0; i <= 9; i++) {
+        const cx = -hxW + (i / 9) * (hxW * 2);
+        addBrongCol(cx, -hzW);
+        addBrongCol(cx, hzW);
+      }
+      for (let i = 1; i <= 3; i++) {
+        const f = i / 4;
+        const oz = hzM + f * (hzW - hzM);
+        addBrongCol(-hxW, -oz);
+        addBrongCol(hxW, -oz);
+        addBrongCol(-hxW, oz);
+        addBrongCol(hxW, oz);
+        const ox = hxW + f * (hxM - hxW);
+        addBrongCol(-ox, -hzM);
+        addBrongCol(-ox, hzM);
+        addBrongCol(ox, -hzM);
+        addBrongCol(ox, hzM);
+      }
+
+      // Entablement plat classique & balustrade d'attique (PAS de fronton grec !)
+      const ent1 = new THREE.Mesh(new THREE.BoxGeometry(mainW + 0.6, 2.8, mainD + 0.6), matParisWhite);
+      ent1.position.set(0, 20.6, 0);
+      const ent2 = new THREE.Mesh(new THREE.BoxGeometry(wingW + 0.6, 2.8, wingD + 0.6), matParisWhite);
+      ent2.position.set(0, 20.6, 0);
+      const att1 = new THREE.Mesh(new THREE.BoxGeometry(mainW - 1.2, 1.5, mainD - 1.2), matLimestone);
+      att1.position.set(0, 22.7, 0);
+      const att2 = new THREE.Mesh(new THREE.BoxGeometry(wingW - 1.2, 1.5, wingD - 1.2), matLimestone);
+      att2.position.set(0, 22.7, 0);
+      bg.add(ent1, ent2, att1, att2);
+
+      // Toitures plates zinc-ardoise périphériques + GRANDE VERRIÈRE CENTRALE SURÉLEVÉE de la Corbeille !
+      const roof1 = new THREE.Mesh(new THREE.BoxGeometry(mainW - 3.6, 1.2, mainD - 3.6), matSlate);
+      roof1.position.set(0, 23.6, 0);
+      const roof2 = new THREE.Mesh(new THREE.BoxGeometry(wingW - 3.6, 1.2, wingD - 3.6), matSlate);
+      roof2.position.set(0, 23.6, 0);
+      const clerestory = new THREE.Mesh(new THREE.BoxGeometry(36.0, 2.8, 22.0), matLimestone);
+      clerestory.position.set(0, 25.4, 0);
+      const vGeo = createArchVaultGeo(10.7, 35.4, 16);
+      vGeo.rotateY(Math.PI * 0.5);
+      const glassRoof = new THREE.Mesh(vGeo, matGlassLOD);
+      glassRoof.scale.set(1, 0.44, 1);
+      glassRoof.position.set(0, 26.7, 0);
+      bg.add(roof1, roof2, clerestory, glassRoof);
+      // Fermes métalliques rythmées sur la grande verrière centrale
+      for (let gx = -16.5; gx <= 16.5; gx += 5.5) {
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(10.8, 0.22, 6, 18, Math.PI), matSlate);
+        rib.rotation.y = Math.PI * 0.5;
+        rib.scale.set(1, 0.44, 1);
+        rib.position.set(gx, 26.7, 0);
+        bg.add(rib);
+      }
     } else if (ornament === 'statue') {
       // Monument républicain (Place de la République / Nation / Clichy) : socle à gradins, 3 allégories & Marianne de bronze (25 m)
       const baseStep = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9.6, 2.2, 16), matParisWhite);
@@ -2404,7 +2519,7 @@ export function buildParisWorld(scene, osmAssets = null) {
   addCircularPlaza({ lat: 48.8754, lon: 2.3198, r: 48, ornament: 'dome' });          // Place Saint-Augustin
   addCircularPlaza({ lat: 48.8509, lon: 2.3335, r: 52, ornament: 'fountain' });      // Place Saint-Sulpice
   addCircularPlaza({ lat: 48.8696, lon: 2.2852, r: 44, ornament: 'fountain' });      // Place Victor-Hugo
-  addCircularPlaza({ lat: 48.8691, lon: 2.3411, r: 54, ornament: 'temple' });        // Place de la Bourse (Palais Brongniart)
+  addCircularPlaza({ lat: 48.86914, lon: 2.34137, r: 54, ornament: 'brongniart' });    // Place de la Bourse (Palais Brongniart — calé OSM WAY 54657155)
   addCircularPlaza({ lat: 48.8782, lon: 2.2828, r: 56, ornament: 'fountain' });      // Place de la Porte-Maillot
 
   // --- CANAL SAINT-MARTIN (à ciel ouvert au Nord de République -> Bassin de la Villette) & PORT DE L'ARSENAL (au Sud de Bastille -> Seine) ---
@@ -2910,7 +3025,11 @@ export function buildParisWorld(scene, osmAssets = null) {
     const cT = Math.cos(axeAngle);
     const sT = Math.sin(axeAngle);
     [-68, -42, 42, 68].forEach((lat) => {
-      registerCityTree(tuileriesCenter.x + t * cT - lat * sT, tuileriesCenter.z + t * sT + lat * cT);
+      const tx = tuileriesCenter.x + t * cT - lat * sT;
+      const tz = tuileriesCenter.z + t * sT + lat * cT;
+      // Laisse la clairière de la Grande Roue des Tuileries libre d'arbres
+      if (Math.hypot(tx - -1434, tz - -203) < 34) return;
+      registerCityTree(tx, tz);
     });
   }
   for (let lx = -165; lx <= 165; lx += 44) {
@@ -4282,6 +4401,20 @@ export function buildParisWorld(scene, osmAssets = null) {
     return true;
   });
 
+  // Pont de Bir-Hakeim HD (double étage, colonnade métallique, viaduc & rames animées Métro 6,
+  // belvédère La France Renaissante, vraie Allée des Cygnes arborée OSM & Statue de la Liberté HD)
+  const birHakeimComplex = buildBirHakeimComplex({
+    worldGroup,
+    useOsmWater,
+    registerCityTree: (tx, tz) => islandTreeCoords.push([tx, tz, 0.12]),
+    matParkLawn,
+    matParkPath,
+    matBridgeStone,
+    matParisWhite,
+    matPatinaCopper,
+    matGold,
+  });
+
   const allTreePlacements = [
     ...filteredTrees.map(([tx, tz]) => [tx, tz, getParisElevation(tx, tz)]),
     ...islandTreeCoords,
@@ -4882,39 +5015,7 @@ export function buildParisWorld(scene, osmAssets = null) {
       }
 
       case 'moulin-rouge': {
-        // Le Moulin Rouge (82 Boulevard de Clichy, rive Nord de la Place Blanche, hors chaussée !) :
-        // façade Belle Époque cramoisie, marquise dorée lumineuse, tour rouge néon & 4 grandes ailes à claire-voie !
-        const mrGrp = new THREE.Group();
-        mrGrp.position.set(-16, 0, -56);
-        mrGrp.rotation.y = 0.34;
-        addLODBox(mrGrp, 34, 15, 15, 0, 7.5, 0, matParisBrick);
-        addLODBox(mrGrp, 35, 2.4, 16, 0, 16.0, 0, matSlate);
-        // Marquise d'entrée lumineuse & fronton doré Belle Époque face Sud (+Z vers Place Blanche)
-        addLODBox(mrGrp, 32, 2.2, 3.8, 0, 5.2, 9.6, matMoulinNeonRed);
-        addLODBox(mrGrp, 33, 0.8, 4.2, 0, 6.6, 9.7, matGold);
-        addLODBox(mrGrp, 26, 3.0, 1.1, 0, 12.2, 8.4, matGold);
-        // Tour cylindrique rouge vif du moulin posée sur la façade + balcon blanc + calotte ardoise
-        addLODCyl(mrGrp, 4.0, 5.3, 14.2, 16, 0, 21.0, 2.5, matMoulinNeonRed);
-        addLODCyl(mrGrp, 5.6, 5.6, 1.1, 16, 0, 16.4, 2.5, matParisWhite);
-        addLODCyl(mrGrp, 4.4, 4.4, 0.9, 16, 0, 28.0, 2.5, matGold);
-        const mCap = new THREE.Mesh(new THREE.ConeGeometry(4.6, 4.6, 16), matSlate);
-        mCap.position.set(0, 30.6, 2.5);
-        mrGrp.add(mCap);
-        // 4 grandes ailes rouges néon à claire-voie croisées en X sur la façade Sud (+Z)
-        [Math.PI * 0.25, -Math.PI * 0.25].forEach((rotZ) => {
-          const sailGrp = new THREE.Group();
-          sailGrp.position.set(0, 23.0, 7.8);
-          sailGrp.rotation.z = rotZ;
-          addLODBox(sailGrp, 22.5, 0.65, 0.85, 0, 0, 0, matGold);
-          addLODBox(sailGrp, 22.0, 2.8, 0.55, 0, 0, -0.15, matMoulinNeonRed);
-          for (let sx = -9.5; sx <= 9.5; sx += 2.4) {
-            if (Math.abs(sx) < 1.4) continue;
-            addLODBox(sailGrp, 0.35, 3.0, 0.8, sx, 0, 0.05, matParisWhite);
-          }
-          mrGrp.add(sailGrp);
-        });
-        addLODCyl(mrGrp, 1.5, 1.5, 1.6, 12, 0, 23.0, 8.0, matGold);
-        g.add(mrGrp);
+        // Modélisé en haute fidélité avec ailes tournantes & enseigne néon lumineuse (section 6C ci-dessous)
         break;
       }
 
@@ -5037,13 +5138,23 @@ export function buildParisWorld(scene, osmAssets = null) {
         g.add(globe);
         addLODCyl(g, 0.55, 0.85, 3.8, 10, -0.6, 13.0, 0, matPatinaCopper);
         addLODCyl(g, 0.25, 0.45, 1.4, 8, -0.3, 15.6, 0, matGold);
-        // Les 2 Colonnes monumentales de la Barrière du Trône (28 m) + 2 Pavillons d'octroi de Ledoux à l'Est
-        [-22, 22].forEach((oz) => {
-          addLODBox(g, 14, 10.5, 14, 92, 5.25, oz, matMonumentFacade);
-          addLODBox(g, 15, 1.4, 15, 92, 10.8, oz, matParisWhite);
-          addLODCyl(g, 2.3, 2.7, 22, 14, 92, 22.0, oz, matParisWhite);
-          addLODBox(g, 6.2, 1.5, 6.2, 92, 33.4, oz, matParisWhite);
-          addLODCyl(g, 0.85, 1.25, 4.5, 10, 92, 36.2, oz, matPatinaCopper);
+        // Les 2 Colonnes monumentales de la Barrière du Trône (Ledoux, 28 m — Saint Louis au Nord, Philippe Auguste au Sud)
+        // Posées exactement sur l'emprise OSM des 2 guérites carrées qui encadrent les deux voies de l'Avenue du Trône !
+        [
+          { ox: 197.8, oz: 6.8 },
+          { ox: 192.3, oz: 47.0 },
+        ].forEach(({ ox, oz }) => {
+          const colGrp = new THREE.Group();
+          colGrp.position.set(ox, 0, oz);
+          colGrp.rotation.y = -0.135;
+          // Guérite-piédestal néoclassique carrée de Ledoux (~10,8 m)
+          addLODBox(colGrp, 10.8, 8.6, 10.8, 0, 4.3, 0, matMonumentFacade);
+          addLODBox(colGrp, 11.6, 1.2, 11.6, 0, 9.0, 0, matParisWhite);
+          // Haute colonne dorique (20 m) + tailloir + statue royale en bronze patiné
+          addLODCyl(colGrp, 2.0, 2.4, 20.0, 14, 0, 19.6, 0, matParisWhite);
+          addLODBox(colGrp, 5.4, 1.3, 5.4, 0, 30.1, 0, matParisWhite);
+          addLODCyl(colGrp, 0.75, 1.1, 4.3, 10, 0, 32.8, 0, matPatinaCopper);
+          g.add(colGrp);
         });
         break;
       }
@@ -5246,42 +5357,8 @@ export function buildParisWorld(scene, osmAssets = null) {
       }
 
       case 'bir-hakeim': {
-        // Île aux Cygnes (allée arborée de 850 m au milieu de la Seine) + Pont de Grenelle + Statue de la Liberté (11,5 m) !
-        const bhStart = gpsToMeters(48.8556, 2.2872);
-        const bhEnd = gpsToMeters(48.8501, 2.2797);
-        const dx = bhEnd.x - bhStart.x;
-        const dz = bhEnd.z - bhStart.z;
-        const len = Math.hypot(dx, dz) || 1;
-        const rot = -Math.atan2(dz, dx);
-        const midX = (bhStart.x + bhEnd.x) * 0.5 - m.pos.x;
-        const midZ = (bhStart.z + bhEnd.z) * 0.5 - m.pos.z;
-
-        const islGroup = new THREE.Group();
-        islGroup.position.set(midX, 0, midZ);
-        islGroup.rotation.y = rot;
-        // Quai maçonné élancé de l'Île aux Cygnes (850 m × 14 m) émergeant du fleuve
-        addLODBox(islGroup, len, 6.2, 14.5, 0, -2.5, 0, matQuayStone);
-        addLODBox(islGroup, len - 4, 0.35, 11.5, 0, 0.75, 0, matParkPath);
-        addLODBox(islGroup, len - 24, 0.32, 4.2, 0, 0.78, 0, matParkLawn);
-        // Pont de Grenelle franchissant l'extrémité Sud-Ouest de l'île
-        addLODBox(islGroup, 22, 1.4, 162, len * 0.44, 1.8, 0, matBridgeStone);
-        addLODBox(islGroup, 19, 0.25, 164, len * 0.44, 2.55, 0, matAvenueAsphalt);
-        // Proue Sud-Ouest & Réplique parisienne de la Statue de la Liberté (11,5 m, Auguste Bartholdi, 1889) face à New York !
-        const tipX = len * 0.5 - 6;
-        addLODBox(islGroup, 8.5, 7.5, 8.5, tipX, 4.2, 0, matBridgeStone);
-        addLODBox(islGroup, 6.2, 3.0, 6.2, tipX, 9.2, 0, matParisWhite);
-        addLODCyl(islGroup, 1.5, 2.4, 9.5, 12, tipX, 15.2, 0, matPatinaCopper);
-        addLODCyl(islGroup, 1.15, 1.25, 1.8, 10, tipX, 20.6, 0, matPatinaCopper);
-        // Bras levé tenant la flamme dorée !
-        addLODCyl(islGroup, 0.32, 0.44, 4.6, 8, tipX + 0.9, 22.8, 0.6, matPatinaCopper);
-        addLODCyl(islGroup, 0.55, 0.28, 1.9, 8, tipX + 1.0, 25.6, 0.6, matGold);
-        g.add(islGroup);
-
-        // Alignement de platanes tout le long de l'Allée des Cygnes
-        for (let k = 1; k < 14; k++) {
-          const t = k / 14;
-          registerCityTree(bhStart.x + dx * t, bhStart.z + dz * t);
-        }
+        // Modélisé en haute fidélité dans js/monuments/bir-hakeim.js (double étage, colonnade, viaduc & rames Métro 6,
+        // belvédère La France Renaissante, vraie Allée des Cygnes OSM & Statue de la Liberté HD)
         break;
       }
 
@@ -5525,38 +5602,346 @@ export function buildParisWorld(scene, osmAssets = null) {
 
   /**
    * ==========================================================================
-   * 6. BATEAUX-MOUCHES ANIMÉS NAVIGUANT SUR LA SEINE
+   * 6. FLOTTE PARISIENNE ANIMÉE SUR LA SEINE :
+   *    3 VRAIES PÉNICHES FREYCINET + 2 BATEAUX-MOUCHES PANORAMIQUES (TIRANT D'AIR <= 2,15 m)
    * ==========================================================================
    */
   const boats = [];
-  const matBoatHull = new THREE.MeshStandardMaterial({ color: 0x1d2633, roughness: 0.55 });
   const matBoatCabin = new THREE.MeshStandardMaterial({
-    color: 0xfff0c4,
-    emissive: new THREE.Color(0xffbe5c),
-    emissiveIntensity: 0.25,
-    roughness: 0.25,
-    transparent: true,
-    opacity: 0.85,
+    color: 0x3b5166,
+    emissive: new THREE.Color(0xffc768),
+    emissiveIntensity: 0.22,
+    roughness: 0.22,
+    metalness: 0.28,
   });
   emissiveNightMaterials.push(matBoatCabin);
 
-  // Trajectoire réelle de navigation des Bateaux-Mouches (Grand Bras Nord autour de l'Île Saint-Louis & Île de la Cité -> Zéro collision d'île !)
+  const matBoatSearchlight = new THREE.MeshStandardMaterial({
+    color: 0xfff8e6,
+    emissive: new THREE.Color(0xffe29c),
+    emissiveIntensity: 0.35,
+    roughness: 0.15,
+  });
+  const matBoatHullDark = new THREE.MeshStandardMaterial({ color: 0x1c232b, roughness: 0.52, metalness: 0.28 });
+  const matBoatHullNavy = new THREE.MeshStandardMaterial({ color: 0x1c3a5c, roughness: 0.46, metalness: 0.22 });
+  const matBoatHullGreen = new THREE.MeshStandardMaterial({ color: 0x1d3b2d, roughness: 0.48, metalness: 0.2 });
+  const matBoatRed = new THREE.MeshStandardMaterial({ color: 0x9c2c24, roughness: 0.46, metalness: 0.18 });
+  const matBoatBlue = new THREE.MeshStandardMaterial({ color: 0x265c87, roughness: 0.44, metalness: 0.2 });
+  const matBoatOrange = new THREE.MeshStandardMaterial({ color: 0xe85a24, roughness: 0.42, metalness: 0.1 });
+  const matBoatWhite = new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.4, metalness: 0.12 });
+  const matBoatMetalHatch = new THREE.MeshStandardMaterial({ color: 0xb4bcc2, roughness: 0.46, metalness: 0.32 });
+  const matBoatTeak = new THREE.MeshStandardMaterial({ color: 0x8f5b34, roughness: 0.68, metalness: 0.06 });
+  const matBoatSand = new THREE.MeshStandardMaterial({ color: 0xd6b57c, roughness: 0.92, metalness: 0.02 });
+  const matBoatNavRed = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff2218, emissiveIntensity: 0.9, roughness: 0.25 });
+  const matBoatNavGreen = new THREE.MeshStandardMaterial({ color: 0x24d168, emissive: 0x18c45c, emissiveIntensity: 0.9, roughness: 0.25 });
+  const matBoatPlant = new THREE.MeshStandardMaterial({ color: 0x457338, roughness: 0.82 });
+
+  /** Coque navale effilée 3D (+Z = proue avant, -Z = poupe arrière, +Y = 0..height) */
+  function createBoatHullGeo(halfW, halfLen, height, bowTaper, sternTaper) {
+    const s = new THREE.Shape();
+    s.moveTo(0, -halfLen);
+    s.bezierCurveTo(halfW * 0.68, -halfLen + bowTaper * 0.16, halfW, -halfLen + bowTaper * 0.58, halfW, -halfLen + bowTaper);
+    s.lineTo(halfW, halfLen - sternTaper);
+    s.bezierCurveTo(halfW, halfLen - sternTaper * 0.28, halfW * 0.62, halfLen, 0, halfLen);
+    s.bezierCurveTo(-halfW * 0.62, halfLen, -halfW, halfLen - sternTaper * 0.28, -halfW, halfLen - sternTaper);
+    s.lineTo(-halfW, -halfLen + bowTaper);
+    s.bezierCurveTo(-halfW, -halfLen + bowTaper * 0.58, -halfW * 0.68, -halfLen + bowTaper * 0.16, 0, -halfLen);
+    const geo = new THREE.ExtrudeGeometry(s, { depth: height, bevelEnabled: false, curveSegments: 10 });
+    geo.rotateX(-Math.PI * 0.5);
+    return geo;
+  }
+
+  /** Sillage en V réaliste (écume d'hélice + ondes de Kelvin adoucies) */
+  function createBoatWakeTexture() {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 128, 256);
+
+    // Remous central d'hélice
+    const centerGrad = ctx.createLinearGradient(0, 0, 0, 256);
+    centerGrad.addColorStop(0.0, 'rgba(245, 252, 255, 0.52)');
+    centerGrad.addColorStop(0.45, 'rgba(232, 246, 255, 0.24)');
+    centerGrad.addColorStop(1.0, 'rgba(232, 246, 255, 0.0)');
+    ctx.fillStyle = centerGrad;
+    ctx.beginPath();
+    ctx.moveTo(52, 0);
+    ctx.lineTo(76, 0);
+    ctx.lineTo(96, 250);
+    ctx.lineTo(32, 250);
+    ctx.closePath();
+    ctx.fill();
+
+    // Deux bras d'écume en V
+    for (const dir of [-1, 1]) {
+      const armGrad = ctx.createLinearGradient(0, 0, 0, 256);
+      armGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.58)');
+      armGrad.addColorStop(0.6, 'rgba(235, 248, 255, 0.22)');
+      armGrad.addColorStop(1.0, 'rgba(235, 248, 255, 0.0)');
+      ctx.strokeStyle = armGrad;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(64 + dir * 12, 4);
+      ctx.quadraticCurveTo(64 + dir * 32, 110, 64 + dir * 56, 248);
+      ctx.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  function addBoatPart(parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+
+  function addFrenchSternFlag(parent, yBase, zPos) {
+    addBoatPart(parent, new THREE.CylinderGeometry(0.025, 0.035, 0.95, 6), matBoatWhite, 0, yBase + 0.45, zPos, -0.32, 0, 0);
+    addBoatPart(parent, new THREE.BoxGeometry(0.04, 0.34, 0.24), matBoatBlue, 0, yBase + 0.78, zPos - 0.22);
+    addBoatPart(parent, new THREE.BoxGeometry(0.04, 0.34, 0.24), matBoatWhite, 0, yBase + 0.78, zPos - 0.46);
+    addBoatPart(parent, new THREE.BoxGeometry(0.04, 0.34, 0.24), matBoatRed, 0, yBase + 0.78, zPos - 0.7);
+  }
+
+  /** Construit une vraie Péniche Freycinet parisienne (34 m × 5,2 m, tirant d'air 2,12 m) */
+  function buildPenicheFreycinet(variant) {
+    const boat = new THREE.Group();
+    const parts = new THREE.Group();
+
+    const hullMat = variant === 0 ? matBoatHullDark : variant === 1 ? matBoatHullNavy : matBoatHullGreen;
+    const accentMat = variant === 0 ? matBoatRed : variant === 1 ? matBoatBlue : matBoatWhite;
+
+    // 1. Coque Freycinet effilée à proue & poupe arrondies (y = -0,32..+0,66 m)
+    addBoatPart(parts, createBoatHullGeo(2.62, 17.0, 0.98, 4.2, 3.2), hullMat, 0, -0.32, 0);
+    // Bandeau de flottaison / pavois peint & liston blanc périphérique
+    addBoatPart(parts, createBoatHullGeo(2.68, 17.08, 0.16, 4.25, 3.25), accentMat, 0, 0.48, 0);
+    addBoatPart(parts, createBoatHullGeo(2.71, 17.12, 0.08, 4.28, 3.28), matBoatWhite, 0, 0.64, 0);
+    // Pont intérieur (passavants latéraux & plage avant)
+    addBoatPart(parts, createBoatHullGeo(2.42, 16.5, 0.08, 4.0, 3.0), matBoatTeak, 0, 0.64, 0);
+
+    // 2. Plage avant (pavois relevé, bittes d'amarrage, treuil d'ancre, petit mât de proue)
+    addBoatPart(parts, new THREE.BoxGeometry(1.4, 0.28, 1.0), matBoatHullDark, 0, 0.84, 13.6);
+    for (const bx of [-1.25, 1.25]) {
+      addBoatPart(parts, new THREE.CylinderGeometry(0.11, 0.13, 0.36, 7), matBoatWhite, bx, 0.88, 14.2);
+      addBoatPart(parts, new THREE.CylinderGeometry(0.11, 0.13, 0.36, 7), matBoatWhite, bx, 0.88, -14.8);
+    }
+    addBoatPart(parts, new THREE.CylinderGeometry(0.04, 0.06, 1.15, 6), matBoatWhite, 0, 1.28, 15.6);
+
+    // 3. Cale centrale / pont selon la variante de péniche
+    if (variant === 0) {
+      // Péniche cargo classique : surbau rouge + 6 panneaux d'écoutilles courbes en tôle gris-argent !
+      addBoatPart(parts, new THREE.BoxGeometry(3.85, 0.42, 15.8), accentMat, 0, 0.9, 3.4);
+      for (let h = 0; h < 6; h++) {
+        const hz = -3.1 + h * 2.58;
+        const hatch = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.94, 1.94, 2.46, 12, 1, false, -Math.PI * 0.36, Math.PI * 0.72),
+          matBoatMetalHatch
+        );
+        hatch.rotation.x = -Math.PI * 0.5;
+        hatch.scale.set(1.0, 1.0, 0.34);
+        hatch.position.set(0, 0.84, hz);
+        hatch.castShadow = true;
+        hatch.receiveShadow = true;
+        parts.add(hatch);
+        // Nervure métallique entre panneaux d'écoutille
+        addBoatPart(parts, new THREE.BoxGeometry(3.75, 0.14, 0.12), matBoatWhite, 0, 1.48, hz + 1.25);
+      }
+    } else if (variant === 1) {
+      // Péniche sablière parisienne : cale ouverte remplie de tas de sable doré de Seine !
+      addBoatPart(parts, new THREE.BoxGeometry(3.95, 0.48, 15.8), accentMat, 0, 0.92, 3.4);
+      addBoatPart(parts, new THREE.BoxGeometry(3.45, 0.16, 15.1), matBoatHullDark, 0, 0.96, 3.4);
+      for (const sz of [-1.2, 3.4, 8.0]) {
+        const mound = new THREE.Mesh(new THREE.SphereGeometry(1.75, 10, 7), matBoatSand);
+        mound.scale.set(0.95, 0.42, 1.48);
+        mound.position.set(0, 1.02, sz);
+        parts.add(mound);
+      }
+    } else {
+      // Péniche-terrasse / guinguette parisienne : salon bas vitré + terrasse arborée à l'avant !
+      addBoatPart(parts, new THREE.BoxGeometry(3.9, 0.78, 11.4), matBoatCabin, 0, 1.12, 1.2);
+      addBoatPart(parts, new THREE.BoxGeometry(4.15, 0.14, 11.8), matBoatWhite, 0, 1.56, 1.2);
+      for (let p = -4.2; p <= 6.2; p += 2.6) {
+        for (const sx of [-1.98, 1.98]) {
+          addBoatPart(parts, new THREE.BoxGeometry(0.1, 0.82, 0.12), matBoatWhite, sx, 1.12, p);
+        }
+      }
+      // Terrasse avant avec bacs fleuris & petits arbustes verts
+      for (const pz of [8.2, 10.2, 12.0]) {
+        for (const px of [-1.55, 1.55]) {
+          addBoatPart(parts, new THREE.BoxGeometry(0.55, 0.34, 0.55), matBoatTeak, px, 0.88, pz);
+          const bush = new THREE.Mesh(new THREE.SphereGeometry(0.42, 7, 6), matBoatPlant);
+          bush.position.set(px, 1.26, pz);
+          parts.add(bush);
+        }
+      }
+    }
+
+    // Garde-corps latéraux & 4 bouées de sauvetage orange
+    for (const sx of [-2.42, 2.42]) {
+      addBoatPart(parts, new THREE.BoxGeometry(0.06, 0.06, 22.0), matBoatWhite, sx, 1.16, 0.5);
+      for (let rz = -9.5; rz <= 11.0; rz += 3.4) {
+        addBoatPart(parts, new THREE.BoxGeometry(0.05, 0.52, 0.05), matBoatWhite, sx, 0.9, rz);
+      }
+      for (const bz of [-6.0, 9.0]) {
+        const buoy = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.075, 6, 10), matBoatOrange);
+        buoy.position.set(sx + (sx > 0 ? 0.08 : -0.08), 1.02, bz);
+        buoy.rotation.y = Math.PI * 0.5;
+        parts.add(buoy);
+      }
+    }
+
+    // 4. Logement du marinier (marquise arrière) + Timonerie vitrée panoramique + cheminée !
+    addBoatPart(parts, new THREE.BoxGeometry(3.8, 0.72, 7.6), matBoatWhite, 0, 1.06, -9.8);
+    addBoatPart(parts, new THREE.BoxGeometry(3.96, 0.12, 7.85), accentMat, 0, 1.46, -9.8);
+    // Hublots lumineux latéraux du logement
+    for (const hz of [-12.2, -10.5, -8.8]) {
+      for (const sx of [-1.92, 1.92]) {
+        addBoatPart(parts, new THREE.BoxGeometry(0.08, 0.34, 0.82), matBoatCabin, sx, 1.14, hz);
+      }
+    }
+    // Timonerie en bois verni & vitrage panoramique (sommet y = 2,10 m -> passe sous TOUS les ponts !)
+    addBoatPart(parts, new THREE.BoxGeometry(2.55, 0.42, 3.0), matBoatTeak, 0, 1.32, -6.7);
+    addBoatPart(parts, new THREE.BoxGeometry(2.38, 0.54, 2.72), matBoatCabin, 0, 1.74, -6.7);
+    addBoatPart(parts, new THREE.BoxGeometry(2.78, 0.1, 3.25), matBoatWhite, 0, 2.05, -6.7);
+    // Cheminée peinte derrière la timonerie
+    addBoatPart(parts, new THREE.CylinderGeometry(0.18, 0.22, 0.58, 8), accentMat, 0.65, 1.78, -9.2);
+    addBoatPart(parts, new THREE.CylinderGeometry(0.19, 0.19, 0.12, 8), matBoatHullDark, 0.65, 2.08, -9.2);
+
+    // Feux de navigation (bâbord rouge / tribord vert) & pavillon français à la poupe
+    addBoatPart(parts, new THREE.SphereGeometry(0.11, 6, 6), matBoatNavRed, 1.42, 1.94, -5.6);
+    addBoatPart(parts, new THREE.SphereGeometry(0.11, 6, 6), matBoatNavGreen, -1.42, 1.94, -5.6);
+    addFrenchSternFlag(parts, 0.72, -16.1);
+
+    mergeStaticGroupByMaterial(parts);
+    boat.add(parts);
+    return boat;
+  }
+
+  /** Construit un vrai Bateau-Mouche panoramique parisien (36 m × 6,8 m, tirant d'air 2,14 m) */
+  function buildBateauMouche() {
+    const boat = new THREE.Group();
+    const parts = new THREE.Group();
+
+    // 1. Coque blanche élancée à étrave pointue & liseré marine/doré (y = -0,32..+0,64 m)
+    addBoatPart(parts, createBoatHullGeo(3.4, 18.0, 0.52, 6.4, 3.6), matBoatHullNavy, 0, -0.32, 0);
+    addBoatPart(parts, createBoatHullGeo(3.44, 18.06, 0.44, 6.45, 3.65), matBoatWhite, 0, 0.2, 0);
+    addBoatPart(parts, createBoatHullGeo(3.49, 18.12, 0.08, 6.5, 3.68), matGold, 0, 0.54, 0);
+    addBoatPart(parts, createBoatHullGeo(3.52, 18.14, 0.09, 6.52, 3.7), matBoatHullDark, 0, 0.18, 0);
+
+    // 2. Salon principal panoramique entièrement vitré (y = 0,64..1,50 m)
+    addBoatPart(parts, createBoatHullGeo(3.02, 13.8, 0.86, 3.2, 2.2), matBoatCabin, 0, 0.64, -0.6);
+    // Montants blancs structurant les 10 grandes baies panoramiques
+    for (let zRib = -11.2; zRib <= 9.8; zRib += 2.32) {
+      for (const sx of [-3.04, 3.04]) {
+        addBoatPart(parts, new THREE.BoxGeometry(0.12, 0.9, 0.14), matBoatWhite, sx, 1.07, zRib);
+      }
+    }
+
+    // 3. Pont supérieur panoramique à ciel ouvert + rangées de bancs parisiens !
+    addBoatPart(parts, createBoatHullGeo(3.16, 14.0, 0.12, 3.2, 2.2), matBoatWhite, 0, 1.48, -0.6);
+    // Garde-corps tubulaire blanc ceinturant le pont supérieur (sommet y = 2,06 m)
+    for (const sx of [-3.02, 3.02]) {
+      addBoatPart(parts, new THREE.BoxGeometry(0.07, 0.07, 21.8), matBoatWhite, sx, 2.02, -0.8);
+      for (let pz = -11.4; pz <= 10.2; pz += 2.7) {
+        addBoatPart(parts, new THREE.BoxGeometry(0.06, 0.46, 0.06), matBoatWhite, sx, 1.78, pz);
+      }
+    }
+    addBoatPart(parts, new THREE.BoxGeometry(5.6, 0.07, 0.07), matBoatWhite, 0, 2.02, -11.6);
+
+    // 2 rangées de 9 banquettes panoramiques (bleu marine & crème) visibles d'en haut !
+    for (let row = 0; row < 9; row++) {
+      const rz = -10.2 + row * 2.12;
+      for (const bx of [-1.52, 1.52]) {
+        addBoatPart(parts, new THREE.BoxGeometry(2.15, 0.2, 0.56), matBoatHullNavy, bx, 1.7, rz);
+        addBoatPart(parts, new THREE.BoxGeometry(2.15, 0.28, 0.12), matBoatWhite, bx, 1.88, rz - 0.24);
+      }
+    }
+
+    // 4. Poste de pilotage vitré bas à l'avant du pont supérieur (sommet y = 2,14 m)
+    addBoatPart(parts, new THREE.BoxGeometry(2.4, 0.44, 2.1), matBoatCabin, 0, 1.82, 10.4);
+    addBoatPart(parts, new THREE.BoxGeometry(2.58, 0.08, 2.32), matBoatWhite, 0, 2.08, 10.4);
+
+    // 5. Proue panoramique avant + DEUX PROJECTEURS LUMINEUX EMBLÉMATIQUES DES BATEAUX-MOUCHES !
+    for (const sx of [-1.25, 1.25]) {
+      addBoatPart(parts, new THREE.CylinderGeometry(0.24, 0.28, 0.36, 8), matBoatWhite, sx, 0.86, 15.2, Math.PI * 0.5, 0, 0);
+      addBoatPart(parts, new THREE.SphereGeometry(0.22, 8, 6), matBoatSearchlight, sx, 0.86, 15.42);
+    }
+    // Garde-corps de proue + feux de navigation + pavillon français à l'arrière
+    addBoatPart(parts, new THREE.BoxGeometry(0.06, 0.42, 0.06), matBoatWhite, 0, 0.88, 17.5);
+    addBoatPart(parts, new THREE.SphereGeometry(0.12, 6, 6), matBoatNavRed, 3.06, 1.98, 9.8);
+    addBoatPart(parts, new THREE.SphereGeometry(0.12, 6, 6), matBoatNavGreen, -3.06, 1.98, 9.8);
+    addFrenchSternFlag(parts, 0.72, -16.8);
+
+    mergeStaticGroupByMaterial(parts);
+    boat.add(parts);
+    return boat;
+  }
+
+  // Trajectoire réelle de navigation des Péniches & Bateaux-Mouches (56 jalons vérifiés 100 % dans l'eau OSM réelle,
+  // marge minimale >= +11,6 m des quais & îles sur les 9,6 km de Bercy au Pont Mirabeau — y compris le grand coude Alma / Iéna !)
   const SEINE_BOAT_POINTS = [
-    gpsToMeters(48.8365, 2.3775), // Bercy
-    gpsToMeters(48.8448, 2.3660), // Pont d'Austerlitz
-    gpsToMeters(48.8505, 2.3610), // Amont Pont de Sully
-    gpsToMeters(48.8529, 2.3568), // Bras Marie (Nord Île Saint-Louis)
-    gpsToMeters(48.8548, 2.3515), // Bras Nord (Pont d'Arcole)
-    gpsToMeters(48.8568, 2.3468), // Pont au Change
-    gpsToMeters(48.8581, 2.3414), // Pont-Neuf (arche Nord)
-    gpsToMeters(48.8584, 2.3375), // Pont des Arts
-    gpsToMeters(48.8602, 2.3302), // Pont Royal
-    gpsToMeters(48.8634, 2.3196), // Pont de la Concorde
-    gpsToMeters(48.8639, 2.3136), // Pont Alexandre-III
-    gpsToMeters(48.8635, 2.3018), // Pont de l'Alma
-    gpsToMeters(48.8598, 2.2924), // Pont d'Iéna
-    gpsToMeters(48.8556, 2.2872), // Pont de Bir-Hakeim
-    gpsToMeters(48.8466, 2.2756), // Pont Mirabeau
+    gpsToMeters(48.83613, 2.37688), // Bercy
+    gpsToMeters(48.83762, 2.37515),
+    gpsToMeters(48.83919, 2.37355),
+    gpsToMeters(48.84066, 2.37177),
+    gpsToMeters(48.84206, 2.36987),
+    gpsToMeters(48.84344, 2.36796),
+    gpsToMeters(48.84482, 2.36604), // Pont d'Austerlitz
+    gpsToMeters(48.84610, 2.36443),
+    gpsToMeters(48.84736, 2.36274),
+    gpsToMeters(48.84858, 2.36093),
+    gpsToMeters(48.84986, 2.36049), // Approche Est Pont de Sully
+    gpsToMeters(48.85053, 2.36041), // Arche Nord Pont de Sully
+    gpsToMeters(48.85116, 2.36040), // Contournement Est Île Saint-Louis
+    gpsToMeters(48.85165, 2.36022),
+    gpsToMeters(48.85197, 2.35965), // Entrée Bras Marie
+    gpsToMeters(48.85294, 2.35685), // Bras Marie (Nord Île Saint-Louis)
+    gpsToMeters(48.85357, 2.35507),
+    gpsToMeters(48.85418, 2.35328),
+    gpsToMeters(48.85492, 2.35161), // Bras Nord (Pont d'Arcole)
+    gpsToMeters(48.85590, 2.34925),
+    gpsToMeters(48.85666, 2.34668), // Pont au Change
+    gpsToMeters(48.85714, 2.34495),
+    gpsToMeters(48.85755, 2.34313),
+    gpsToMeters(48.85788, 2.34132), // Pont-Neuf (arche Nord)
+    gpsToMeters(48.85829, 2.33946),
+    gpsToMeters(48.85848, 2.33753), // Pont des Arts
+    gpsToMeters(48.85887, 2.33499),
+    gpsToMeters(48.85943, 2.33254),
+    gpsToMeters(48.86007, 2.33012), // Pont Royal
+    gpsToMeters(48.86076, 2.32802),
+    gpsToMeters(48.86149, 2.32597), // Passerelle Senghor / Orsay
+    gpsToMeters(48.86214, 2.32385),
+    gpsToMeters(48.86274, 2.32171),
+    gpsToMeters(48.86340, 2.31960), // Pont de la Concorde
+    gpsToMeters(48.86381, 2.31765),
+    gpsToMeters(48.86374, 2.31560),
+    gpsToMeters(48.86369, 2.31359), // Pont Alexandre-III
+    gpsToMeters(48.86363, 2.31125), // Pont des Invalides
+    gpsToMeters(48.86363, 2.30889),
+    gpsToMeters(48.86359, 2.30653),
+    gpsToMeters(48.86354, 2.30416),
+    gpsToMeters(48.86353, 2.30179), // Pont de l'Alma
+    gpsToMeters(48.86322, 2.29886), // Coude Alma -> Debilly (100 % au milieu du fleuve !)
+    gpsToMeters(48.86249, 2.29634), // Passerelle Debilly
+    gpsToMeters(48.86148, 2.29405), // Coude Debilly -> Tour Eiffel
+    gpsToMeters(48.86004, 2.29211), // Pont d'Iéna
+    gpsToMeters(48.85872, 2.29041),
+    gpsToMeters(48.85738, 2.28885),
+    gpsToMeters(48.85614, 2.28714), // Pont de Bir-Hakeim (centre arche navigable Grand Bras !)
+    gpsToMeters(48.85476, 2.28525),
+    gpsToMeters(48.85338, 2.28334),
+    gpsToMeters(48.85201, 2.28144),
+    gpsToMeters(48.85065, 2.27951), // Pont de Grenelle (centre Grand Bras Nord-Ouest Île aux Cygnes)
+    gpsToMeters(48.84921, 2.27844),
+    gpsToMeters(48.84797, 2.27686),
+    gpsToMeters(48.84667, 2.27543), // Pont Mirabeau
   ];
   const riverSegLengths = [];
   let totalRiverLen = 0;
@@ -5590,36 +5975,39 @@ export function buildParisWorld(scene, osmAssets = null) {
   }
 
   const matWake = new THREE.MeshBasicMaterial({
-    color: 0xeaf6ff,
+    map: createBoatWakeTexture(),
     transparent: true,
-    opacity: 0.3,
+    opacity: 0.72,
     depthWrite: false,
   });
-  const wakeGeo = new THREE.PlaneGeometry(8.5, 22);
+  const wakeGeo = new THREE.PlaneGeometry(13.5, 30);
   wakeGeo.rotateX(-Math.PI * 0.5);
+  wakeGeo.rotateY(Math.PI);
 
-  for (let b = 0; b < 5; b++) {
-    const boat = new THREE.Group();
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.8, 34), matBoatHull);
-    hull.position.y = 0.55;
-    boat.add(hull);
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.85, 24), matBoatCabin);
-    cabin.position.y = 1.95;
-    boat.add(cabin);
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.25, 26), matParisWhite);
-    deck.position.y = 2.95;
-    boat.add(deck);
+  // Flotte variée de 5 navires parisiens (3 Péniches Freycinet distinctes + 2 Bateaux-Mouches panoramiques)
+  const FLEET_SPECS = [
+    { kind: 'peniche', variant: 0, dir: +1, speed: 6.2, lateral: +7.5, startFrac: 0.56 }, // Péniche cargo bordeaux (vers Tuileries/Orsay)
+    { kind: 'mouche',  variant: 0, dir: -1, speed: 8.6, lateral: -7.5, startFrac: 0.585 }, // Bateau-Mouche (croisement Tuileries/Senghor)
+    { kind: 'peniche', variant: 1, dir: +1, speed: 5.8, lateral: +7.5, startFrac: 0.28 }, // Péniche sablière bleue (vers Notre-Dame/Louvre)
+    { kind: 'mouche',  variant: 1, dir: -1, speed: 8.4, lateral: -7.5, startFrac: 0.82 }, // Bateau-Mouche (vers Tour Eiffel/Bir-Hakeim)
+    { kind: 'peniche', variant: 2, dir: +1, speed: 6.0, lateral: +7.5, startFrac: 0.08 }, // Péniche-terrasse verte (vers Bercy/Saint-Louis)
+  ];
+
+  for (let b = 0; b < FLEET_SPECS.length; b++) {
+    const spec = FLEET_SPECS[b];
+    const boat = spec.kind === 'mouche' ? buildBateauMouche() : buildPenicheFreycinet(spec.variant);
     const wake = new THREE.Mesh(wakeGeo, matWake);
-    wake.position.set(0, 0.08, -26);
+    wake.position.set(0, 0.04, spec.kind === 'mouche' ? -30.5 : -29.5);
     boat.add(wake);
     worldGroup.add(boat);
 
     boats.push({
       mesh: boat,
-      dist: (b / 5) * totalRiverLen,
-      dir: b % 2 === 0 ? 1 : -1,
-      speed: 7.5 + (b % 3) * 1.4,
-      lateral: b % 2 === 0 ? 7.5 : -7.5,
+      dist: spec.startFrac * totalRiverLen,
+      dir: spec.dir,
+      speed: spec.speed,
+      lateral: spec.lateral,
+      phase: b * 1.4,
     });
   }
 
@@ -5631,6 +6019,451 @@ export function buildParisWorld(scene, osmAssets = null) {
       boats[i].mesh.visible = i < activeBoatCount;
     }
   }
+
+  /**
+   * ==========================================================================
+   * 6B. LA GRANDE ROUE DU JARDIN DES TUILERIES (60 m, ANIMÉE & ILLUMINÉE !)
+   * Implantée sur la Terrasse des Feuillants (entre Jeu de Paume & Rue de Castiglione),
+   * parallèle à l'Axe Historique (rot -25,4°), avec 24 nacelles pendulaires horizontales.
+   * ==========================================================================
+   */
+  const wheelRoot = new THREE.Group();
+  wheelRoot.name = 'GrandeRoueTuileries';
+  wheelRoot.position.set(-1434.0, 0, -203.0);
+  wheelRoot.rotation.y = -0.443;
+  worldGroup.add(wheelRoot);
+
+  const WHEEL_HUB_Y = 31.8;
+  const WHEEL_R = 26.0;
+  const WHEEL_CABINS = 24;
+
+  const matWheelWhite = new THREE.MeshStandardMaterial({ color: 0xf6f5f0, roughness: 0.36, metalness: 0.32 });
+  const matWheelSteel = new THREE.MeshStandardMaterial({ color: 0xc8ced6, roughness: 0.42, metalness: 0.55 });
+  const matWheelRed = new THREE.MeshStandardMaterial({ color: 0xc6242c, roughness: 0.42, metalness: 0.16 });
+  const matWheelBlue = new THREE.MeshStandardMaterial({ color: 0x1e4d8c, roughness: 0.40, metalness: 0.20 });
+  const matWheelGlow = new THREE.MeshStandardMaterial({
+    color: 0xfff8e2,
+    emissive: new THREE.Color(0xffd268),
+    emissiveIntensity: 0.30,
+    roughness: 0.18,
+  });
+  const matWheelCabinGlass = new THREE.MeshStandardMaterial({
+    color: 0xd6ebf5,
+    emissive: new THREE.Color(0xffd47a),
+    emissiveIntensity: 0.14,
+    roughness: 0.16,
+    metalness: 0.25,
+    transparent: true,
+    opacity: 0.78,
+  });
+
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  function addWheelStrut(parent, pA, pB, r, mat) {
+    const dir = new THREE.Vector3().subVectors(pB, pA);
+    const len = dir.length();
+    if (len < 0.01) return;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
+    m.position.copy(pA).add(pB).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(upAxis, dir.normalize());
+    m.castShadow = true;
+    parent.add(m);
+  }
+
+  // 1) Base d'embarquement foraine parisienne & 4 grands piliers obliques en A
+  const wheelSupportGroup = new THREE.Group();
+  wheelRoot.add(wheelSupportGroup);
+  {
+    const baseDeck = new THREE.Mesh(new THREE.BoxGeometry(28.0, 2.35, 13.5), matParisWhite);
+    baseDeck.position.set(0, 1.18, 0);
+    baseDeck.receiveShadow = true;
+    wheelSupportGroup.add(baseDeck);
+    // Bandeau festif rouge & or ceinturant la plateforme d'embarquement
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(28.3, 0.55, 13.8), matWheelRed);
+    fascia.position.set(0, 2.25, 0);
+    wheelSupportGroup.add(fascia);
+    // Escalier d'accès & petit pavillon billetterie côté Jardin (+Z)
+    for (let s = 0; s < 4; s++) {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.45, 1.1), matLimestone);
+      st.position.set(0, 2.0 - s * 0.52, 7.2 + s * 0.95);
+      wheelSupportGroup.add(st);
+    }
+    const kiosk = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.2, 3.0), matWheelWhite);
+    kiosk.position.set(-9.5, 3.9, 5.2);
+    const kioskRoof = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.55, 3.5), matWheelRed);
+    kioskRoof.position.set(-9.5, 5.65, 5.2);
+    wheelSupportGroup.add(kiosk, kioskRoof);
+
+    // 4 grands montants d'acier blanc formant les 2 chevalets en A (de part et d'autre du rotor z = ±3.2)
+    [-1, 1].forEach((side) => {
+      const topPt = new THREE.Vector3(0, WHEEL_HUB_Y, side * 3.15);
+      const footL = new THREE.Vector3(-12.2, 2.0, side * 5.2);
+      const footR = new THREE.Vector3(12.2, 2.0, side * 5.2);
+      addWheelStrut(wheelSupportGroup, footL, topPt, 0.52, matWheelWhite);
+      addWheelStrut(wheelSupportGroup, footR, topPt, 0.52, matWheelWhite);
+      // Entretoises horizontales rigidifiant le chevalet
+      addWheelStrut(
+        wheelSupportGroup,
+        new THREE.Vector3(-7.6, 13.5, side * 4.42),
+        new THREE.Vector3(7.6, 13.5, side * 4.42),
+        0.26,
+        matWheelSteel
+      );
+      addWheelStrut(
+        wheelSupportGroup,
+        new THREE.Vector3(-4.2, 22.0, side * 3.85),
+        new THREE.Vector3(4.2, 22.0, side * 3.85),
+        0.22,
+        matWheelSteel
+      );
+    });
+    // Moyeu central horizontal traversant l'axe
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 7.2, 16), matWheelSteel);
+    axle.rotation.x = Math.PI * 0.5;
+    axle.position.set(0, WHEEL_HUB_Y, 0);
+    wheelSupportGroup.add(axle);
+    // 2 rosaces dorées lumineuses au centre de la roue (face Rivoli & face Tuileries)
+    [-3.65, 3.65].forEach((hz) => {
+      const med = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.35, 24), matWheelGlow);
+      med.rotation.x = Math.PI * 0.5;
+      med.position.set(0, WHEEL_HUB_Y, hz);
+      const medRim = new THREE.Mesh(new THREE.TorusGeometry(3.45, 0.32, 8, 28), matGold);
+      medRim.position.set(0, WHEEL_HUB_Y, hz);
+      wheelSupportGroup.add(med, medRim);
+    });
+  }
+  mergeStaticGroupByMaterial(wheelSupportGroup);
+
+  // 2) Grand Rotor tournant (jantes blanches, 24 rayons, croisillons & guirlandes lumineuses !)
+  const wheelRotorGroup = new THREE.Group();
+  wheelRotorGroup.position.set(0, WHEEL_HUB_Y, 0);
+  wheelRoot.add(wheelRotorGroup);
+  {
+    [-1.65, 1.65].forEach((rz) => {
+      // Jante extérieure principale + 2 anneaux intermédiaires en acier blanc
+      const outerRim = new THREE.Mesh(new THREE.TorusGeometry(WHEEL_R, 0.34, 8, 48), matWheelWhite);
+      outerRim.position.z = rz;
+      const midRim = new THREE.Mesh(new THREE.TorusGeometry(WHEEL_R - 2.6, 0.22, 6, 42), matWheelSteel);
+      midRim.position.z = rz;
+      const innerRim = new THREE.Mesh(new THREE.TorusGeometry(WHEEL_R * 0.54, 0.18, 6, 36), matWheelWhite);
+      innerRim.position.z = rz;
+      wheelRotorGroup.add(outerRim, midRim, innerRim);
+    });
+
+    // 24 rayons radiaux + traverses porte-nacelles + ampoules dorées scintillantes !
+    for (let i = 0; i < WHEEL_CABINS; i++) {
+      const a = (i / WHEEL_CABINS) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const ox = ca * WHEEL_R;
+      const oy = sa * WHEEL_R;
+      // 2 rayons par nacelle (face Nord & face Sud)
+      [-1.65, 1.65].forEach((rz) => {
+        addWheelStrut(
+          wheelRotorGroup,
+          new THREE.Vector3(ca * 2.2, sa * 2.2, rz),
+          new THREE.Vector3(ox, oy, rz),
+          0.14,
+          matWheelWhite
+        );
+        // Ampoules festives dorées sur la jante extérieure & à mi-rayon
+        const bulbOut = new THREE.Mesh(new THREE.SphereGeometry(0.42, 7, 6), matWheelGlow);
+        bulbOut.position.set(ca * (WHEEL_R + 0.35), sa * (WHEEL_R + 0.35), rz);
+        const bulbMid = new THREE.Mesh(new THREE.SphereGeometry(0.32, 6, 6), matWheelGlow);
+        bulbMid.position.set(ca * (WHEEL_R * 0.54), sa * (WHEEL_R * 0.54), rz);
+        wheelRotorGroup.add(bulbOut, bulbMid);
+      });
+      // Axe transversal de suspension reliant les deux jantes pour chaque nacelle
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 3.6, 8), matWheelSteel);
+      pin.rotation.x = Math.PI * 0.5;
+      pin.position.set(ox, oy, 0);
+      wheelRotorGroup.add(pin);
+    }
+  }
+  mergeStaticGroupByMaterial(wheelRotorGroup);
+
+  // 3) 24 Nacelles parisiennes pendulaires (3 InstancedMesh = 3 DC total, restent TOUJOURS verticales !)
+  const cabinBodyInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.35, 1.35, 2.35), matWheelWhite, WHEEL_CABINS);
+  const cabinGlassInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.22, 1.35, 2.22), matWheelCabinGlass, WHEEL_CABINS);
+  const cabinRoofInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.65, 1.65, 0.65, 4), matWheelBlue, WHEEL_CABINS);
+  [cabinBodyInst, cabinGlassInst, cabinRoofInst].forEach((im) => {
+    im.frustumCulled = false;
+    wheelRoot.add(im);
+  });
+  const cabinPalette = [0xf7f5ef, 0x1e4d8c, 0xc6242c, 0xf7f5ef];
+  const cabCol = new THREE.Color();
+  for (let i = 0; i < WHEEL_CABINS; i++) {
+    cabinBodyInst.setColorAt(i, cabCol.setHex(cabinPalette[i % cabinPalette.length]));
+  }
+  if (cabinBodyInst.instanceColor) cabinBodyInst.instanceColor.needsUpdate = true;
+
+  const wCabDummy = new THREE.Object3D();
+  let wheelAngle = 0;
+  let wheelSwayTime = 0;
+
+  function updateTuileriesWheel(dt) {
+    wheelAngle += dt * 0.095; // Rotation lente majestueuse (~1 tour/minute)
+    wheelSwayTime += dt;
+    wheelRotorGroup.rotation.z = wheelAngle;
+
+    for (let i = 0; i < WHEEL_CABINS; i++) {
+      const a = (i / WHEEL_CABINS) * Math.PI * 2 + wheelAngle;
+      const px = Math.cos(a) * WHEEL_R;
+      const py = WHEEL_HUB_Y + Math.sin(a) * WHEEL_R;
+      const sway = Math.sin(wheelSwayTime * 1.1 + i * 0.9) * 0.025;
+
+      // Bas de cabine coloré (pend sous l'axe à -2.55 m -> affleure la plateforme à y=2.6 m en bas !)
+      wCabDummy.position.set(px, py - 2.45, 0);
+      wCabDummy.rotation.set(0, 0, sway);
+      wCabDummy.scale.set(1, 1, 1);
+      wCabDummy.updateMatrix();
+      cabinBodyInst.setMatrixAt(i, wCabDummy.matrix);
+
+      // Partie vitrée panoramique
+      wCabDummy.position.set(px, py - 1.15, 0);
+      wCabDummy.rotation.set(0, 0, sway);
+      wCabDummy.updateMatrix();
+      cabinGlassInst.setMatrixAt(i, wCabDummy.matrix);
+
+      // Pavillon / toiture de cabine pyramidale bleue
+      wCabDummy.position.set(px, py - 0.18, 0);
+      wCabDummy.rotation.set(0, Math.PI * 0.25, sway);
+      wCabDummy.updateMatrix();
+      cabinRoofInst.setMatrixAt(i, wCabDummy.matrix);
+    }
+    cabinBodyInst.instanceMatrix.needsUpdate = true;
+    cabinGlassInst.instanceMatrix.needsUpdate = true;
+    cabinRoofInst.instanceMatrix.needsUpdate = true;
+  }
+  updateTuileriesWheel(0);
+
+  /**
+   * ==========================================================================
+   * 6C. LE MOULIN ROUGE HD (82 BOULEVARD DE CLICHY — PLACE BLANCHE, 1889)
+   * Calé 1:1 sur la vraie façade Sud-Sud-Ouest OSM (bldg#23185 : -959.5,-2311 -> -900.5,-2290, rot -0.342 rad)
+   * Façade Belle Époque cramoisie, marquise illuminée, enseigne néon « MOULIN ROUGE »,
+   * tour rouge à galerie blanche & 4 GRANDES AILES ROUGES TOURNANTES ANIMÉES !
+   * ==========================================================================
+   */
+  const moulinRoot = new THREE.Group();
+  moulinRoot.name = 'MoulinRougeHD';
+  const MR_X = -930.0;
+  const MR_Z = -2300.5;
+  const MR_BASE_Y = getParisElevation(MR_X, MR_Z);
+  moulinRoot.position.set(MR_X, MR_BASE_Y, MR_Z);
+  moulinRoot.rotation.y = -Math.atan2(21.0, 59.0); // -0.342 rad : parfaitement parallèle au Boulevard de Clichy !
+  worldGroup.add(moulinRoot);
+
+  function createMoulinSignTexture() {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#3c060c';
+    ctx.fillRect(0, 0, 1024, 256);
+
+    // Cadre doré lumineux Belle Époque
+    ctx.strokeStyle = '#ffd670';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(12, 12, 1000, 232);
+    ctx.strokeStyle = '#ff3640';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(24, 24, 976, 208);
+
+    // Rangées d'ampoules chaudes sur les bords haut & bas
+    for (let bx = 44; bx <= 980; bx += 36) {
+      for (const by of [38, 218]) {
+        ctx.fillStyle = '#fff3c4';
+        ctx.beginPath();
+        ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Typographie mythique néon rouge & contour doré « MOULIN ROUGE »
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 104px Georgia, "Times New Roman", serif';
+    ctx.shadowColor = '#ff1c28';
+    ctx.shadowBlur = 24;
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = '#ffd67a';
+    ctx.strokeText('MOULIN ROUGE', 512, 126);
+    ctx.fillStyle = '#ff2836';
+    ctx.fillText('MOULIN ROUGE', 512, 126);
+
+    ctx.shadowBlur = 6;
+    ctx.font = '600 28px Georgia, serif';
+    ctx.fillStyle = '#ffe4a3';
+    ctx.fillText('★  BAL  •  CABARET  •  FRENCH CANCAN  •  DEPUIS 1889  ★', 512, 186);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  const matMrCrimson = new THREE.MeshStandardMaterial({ color: 0x8d111a, roughness: 0.48, metalness: 0.12 });
+  const matMrDarkRed = new THREE.MeshStandardMaterial({ color: 0x520910, roughness: 0.54, metalness: 0.15 });
+  const matMrCream = new THREE.MeshStandardMaterial({ color: 0xf1e8d6, roughness: 0.72, metalness: 0.04 });
+  const matMrGold = new THREE.MeshStandardMaterial({ color: 0xe6be5c, roughness: 0.36, metalness: 0.42 });
+  const matMrBulb = new THREE.MeshStandardMaterial({
+    color: 0xfff8de,
+    emissive: new THREE.Color(0xffcf6e),
+    emissiveIntensity: 0.42,
+    roughness: 0.18,
+  });
+  const matMrLobby = new THREE.MeshStandardMaterial({
+    color: 0xffd699,
+    emissive: new THREE.Color(0xff9e3d),
+    emissiveIntensity: 0.45,
+    roughness: 0.22,
+  });
+  const mrSignTex = createMoulinSignTexture();
+  const matMrSign = new THREE.MeshStandardMaterial({
+    map: mrSignTex,
+    emissiveMap: mrSignTex,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 0.55,
+    roughness: 0.3,
+  });
+
+  const mrStatic = new THREE.Group();
+  const addMrBox = (w, h, d, x, y, z, mat, rx = 0, ry = 0, rz = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    mrStatic.add(m);
+    return m;
+  };
+  const addMrCyl = (rt, rb, h, segs, x, y, z, mat, rx = 0, ry = 0, rz = 0) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, segs), mat);
+    m.position.set(x, y, z);
+    if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    mrStatic.add(m);
+    return m;
+  };
+
+  // 1. Façade Belle Époque cramoisie & pierre crème plaquée proprement sur la vraie façade OSM (34 m × 19,8 m)
+  addMrBox(34.0, 19.8, 1.4, 0, 9.9, 0.25, matMrCrimson);
+  // Bandeau supérieur en pierre parisienne claire & corniche dorée s'intégrant dans l'alignement Haussmann
+  addMrBox(34.4, 7.6, 1.52, 0, 15.8, 0.28, matMrCream);
+  addMrBox(35.0, 0.65, 1.85, 0, 19.75, 0.42, matMrGold);
+  addMrBox(34.8, 0.55, 1.75, 0, 11.95, 0.4, matMrGold);
+  // 6 pilastres cannelés encadrant la façade + 5 baies hautes éclairées
+  for (let i = 0; i < 6; i++) {
+    const px = -15.2 + i * 6.08;
+    addMrBox(0.95, 19.6, 0.55, px, 9.8, 1.02, matMrGold);
+    if (i < 5) {
+      const wx = px + 3.04;
+      addMrBox(2.8, 3.6, 0.25, wx, 15.6, 1.06, matMrLobby);
+      addMrBox(3.15, 0.32, 0.42, wx, 17.55, 1.12, matMrGold);
+      addMrBox(3.15, 0.28, 0.38, wx, 13.7, 1.12, matMrGold);
+    }
+  }
+
+  // 2. Entrée vitrée illuminée, tapis rouge sur le trottoir & affiches Toulouse-Lautrec
+  addMrBox(16.0, 4.5, 0.45, 0, 2.25, 0.96, matMrLobby);
+  addMrBox(10.5, 0.08, 3.4, 0, 0.06, 2.6, matMrCrimson); // Tapis rouge sur le trottoir Place Blanche
+  for (const ax of [-12.2, -9.2, 9.2, 12.2]) {
+    addMrBox(1.85, 2.85, 0.22, ax, 2.3, 1.04, matMrGold);
+    addMrBox(1.55, 2.5, 0.26, ax, 2.3, 1.06, matMrLobby);
+  }
+
+  // 3. Grande marquise Belle Époque en encorbellement sur le trottoir (z = +0,9..+3,4 m) + guirlande d'ampoules !
+  addMrBox(29.0, 1.55, 2.8, 0, 5.45, 2.15, matMrDarkRed);
+  addMrBox(29.5, 0.32, 3.05, 0, 6.28, 2.2, matMrGold);
+  addMrBox(29.4, 0.24, 3.0, 0, 4.65, 2.18, matMrGold);
+  for (let bx = -13.8; bx <= 13.8; bx += 1.38) {
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 7, 6), matMrBulb);
+    bulb.position.set(bx, 5.45, 3.62);
+    mrStatic.add(bulb);
+  }
+
+  // 4. ENSEIGNE LUMINEUSE GÉANTE « MOULIN ROUGE » (22 m × 4,8 m au-dessus de la marquise !)
+  addMrBox(22.4, 5.0, 0.55, 0, 9.15, 1.25, matMrDarkRed);
+  const signPlane = new THREE.Mesh(new THREE.PlaneGeometry(21.8, 4.6), matMrSign);
+  signPlane.position.set(0, 9.15, 1.56);
+  mrStatic.add(signPlane);
+
+  // 5. TOUR ROUGE EMBLÉMATIQUE DU MOULIN (posée sur la toiture Place Blanche, y = 19,6..34,2 m)
+  const TOWER_Z = -1.1;
+  // Socle carré & galerie circulaire blanche à balustrade
+  addMrBox(10.8, 1.8, 10.8, 0, 20.4, TOWER_Z, matMrCream);
+  addMrCyl(5.6, 5.9, 1.15, 16, 0, 21.7, TOWER_Z, matMrCream);
+  addMrCyl(5.75, 5.75, 0.24, 16, 0, 22.35, TOWER_Z, matMrGold);
+  // Fût tronconique rouge carmin du moulin + 8 nervures néon verticales
+  addMrCyl(3.05, 4.45, 10.6, 16, 0, 27.3, TOWER_Z, matMoulinNeonRed);
+  for (let r = 0; r < 8; r++) {
+    const a = (r / 8) * Math.PI * 2;
+    addMrBox(0.24, 10.4, 0.24, Math.cos(a) * 3.85, 27.3, TOWER_Z + Math.sin(a) * 3.85, matMrGold, 0, -a, 0);
+  }
+  // Balcon supérieur doré + calotte conique ardoise + girouette dorée
+  addMrCyl(3.55, 3.25, 0.65, 16, 0, 32.7, TOWER_Z, matMrGold);
+  const mrCap = new THREE.Mesh(new THREE.ConeGeometry(3.55, 3.8, 16), matSlate);
+  mrCap.position.set(0, 34.85, TOWER_Z);
+  mrCap.castShadow = true;
+  mrStatic.add(mrCap);
+  addMrCyl(0.08, 0.14, 1.9, 6, 0, 37.5, TOWER_Z, matMrGold);
+
+  mergeStaticGroupByMaterial(mrStatic);
+  moulinRoot.add(mrStatic);
+
+  // 6. QUATRE GRANDES AILES ROUGES À CLAIRE-VOIE ANIMÉES (Ø 19,6 m, néons & ampoules tournants !)
+  const moulinSailsRotor = new THREE.Group();
+  moulinSailsRotor.position.set(0, 27.2, TOWER_Z + 4.35);
+  moulinRoot.add(moulinSailsRotor);
+
+  // Moyeu central doré + arbre d'entraînement
+  const mrHubShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 2.1, 12), matMrGold);
+  mrHubShaft.rotation.x = Math.PI * 0.5;
+  mrHubShaft.position.z = -0.65;
+  moulinSailsRotor.add(mrHubShaft);
+  const mrHubCap = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 10), matMrBulb);
+  mrHubCap.position.z = 0.45;
+  moulinSailsRotor.add(mrHubCap);
+
+  for (let b = 0; b < 4; b++) {
+    const blade = new THREE.Group();
+    blade.rotation.z = (b * Math.PI) * 0.5 + Math.PI * 0.25;
+
+    // Grande vergue centrale (longeron principal de 9,8 m)
+    const spar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 9.8, 0.36), matMrGold);
+    spar.position.set(0, 4.9, 0);
+    blade.add(spar);
+
+    // Cadre latéral rouge néon de l'aile à claire-voie (largeur 2,4 m, de y = 1,8 m à 9,7 m)
+    for (const bx of [-1.18, 1.18]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 7.9, 0.28), matMoulinNeonRed);
+      rail.position.set(bx, 5.75, -0.05);
+      blade.add(rail);
+    }
+    // 8 barreaux blancs transversaux + 2 lisses rouges intérieures + rangée d'ampoules lumineuses !
+    for (let k = 0; k < 8; k++) {
+      const by = 2.0 + k * 1.08;
+      const rung = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.22, 0.22), matMrCream);
+      rung.position.set(0, by, -0.08);
+      blade.add(rung);
+      if (k % 2 === 0) {
+        for (const lx of [-1.18, 1.18]) {
+          const lb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 5), matMrBulb);
+          lb.position.set(lx, by, 0.16);
+          blade.add(lb);
+        }
+      }
+    }
+    // Traverses rouges longitudinales donnant la silhouette rouge vif iconique
+    for (const bx of [-0.62, 0.62]) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 7.7, 0.18), matMoulinNeonRed);
+      strip.position.set(bx, 5.75, -0.1);
+      blade.add(strip);
+    }
+    moulinSailsRotor.add(blade);
+  }
+  mergeStaticGroupByMaterial(moulinSailsRotor);
 
   const dayHoriz = new THREE.Color(0xa6c4db);
   const nightHoriz = new THREE.Color(0x0c1628);
@@ -5647,22 +6480,38 @@ export function buildParisWorld(scene, osmAssets = null) {
     waterMat.uniforms.uSkyHorizon.value.copy(dayHoriz).lerp(nightHoriz, nightFactor);
     waterMat.uniforms.uSkyZenith.value.copy(dayZen).lerp(nightZen, nightFactor);
 
-    matBoatCabin.emissiveIntensity = 0.2 + nightFactor * 1.8;
+    matBoatCabin.emissiveIntensity = 0.18 + nightFactor * 1.85;
+    matBoatSearchlight.emissiveIntensity = 0.35 + nightFactor * 2.6;
     matGothicStainedGlass.emissiveIntensity = 0.24 + nightFactor * 1.35;
-    matMoulinNeonRed.emissiveIntensity = 0.30 + nightFactor * 1.55;
+    matMoulinNeonRed.emissiveIntensity = 0.38 + nightFactor * 1.85;
+    matMrBulb.emissiveIntensity = 0.42 + nightFactor * 2.4;
+    matMrLobby.emissiveIntensity = 0.35 + nightFactor * 1.8;
+    matMrSign.emissiveIntensity = 0.45 + nightFactor * 1.65;
+    moulinSailsRotor.rotation.z -= clampedDt * 0.28;
     const cityWindowGlow = Math.max(0, (nightFactor - 0.14) / 0.86) * 0.95;
     matHaussLOD.emissiveIntensity = cityWindowGlow;
     if (osmWallsMat) osmWallsMat.emissiveIntensity = cityWindowGlow;
     matMontparnasse.emissiveIntensity = 0.06 + Math.max(0, (nightFactor - 0.12) / 0.88) * 1.15;
 
+    const riverClock = waterMat.uniforms.uTime.value;
     for (let i = 0; i < boats.length; i++) {
       const bt = boats[i];
       if (!bt.mesh.visible) continue;
       bt.dist += bt.dir * bt.speed * clampedDt;
       const sample = sampleRiverAt(bt.dist, bt.lateral);
-      bt.mesh.position.set(sample.x, useOsmWater ? 0.04 : -2.18, sample.z);
-      bt.mesh.rotation.y = bt.dir > 0 ? sample.yaw : sample.yaw + Math.PI;
+      const bob = Math.sin(riverClock * 1.6 + (bt.phase || 0)) * 0.03;
+      const roll = Math.sin(riverClock * 1.1 + (bt.phase || 0)) * 0.014;
+      bt.mesh.position.set(sample.x, (useOsmWater ? 0.04 : -2.18) + bob, sample.z);
+      bt.mesh.rotation.set(0, bt.dir > 0 ? sample.yaw : sample.yaw + Math.PI, roll);
     }
+
+    // Animation & illumination nocturne de la Grande Roue du Jardin des Tuileries
+    updateTuileriesWheel(clampedDt);
+    matWheelGlow.emissiveIntensity = 0.25 + nightFactor * 2.4;
+    matWheelCabinGlass.emissiveIntensity = 0.12 + nightFactor * 1.75;
+
+    // Animation des rames Métro Ligne 6 & candélabres Belle Époque du Pont de Bir-Hakeim
+    birHakeimComplex.update(clampedDt, nightFactor);
   }
 
   return {

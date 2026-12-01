@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { t as tr, isEn } from './i18n.js';
 
 /**
  * ============================================================================
@@ -345,12 +346,12 @@ export function createLightingSystem(scene) {
     hemiLight.intensity = hemiInt;
     ambientLight.intensity = ambInt;
 
-    if (state.hour < 7.2) state.phaseLabel = 'Aube dorée';
-    else if (state.hour < 11.5) state.phaseLabel = 'Matinée';
-    else if (state.hour < 15.0) state.phaseLabel = 'Zénith';
-    else if (state.hour < 18.5) state.phaseLabel = 'Après-midi';
-    else if (state.hour < 20.8) state.phaseLabel = 'Crépuscule';
-    else state.phaseLabel = 'Nuit bleutée';
+    if (state.hour < 7.2) state.phaseLabel = tr('phaseDawn');
+    else if (state.hour < 11.5) state.phaseLabel = tr('phaseMorning');
+    else if (state.hour < 15.0) state.phaseLabel = tr('phaseZenith');
+    else if (state.hour < 18.5) state.phaseLabel = tr('phaseAfternoon');
+    else if (state.hour < 20.8) state.phaseLabel = tr('phaseDusk');
+    else state.phaseLabel = tr('phaseNight');
 
     sunDirty = true;
   }
@@ -360,6 +361,9 @@ export function createLightingSystem(scene) {
     const mins = Math.round((h - hrs) * 60);
     const adjH = mins === 60 ? hrs + 1 : hrs;
     const adjM = mins === 60 ? 0 : mins;
+    if (isEn()) {
+      return `${String(adjH).padStart(2, '0')}:${String(adjM).padStart(2, '0')}`;
+    }
     return `${String(adjH).padStart(2, '0')}h${String(adjM).padStart(2, '0')}`;
   }
 

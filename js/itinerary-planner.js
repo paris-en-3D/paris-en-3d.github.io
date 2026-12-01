@@ -1,6 +1,42 @@
 import * as THREE from 'three';
-import { getParisElevation } from './paris-data.js';
+import { getParisElevation, gpsToMeters } from './paris-data.js';
 import { computePedestrianItinerary, findOnTheWaySuggestions, getStopWalkCoords } from './paris-routing.js';
+import {
+  getLang,
+  isEn,
+  onLangChange,
+  t,
+  getMonumentText,
+  getPresetText,
+  getLunchSpotText,
+} from './i18n.js';
+
+/**
+ * Adresses parisiennes emblématiques (brasseries & bistros par quartier) pour la pause déjeuner conseillée.
+ */
+const PARIS_LUNCH_SPOTS = [
+  { id: 'bouillon-pigalle', name: 'Bouillon Pigalle', district: '18e • Place Pigalle', lat: 48.8822, lon: 2.3374, specialty: 'Cuisine de bouillon traditionnel • Œufs mayo & bœuf bourguignon', price: '€' },
+  { id: 'le-consulat', name: 'Le Consulat', district: '18e • Butte Montmartre', lat: 48.8866, lon: 2.3398, specialty: 'Bistro historique de la Butte • Soupe à l’oignon & confit', price: '€€' },
+  { id: 'cafe-de-la-paix', name: 'Café de la Paix', district: '9e • Place de l’Opéra', lat: 48.8709, lon: 2.3318, specialty: 'Grande brasserie Second Empire face au Palais Garnier', price: '€€€' },
+  { id: 'bouillon-chartier', name: 'Bouillon Chartier', district: '9e • Grands Boulevards', lat: 48.8719, lon: 2.3431, specialty: 'Salle 1896 classée • Service éclair et cuisine parisienne', price: '€' },
+  { id: 'le-nemours', name: 'Le Nemours', district: '1er • Place Colette / Palais-Royal', lat: 48.8632, lon: 2.3360, specialty: 'Terrasse mythique sous les colonnades du Palais-Royal', price: '€€' },
+  { id: 'pied-de-cochon', name: 'Au Pied de Cochon', district: '1er • Les Halles / Saint-Eustache', lat: 48.8632, lon: 2.3461, specialty: 'Brasserie iconique des Halles depuis 1947', price: '€€' },
+  { id: 'vieux-paris-arcole', name: 'Au Vieux Paris d’Arcole', district: '4e • Île de la Cité', lat: 48.8543, lon: 2.3502, specialty: 'Maison à colombages & glycine à deux pas de Notre-Dame', price: '€€' },
+  { id: 'benoit-paris', name: 'Benoit Paris', district: '4e • Hôtel de Ville / Châtelet', lat: 48.8581, lon: 2.3505, specialty: 'Bistro parisien centenaire • Cuisine bourgeoise', price: '€€€' },
+  { id: 'chez-janou', name: 'Chez Janou', district: '3e • Marais / Place des Vosges', lat: 48.8569, lon: 2.3672, specialty: 'Bistro provençal culte & mousse au chocolat à la louche', price: '€€' },
+  { id: 'brasserie-bofinger', name: 'Brasserie Bofinger', district: '4e • Bastille', lat: 48.8536, lon: 2.3680, specialty: 'Coupole Art nouveau 1864 & spécialités alsaciennes', price: '€€' },
+  { id: 'le-procope', name: 'Le Procope', district: '6e • Odéon / Saint-Germain', lat: 48.8530, lon: 2.3389, specialty: 'Plus ancien café-restaurant de Paris (1686)', price: '€€' },
+  { id: 'cafe-de-flore', name: 'Café de Flore', district: '6e • Saint-Germain-des-Prés', lat: 48.8540, lon: 2.3326, specialty: 'Terrasse littéraire mythique du boulevard Saint-Germain', price: '€€€' },
+  { id: 'brasserie-balzar', name: 'Brasserie Balzar', district: '5e • Sorbonne / Panthéon', lat: 48.8492, lon: 2.3434, specialty: 'Brasserie traditionnelle du Quartier Latin', price: '€€' },
+  { id: 'cafe-campana', name: 'Café Campana', district: '7e • Musée d’Orsay', lat: 48.8599, lon: 2.3266, specialty: 'Brasserie au pied de la grande horloge du Musée d’Orsay', price: '€€' },
+  { id: 'mini-palais', name: 'Le Mini Palais', district: '8e • Grand Palais', lat: 48.8659, lon: 2.3132, specialty: 'Terrasse à colonnades sur l’avenue Winston-Churchill', price: '€€€' },
+  { id: 'cafe-constant', name: 'Bistro de la Rue Cler', district: '7e • Tour Eiffel / Gros-Caillou', lat: 48.8588, lon: 2.3046, specialty: 'Rue piétonne gourmande à quelques minutes de la Tour Eiffel', price: '€€' },
+  { id: 'carette-trocadero', name: 'Carette Trocadéro', district: '16e • Place du Trocadéro', lat: 48.8632, lon: 2.2877, specialty: 'Salon de thé & déjeuner parisien face à la Tour Eiffel', price: '€€' },
+  { id: 'la-coupole', name: 'La Coupole', district: '14e • Montparnasse', lat: 48.8421, lon: 2.3278, specialty: 'Grande brasserie Art déco légendaire de 1927', price: '€€' },
+].map((spot) => ({ ...spot, pos: gpsToMeters(spot.lat, spot.lon) }));
+
+const DEPARTURE_HOURS = [9.0, 9.5, 10.0, 14.0];
+const LUNCH_DURATION_MIN = 75;
 
 /**
  * ============================================================================
@@ -77,7 +113,8 @@ function formatMinutes(totalMin) {
 
 function formatDistance(meters) {
   if (meters < 1000) return `${Math.round(meters / 10) * 10} m`;
-  return `${(meters / 1000).toFixed(2).replace('.', ',')} km`;
+  const km = (meters / 1000).toFixed(2);
+  return isEn() ? `${km} km` : `${km.replace('.', ',')} km`;
 }
 
 function normalizeSearch(str) {
@@ -204,11 +241,121 @@ export function createItineraryPlanner({
   let routeTotal3DLen = 0;
   let routeRibbonMeta = null;
   let stepSprites = [];
-  let cometMesh = null;
-  let cometProgress = 0;
+  let walkerCouple = null;
+  let walkerProgress = 0;
+  let walkerPhase = 0;
+  let walkerYaw = 0;
+  let walkerLastPos = new THREE.Vector3();
   let disposableGeos = [];
   let disposableTexs = [];
   let disposableMats = [];
+
+  /**
+   * Construit un petit couple de promeneurs parisiens articulés marchant côte à côte
+   * (avec balancement naturel des jambes/bras & halo doré discret au sol pour le repérage aérien).
+   */
+  function buildWalkingCoupleGroup() {
+    const group = new THREE.Group();
+    group.name = 'ItineraryWalkingCouple';
+
+    const matSkin = new THREE.MeshStandardMaterial({ color: 0xf0c29e, roughness: 0.72 });
+    const matHairDark = new THREE.MeshStandardMaterial({ color: 0x261d18, roughness: 0.8 });
+    const matHairAuburn = new THREE.MeshStandardMaterial({ color: 0x6b3a24, roughness: 0.76 });
+    const matCoatHim = new THREE.MeshStandardMaterial({ color: 0x233b5c, roughness: 0.65 });
+    const matPantsHim = new THREE.MeshStandardMaterial({ color: 0x8f826d, roughness: 0.78 });
+    const matCoatHer = new THREE.MeshStandardMaterial({ color: 0xc23846, roughness: 0.6 });
+    const matPantsHer = new THREE.MeshStandardMaterial({ color: 0x272c36, roughness: 0.76 });
+    const matBag = new THREE.MeshStandardMaterial({ color: 0xf4e4c4, roughness: 0.65 });
+    const matShoe = new THREE.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.7 });
+    const matHalo = new THREE.MeshBasicMaterial({
+      color: 0xffdc8a,
+      transparent: true,
+      opacity: 0.68,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    disposableMats.push(matSkin, matHairDark, matHairAuburn, matCoatHim, matPantsHim, matCoatHer, matPantsHer, matBag, matShoe, matHalo);
+
+    // Halo doré discret au sol sous leurs pieds
+    const haloGeo = new THREE.RingGeometry(1.9, 3.05, 24);
+    haloGeo.rotateX(-Math.PI * 0.5);
+    disposableGeos.push(haloGeo);
+    const halo = new THREE.Mesh(haloGeo, matHalo);
+    halo.position.y = 0.14;
+    halo.renderOrder = 4;
+    group.add(halo);
+
+    function createWalker({ offsetX, heightScale, coatMat, pantsMat, hairMat, withBag }) {
+      const root = new THREE.Group();
+      root.position.set(offsetX, 0, 0);
+      root.scale.setScalar(heightScale);
+
+      const legGeo = new THREE.BoxGeometry(0.18, 0.78, 0.2);
+      const shoeGeo = new THREE.BoxGeometry(0.19, 0.12, 0.3);
+      const armGeo = new THREE.BoxGeometry(0.14, 0.62, 0.16);
+      const torsoGeo = new THREE.BoxGeometry(0.46, 0.68, 0.28);
+      const headGeo = new THREE.SphereGeometry(0.19, 10, 8);
+      const hairGeo = new THREE.SphereGeometry(0.205, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62);
+      disposableGeos.push(legGeo, shoeGeo, armGeo, torsoGeo, headGeo, hairGeo);
+
+      // Jambes articulées autour des hanches (y = 0.84)
+      const legL = new THREE.Group();
+      legL.position.set(-0.12, 0.84, 0);
+      const legLMesh = new THREE.Mesh(legGeo, pantsMat);
+      legLMesh.position.y = -0.39;
+      const shoeL = new THREE.Mesh(shoeGeo, matShoe);
+      shoeL.position.set(0, -0.78, 0.05);
+      legL.add(legLMesh, shoeL);
+
+      const legR = new THREE.Group();
+      legR.position.set(0.12, 0.84, 0);
+      const legRMesh = new THREE.Mesh(legGeo, pantsMat);
+      legRMesh.position.y = -0.39;
+      const shoeR = new THREE.Mesh(shoeGeo, matShoe);
+      shoeR.position.set(0, -0.78, 0.05);
+      legR.add(legRMesh, shoeR);
+
+      // Buste + tête + coiffure
+      const torso = new THREE.Mesh(torsoGeo, coatMat);
+      torso.position.y = 1.18;
+      const head = new THREE.Mesh(headGeo, matSkin);
+      head.position.y = 1.72;
+      const hair = new THREE.Mesh(hairGeo, hairMat);
+      hair.position.y = 1.75;
+      hair.rotation.x = -0.18;
+
+      // Bras articulés autour des épaules (y = 1.44)
+      const armL = new THREE.Group();
+      armL.position.set(-0.31, 1.44, 0);
+      const armLMesh = new THREE.Mesh(armGeo, coatMat);
+      armLMesh.position.y = -0.28;
+      armL.add(armLMesh);
+
+      const armR = new THREE.Group();
+      armR.position.set(0.31, 1.44, 0);
+      const armRMesh = new THREE.Mesh(armGeo, coatMat);
+      armRMesh.position.y = -0.28;
+      armR.add(armRMesh);
+
+      if (withBag) {
+        const bagGeo = new THREE.BoxGeometry(0.14, 0.28, 0.24);
+        disposableGeos.push(bagGeo);
+        const bag = new THREE.Mesh(bagGeo, matBag);
+        bag.position.set(0.06, -0.52, 0.04);
+        armR.add(bag);
+      }
+
+      root.add(legL, legR, torso, head, hair, armL, armR);
+      group.add(root);
+      return { root, legL, legR, armL, armR };
+    }
+
+    // Couple côte à côte (échelle ~3,2× pour rester lisible d'en haut sans écraser les rues !)
+    const him = createWalker({ offsetX: -0.92, heightScale: 3.3, coatMat: matCoatHim, pantsMat: matPantsHim, hairMat: matHairDark, withBag: false });
+    const her = createWalker({ offsetX: +0.92, heightScale: 3.1, coatMat: matCoatHer, pantsMat: matPantsHer, hairMat: matHairAuburn, withBag: true });
+
+    return { group, him, her, halo };
+  }
 
   // --- MOTEUR AUDIO & PHOTOS DU MODE CINÉMA (CHARGEMENT PARESSEUX) ---
   const PREVIEW_SPEEDS = [1, 1.5, 2];
@@ -221,6 +368,9 @@ export function createItineraryPlanner({
 
   let musicAudio = null;
   let musicVolumeCurrent = 0;
+  const voiceManifestCache = { fr: null, en: null };
+  const voiceManifestPromise = { fr: null, en: null };
+  let romaneVoiceAudio = null;
   let photoManifestCache = null;
   let photoManifestPromise = null;
   let preferredCinemaVoice = null;
@@ -230,9 +380,19 @@ export function createItineraryPlanner({
   let activeUtterance = null; // Référence forte : empêche le GC Chromium de couper la voix off !
   let pendingCinemaLine = null; // File sans coupure si une phrase finit pendant une transition de phase
 
-  function pickCinemaFrenchVoice() {
+  function pickCinemaVoice() {
     if (!hasSpeech) return null;
     const voices = window.speechSynthesis.getVoices() || [];
+    if (isEn()) {
+      const en = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
+      if (!en.length) return null;
+      return (
+        en.find((v) => /natural|online|neural|google/i.test(v.name) && /en[-_](us|gb)/i.test(v.lang)) ||
+        en.find((v) => /natural|online|neural|google/i.test(v.name)) ||
+        en.find((v) => /en[-_]us/i.test(v.lang)) ||
+        en[0]
+      );
+    }
     const fr = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('fr'));
     if (!fr.length) return null;
     return (
@@ -245,9 +405,9 @@ export function createItineraryPlanner({
   }
 
   if (hasSpeech) {
-    preferredCinemaVoice = pickCinemaFrenchVoice();
+    preferredCinemaVoice = pickCinemaVoice();
     window.speechSynthesis.addEventListener('voiceschanged', () => {
-      preferredCinemaVoice = pickCinemaFrenchVoice();
+      preferredCinemaVoice = pickCinemaVoice();
     });
   }
 
@@ -278,6 +438,44 @@ export function createItineraryPlanner({
     return fallbackKey ? steps[fallbackKey][0] : null;
   }
 
+  function ensureVoiceManifest(lang = getLang()) {
+    const key = lang === 'en' ? 'en' : 'fr';
+    if (voiceManifestCache[key] !== null) return Promise.resolve(voiceManifestCache[key] || null);
+    if (voiceManifestPromise[key]) return voiceManifestPromise[key];
+    if (typeof fetch !== 'function') return Promise.resolve(null);
+    const url = key === 'en' ? './audio/en/itinerary/manifest.json' : './audio/romane/manifest.json';
+    voiceManifestPromise[key] = fetch(url)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        voiceManifestCache[key] = data && data.tracks ? data : false;
+        return voiceManifestCache[key] || null;
+      })
+      .catch(() => {
+        voiceManifestCache[key] = false;
+        return null;
+      });
+    return voiceManifestPromise[key];
+  }
+
+  function resolveRomaneTrackKey(kind, route, plan, idx) {
+    if (kind === 'stop') {
+      const stop = route?.stops?.[idx];
+      return stop ? `stop/${stop.id}` : null;
+    }
+    if (kind === 'leg') {
+      const lunch = plan?.schedule?.lunchBreak;
+      if (lunch && lunch.afterStopIdx === idx && lunch.spot?.id) {
+        return `lunch/${lunch.spot.id}`;
+      }
+      const leg = route?.legs?.[idx];
+      if (leg?.crossesBridge) {
+        return `transition/bridge-${idx % 2}`;
+      }
+      return `transition/walk-${idx % 6}`;
+    }
+    return null;
+  }
+
   function ensureMusicAudio() {
     if (musicAudio || typeof Audio === 'undefined') return musicAudio;
     // Chargement strictement à la demande : 0 octet téléchargé tant que le mode Cinéma n'est pas lancé
@@ -297,9 +495,13 @@ export function createItineraryPlanner({
     activePresetId: null,
     customStopIds: ['louvre', 'notre-dame', 'pantheon'],
     durationMode: 'half', // 'half' (4h = 240m) | 'full' (8h = 480m)
+    startHour: 9.5, // 09h30 par défaut (horaires réalistes cumulés)
+    includeLunch: true, // Pause déjeuner conseillée (1h15) dès que le parcours croise midi
+    lunchChoiceIdx: 0, // Permet de basculer entre les 3 meilleures brasseries proches
     autoOptimize: true,
     includedSuggestionIds: new Set(),
     activeRoute: null,
+    activeSchedule: null,
     routeVisible: true,
     suggestions: [],
     isLoadingGraph: false,
@@ -319,8 +521,6 @@ export function createItineraryPlanner({
       isSpeaking: false,
       drawerWasOpen: false,
       blendInRemaining: 0,
-      startHour: 9.0,
-      endHour: 21.15,
       plan: null,
       lastPostcardIdx: -1,
       postcardVisible: false,
@@ -328,6 +528,80 @@ export function createItineraryPlanner({
       lookTargetSmooth: new THREE.Vector3(),
     },
   };
+
+  /**
+   * Calcule l'emploi du temps RÉEL cumulé (visites + marche réelle + pause déjeuner conseillée 1h15 si le créneau croise midi).
+   */
+  function computeItinerarySchedule(route) {
+    if (!route || !route.stops || route.stops.length === 0) return null;
+    const stops = route.stops;
+    const legs = route.legs || [];
+    const startH = state.startHour;
+    const stopTimes = [];
+    let clockH = startH;
+    let lunchBreak = null;
+
+    for (let i = 0; i < stops.length; i++) {
+      const visitMin = stops[i].visitMinutes || 45;
+      const arriveH = clockH;
+      const departH = arriveH + visitMin / 60;
+      stopTimes.push({ arriveH, departH, visitMin });
+      clockH = departH;
+
+      if (i < legs.length) {
+        const walkMin = legs[i].walkMinutes || 10;
+        const nextVisitMin = stops[i + 1].visitMinutes || 45;
+        const nextDepartIfNoLunch = clockH + (walkMin + nextVisitMin) / 60;
+
+        // Insère une vraie pause déjeuner (1h15) au créneau le plus naturel autour de midi (11h30–14h00)
+        const shouldInsertLunch =
+          state.includeLunch &&
+          !lunchBreak &&
+          startH <= 13.0 &&
+          ((clockH >= 11.7 && clockH <= 14.0) || (clockH >= 11.15 && nextDepartIfNoLunch >= 13.15));
+
+        if (shouldInsertLunch) {
+          const curWalkPos = getStopWalkCoords(stops[i]).pos;
+          const nxtWalkPos = getStopWalkCoords(stops[i + 1]).pos;
+          const refX = curWalkPos.x * 0.65 + nxtWalkPos.x * 0.35;
+          const refZ = curWalkPos.z * 0.65 + nxtWalkPos.z * 0.35;
+
+          const ranked = PARIS_LUNCH_SPOTS
+            .map((spot) => {
+              const d = Math.hypot(spot.pos.x - refX, spot.pos.z - refZ);
+              return { ...spot, distM: Math.round(d), walkMin: Math.max(1, Math.round(d / 75)) };
+            })
+            .sort((a, b) => a.distM - b.distM)
+            .slice(0, 3);
+
+          const picked = ranked[state.lunchChoiceIdx % ranked.length] || ranked[0];
+          const lunchStartH = clockH;
+          const lunchEndH = lunchStartH + LUNCH_DURATION_MIN / 60;
+          lunchBreak = {
+            afterStopIdx: i,
+            startH: lunchStartH,
+            endH: lunchEndH,
+            durationMin: LUNCH_DURATION_MIN,
+            spot: picked,
+            alternatives: ranked,
+          };
+          clockH = lunchEndH;
+        }
+
+        clockH += walkMin / 60;
+      }
+    }
+
+    const endH = stopTimes[stopTimes.length - 1]?.departH || startH;
+    const totalRealMinutes = Math.round((endH - startH) * 60);
+    return {
+      startH,
+      endH,
+      stopTimes,
+      lunchBreak,
+      totalRealMinutes,
+    };
+  }
 
   function syncRouteVisibilityUI() {
     const hasRoute = Boolean(state.activeRoute);
@@ -341,15 +615,15 @@ export function createItineraryPlanner({
     if (ui.btnItineraryToggleVis) {
       ui.btnItineraryToggleVis.setAttribute('aria-pressed', String(vis));
       ui.btnItineraryToggleVis.title = vis
-        ? 'Masquer le tracé 3D sans perdre ton itinéraire'
-        : 'Réafficher le tracé 3D sur Paris';
+        ? (isEn() ? 'Hide 3D route without losing your itinerary' : 'Masquer le tracé 3D sans perdre ton itinéraire')
+        : (isEn() ? 'Show 3D route on Paris' : 'Réafficher le tracé 3D sur Paris');
     }
     if (ui.itineraryToggleVisLabel) {
-      ui.itineraryToggleVisLabel.textContent = vis ? 'Masquer le tracé' : 'Afficher le tracé';
+      ui.itineraryToggleVisLabel.textContent = vis ? t('itinHideRoute') : t('itinShowRoute');
     }
     if (ui.btnItineraryDrawerVis) {
       ui.btnItineraryDrawerVis.setAttribute('aria-pressed', String(vis));
-      ui.btnItineraryDrawerVis.textContent = vis ? 'Masquer' : 'Afficher';
+      ui.btnItineraryDrawerVis.textContent = vis ? t('itinHide') : t('itinShow');
     }
   }
 
@@ -357,7 +631,11 @@ export function createItineraryPlanner({
     state.routeVisible = Boolean(visible);
     syncRouteVisibilityUI();
     if (state.activeRoute) {
-      announceStatus(state.routeVisible ? 'Tracé 3D affiché sur Paris.' : 'Tracé 3D masqué (itinéraire conservé).');
+      announceStatus(
+        state.routeVisible
+          ? (isEn() ? '3D route shown on Paris.' : 'Tracé 3D affiché sur Paris.')
+          : (isEn() ? '3D route hidden (itinerary kept).' : 'Tracé 3D masqué (itinéraire conservé).')
+      );
     }
   }
 
@@ -376,7 +654,7 @@ export function createItineraryPlanner({
     routeTotal3DLen = 0;
     routeRibbonMeta = null;
     stepSprites = [];
-    cometMesh = null;
+    walkerCouple = null;
   }
 
   function setRibbonDrawFraction(frac) {
@@ -434,7 +712,7 @@ export function createItineraryPlanner({
     const pts3D = [];
     const legPtEndIdx = [];
     const push3D = (x, z, onBridge = false) => {
-      const y = onBridge ? 3.25 : getParisElevation(x, z) + 2.55;
+      const y = onBridge ? 4.88 : getParisElevation(x, z) + 0.62;
       const last = pts3D[pts3D.length - 1];
       if (!last || Math.hypot(x - last.x, z - last.z) > 0.8) {
         pts3D.push(new THREE.Vector3(x, y, z));
@@ -442,7 +720,7 @@ export function createItineraryPlanner({
     };
 
     for (let l = 0; l < routeResult.legs.length; l++) {
-      const beveled = buildBeveledStreetPolyline(routeResult.legs[l].points, 2.8);
+      const beveled = buildBeveledStreetPolyline(routeResult.legs[l].points, 2.2);
       for (let i = 0; i < beveled.length; i++) {
         const cur = beveled[i];
         if (i > 0) {
@@ -470,11 +748,12 @@ export function createItineraryPlanner({
           pathCurve.add(new THREE.LineCurve3(pts3D[i], pts3D[i + 1]));
         }
       }
-      const tubularSegs = Math.min(1200, Math.max(120, Math.round(routeResult.totalDistanceM / 9)));
+      const tubularSegs = Math.min(1400, Math.max(140, Math.round(routeResult.totalDistanceM / 8)));
       const radialSegs = 8;
 
-      const coreGeo = new THREE.TubeGeometry(pathCurve, tubularSegs, 2.3, radialSegs, false);
-      const haloGeo = new THREE.TubeGeometry(pathCurve, tubularSegs, 4.8, radialSegs, false);
+      // Ruban doré élégant posé au ras des vraies rues (rayon 1,25 m + halo doux 2,6 m)
+      const coreGeo = new THREE.TubeGeometry(pathCurve, tubularSegs, 1.25, radialSegs, false);
+      const haloGeo = new THREE.TubeGeometry(pathCurve, tubularSegs, 2.6, radialSegs, false);
       disposableGeos.push(coreGeo, haloGeo);
 
       const coreMesh = new THREE.Mesh(coreGeo, matRouteCore);
@@ -483,14 +762,14 @@ export function createItineraryPlanner({
       haloMesh.renderOrder = 2;
       routeGroup.add(haloMesh, coreMesh);
 
-      // Comète lumineuse animée parcourant l'itinéraire dans le sens de marche
-      const cometGeo = new THREE.SphereGeometry(5.2, 12, 10);
-      disposableGeos.push(cometGeo);
-      cometMesh = new THREE.Mesh(cometGeo, matComet);
-      cometMesh.renderOrder = 5;
-      routeGroup.add(cometMesh);
+      // Petit couple de promeneurs parisiens articulés marchant côte à côte le long des rues !
+      walkerCouple = buildWalkingCoupleGroup();
+      walkerCouple.group.position.copy(pts3D[0]);
+      walkerLastPos.copy(pts3D[0]);
+      walkerPhase = 0;
+      routeGroup.add(walkerCouple.group);
 
-      // Pré-échantillonnage uniforme pour la comète & le tracé progressif en Mode Cinéma
+      // Pré-échantillonnage uniforme pour le couple marcheur & le tracé progressif en Mode Cinéma
       routeSampledPts = pts3D;
       routeCumDist = [0];
       let acc = 0;
@@ -499,7 +778,7 @@ export function createItineraryPlanner({
         routeCumDist.push(acc);
       }
       routeTotal3DLen = acc;
-      cometProgress = 0;
+      walkerProgress = 0;
 
       const legFracs = [];
       let prevFrac = 0;
@@ -522,20 +801,20 @@ export function createItineraryPlanner({
       beam.position.set(stop.pos.x, stop.pos.y + beamH * 0.5 + 2, stop.pos.z);
       routeGroup.add(beam);
 
-      // Anneau lumineux placé proprement sur l'entrée de rue (ancre OSM) pour raccorder net le ruban au monument
+      // Anneau lumineux posé proprement au ras de la rue (ancre OSM) pour raccorder net le ruban au monument
       const anchor =
         idx === 0
           ? routeResult.legs[0]?.startAnchor || stop.pos
           : routeResult.legs[idx - 1]?.endAnchor || stop.pos;
       const anchorY = getParisElevation(anchor.x, anchor.z);
-      const ringGeo = new THREE.RingGeometry(8.5, 13.5, 28);
+      const ringGeo = new THREE.RingGeometry(5.2, 7.8, 28);
       ringGeo.rotateX(-Math.PI * 0.5);
       disposableGeos.push(ringGeo);
       const ring = new THREE.Mesh(ringGeo, matRouteCore);
-      ring.position.set(anchor.x, anchorY + 3.6, anchor.z);
+      ring.position.set(anchor.x, anchorY + 0.42, anchor.z);
       routeGroup.add(ring);
 
-      const tex = createStepBadgeTexture(idx + 1, stop.shortName);
+      const tex = createStepBadgeTexture(idx + 1, getMonumentText(stop).shortName);
       const spMat = new THREE.SpriteMaterial({
         map: tex,
         transparent: true,
@@ -628,10 +907,11 @@ export function createItineraryPlanner({
     return PREVIEW_SPEEDS[state.preview.speedIdx] || 1;
   }
 
-  function firstSentence(text, maxLen = 175) {
+  function firstSentence(text, maxLen = 420) {
     const clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!clean) return '';
-    const m = clean.match(/^[^.!?]+[.!?]/);
+    // Conserve la première phrase COMPLÈTE (sans jamais tronquer brutalement en milieu de phrase !)
+    const m = clean.match(/^.+?[.!?](?=\s|$)/);
     let s = m ? m[0].trim() : clean;
     if (s.length > maxLen) {
       s = `${s.slice(0, maxLen - 1).replace(/\s+\S*$/, '')}…`;
@@ -643,6 +923,9 @@ export function createItineraryPlanner({
     const totalMin = Math.round(hourFloat * 60 / 5) * 5;
     const h = Math.floor(totalMin / 60);
     const m = totalMin % 60;
+    if (isEn()) {
+      return m === 0 ? `${h} o'clock` : `${h}:${String(m).padStart(2, '0')}`;
+    }
     if (m === 0) return `${h} heures`;
     return `${h} heures ${m}`;
   }
@@ -659,6 +942,15 @@ export function createItineraryPlanner({
     speechToken++;
     pendingCinemaLine = null;
     activeUtterance = null;
+    if (romaneVoiceAudio) {
+      try {
+        romaneVoiceAudio.pause();
+        romaneVoiceAudio.onended = null;
+        romaneVoiceAudio.onerror = null;
+      } catch {
+        // Ignore
+      }
+    }
     if (speechSafetyTimer) {
       clearTimeout(speechSafetyTimer);
       speechSafetyTimer = null;
@@ -677,27 +969,18 @@ export function createItineraryPlanner({
     }
   }
 
-  function speakCinemaLine(text, { interrupt = true } = {}) {
+  function speakCinemaLine(text, { interrupt = true, trackKey = null } = {}) {
     const pv = state.preview;
-    if (!text || pv.voiceMuted || !pv.active || pv.paused || !hasSpeech) return;
+    if ((!text && !trackKey) || pv.voiceMuted || !pv.active || pv.paused) return;
 
     // Sans coupure lors d'une transition automatique : si une phrase parle encore, on la laisse finir !
     if (!interrupt && pv.isSpeaking) {
-      pendingCinemaLine = text;
+      pendingCinemaLine = { text, trackKey };
       return;
     }
 
     cancelCinemaSpeech();
     const token = speechToken;
-    if (!preferredCinemaVoice) {
-      preferredCinemaVoice = pickCinemaFrenchVoice();
-    }
-
-    const sentences = splitCinemaSentences(text);
-    if (!sentences.length) return;
-
-    let idx = 0;
-    pv.isSpeaking = true;
 
     const finishAll = () => {
       if (token !== speechToken) return;
@@ -713,11 +996,50 @@ export function createItineraryPlanner({
         speechNextDelayTimer = setTimeout(() => {
           speechNextDelayTimer = null;
           if (token === speechToken && pv.active && !pv.paused && !pv.voiceMuted) {
-            speakCinemaLine(queued, { interrupt: true });
+            speakCinemaLine(queued.text, { interrupt: true, trackKey: queued.trackKey });
           }
         }, 280);
       }
     };
+
+    // 1. Priorité absolue : voix naturelle Gradium pré-enregistrée (FR: Romane / EN: Everly)
+    const activeVoiceManifest = voiceManifestCache[getLang()];
+    const romaneTrack = trackKey && activeVoiceManifest && activeVoiceManifest.tracks ? activeVoiceManifest.tracks[trackKey] : null;
+    if (romaneTrack && romaneTrack.file && typeof Audio !== 'undefined') {
+      if (!romaneVoiceAudio) {
+        romaneVoiceAudio = new Audio();
+      }
+      const rel = String(romaneTrack.file).replace(/^\.?\//, '');
+      romaneVoiceAudio.src = `./${rel}`;
+      const spd = getPreviewSpeed();
+      romaneVoiceAudio.playbackRate = spd >= 2 ? 1.15 : spd >= 1.5 ? 1.07 : 1.0;
+      romaneVoiceAudio.volume = 0.96;
+      pv.isSpeaking = true;
+
+      let settled = false;
+      const doneAudio = () => {
+        if (settled || token !== speechToken) return;
+        settled = true;
+        finishAll();
+      };
+      romaneVoiceAudio.onended = doneAudio;
+      romaneVoiceAudio.onerror = doneAudio;
+      speechSafetyTimer = setTimeout(doneAudio, Math.max(12000, ((romaneTrack.duration || 10) + 4) * 1000));
+      romaneVoiceAudio.play().catch(doneAudio);
+      return;
+    }
+
+    // 2. Repli Web Speech API si la piste n'est pas encore générée
+    if (!text || !hasSpeech) return;
+    if (!preferredCinemaVoice) {
+      preferredCinemaVoice = pickCinemaVoice();
+    }
+
+    const sentences = splitCinemaSentences(text);
+    if (!sentences.length) return;
+
+    let idx = 0;
+    pv.isSpeaking = true;
 
     const speakNext = () => {
       if (token !== speechToken || !pv.active || pv.paused || pv.voiceMuted) {
@@ -731,7 +1053,7 @@ export function createItineraryPlanner({
 
       const sentence = sentences[idx];
       const utt = new SpeechSynthesisUtterance(sentence);
-      utt.lang = 'fr-FR';
+      utt.lang = isEn() ? 'en-US' : 'fr-FR';
       const spd = getPreviewSpeed();
       utt.rate = spd >= 2 ? 1.15 : spd >= 1.5 ? 1.07 : 1.0;
       utt.pitch = 1.0;
@@ -773,44 +1095,79 @@ export function createItineraryPlanner({
 
   function buildStopNarration(route, plan, stopIdx) {
     const stop = route.stops[stopIdx];
+    const mt = getMonumentText(stop);
     const hour = plan.stopHours[stopIdx];
     const spokenTime = formatSpokenHour(hour);
-    const teaser = firstSentence(stop.summary, 138);
+    const teaser = firstSentence(mt.summary);
     const isFirst = stopIdx === 0;
     const isLast = stopIdx === route.stops.length - 1;
 
+    if (isEn()) {
+      if (isFirst) return `${spokenTime}: your day in Paris begins at ${mt.name}. ${teaser}`;
+      if (isLast && hour >= 19.6) return `${spokenTime}: night falls over Paris as the lights glow around ${mt.name}. ${teaser}`;
+      if (hour >= 18.0 && hour < 19.8) return `${spokenTime}, golden hour: arriving at ${mt.name}. ${teaser}`;
+      return `${spokenTime}: arriving at ${mt.name}. ${teaser}`;
+    }
+
     if (isFirst) {
-      return `${spokenTime} : début de ta journée à Paris devant ${stop.name}. ${teaser}`;
+      return `${spokenTime} : début de ta journée à Paris devant ${mt.name}. ${teaser}`;
     }
     if (isLast && hour >= 19.6) {
-      return `${spokenTime} : la nuit tombe sur Paris et les illuminations s’allument devant ${stop.name}. ${teaser}`;
+      return `${spokenTime} : la nuit tombe sur Paris et les illuminations s’allument devant ${mt.name}. ${teaser}`;
     }
     if (hour >= 18.0 && hour < 19.8) {
-      return `${spokenTime}, à l’heure dorée : arrivée à ${stop.name}. ${teaser}`;
+      return `${spokenTime}, à l’heure dorée : arrivée à ${mt.name}. ${teaser}`;
     }
-    return `${spokenTime} : arrivée à ${stop.name}. ${teaser}`;
+    return `${spokenTime} : arrivée à ${mt.name}. ${teaser}`;
   }
 
-  function buildLegNarration(route, legIdx) {
+  function buildLegNarration(route, plan, legIdx) {
     const leg = route.legs[legIdx];
     const nextStop = route.stops[legIdx + 1];
     if (!leg || !nextStop) return '';
+    const nextMt = getMonumentText(nextStop);
 
     const namedStreets = (leg.streets || []).filter((s) => s && s.length > 2).slice(0, 2);
+    const lunch = plan?.schedule?.lunchBreak;
+
+    if (isEn()) {
+      const walkTxt = leg.walkMinutes <= 1 ? 'a short stroll' : `${leg.walkMinutes} minutes on foot`;
+      const lunchPrefix =
+        lunch && lunch.afterStopIdx === legIdx
+          ? `After a recommended lunch break at ${getLunchSpotText(lunch.spot).name}, `
+          : '';
+      if (namedStreets.length >= 2) {
+        const via = `${namedStreets[0]} and ${namedStreets[1]}`;
+        const body = leg.crossesBridge
+          ? `we cross the Seine towards ${nextMt.shortName} via ${via}, ${walkTxt}.`
+          : `heading to ${nextMt.shortName} via ${via}, ${walkTxt}.`;
+        return lunchPrefix ? `${lunchPrefix}${body}` : body.charAt(0).toUpperCase() + body.slice(1);
+      }
+      const fallback = `on our way to ${nextMt.shortName}, ${walkTxt}.`;
+      return lunchPrefix ? `${lunchPrefix}${fallback}` : fallback.charAt(0).toUpperCase() + fallback.slice(1);
+    }
+
     const walkTxt = leg.walkMinutes <= 1 ? 'quelques pas' : `${leg.walkMinutes} minutes à pied`;
+    const lunchPrefix =
+      lunch && lunch.afterStopIdx === legIdx
+        ? `Après une pause déjeuner conseillée au ${lunch.spot.name} (${formatSpokenHour(lunch.startH)} à ${formatSpokenHour(lunch.endH)}), `
+        : '';
 
     if (namedStreets.length >= 2) {
       const via = `${namedStreets[0]} et ${namedStreets[1]}`;
-      return leg.crossesBridge
-        ? `On traverse la Seine vers ${nextStop.shortName} par ${via}, ${walkTxt}.`
-        : `Cap sur ${nextStop.shortName} par ${via}, ${walkTxt}.`;
+      const body = leg.crossesBridge
+        ? `on traverse la Seine vers ${nextMt.shortName} par ${via}, ${walkTxt}.`
+        : `cap sur ${nextMt.shortName} par ${via}, ${walkTxt}.`;
+      return lunchPrefix ? `${lunchPrefix}${body}` : body.charAt(0).toUpperCase() + body.slice(1);
     }
     if (namedStreets.length === 1) {
-      return leg.crossesBridge
-        ? `Traversée de la Seine vers ${nextStop.shortName} par ${namedStreets[0]}, ${walkTxt}.`
-        : `En route vers ${nextStop.shortName} par ${namedStreets[0]}, ${walkTxt}.`;
+      const body = leg.crossesBridge
+        ? `traversée de la Seine vers ${nextMt.shortName} par ${namedStreets[0]}, ${walkTxt}.`
+        : `en route vers ${nextMt.shortName} par ${namedStreets[0]}, ${walkTxt}.`;
+      return lunchPrefix ? `${lunchPrefix}${body}` : body.charAt(0).toUpperCase() + body.slice(1);
     }
-    return `En route vers ${nextStop.shortName}, à ${walkTxt}.`;
+    const fallback = `en route vers ${nextMt.shortName}, à ${walkTxt}.`;
+    return lunchPrefix ? `${lunchPrefix}${fallback}` : fallback.charAt(0).toUpperCase() + fallback.slice(1);
   }
 
   function buildSmoothedLegCurve(leg) {
@@ -899,24 +1256,16 @@ export function createItineraryPlanner({
       return { radius, orbitHeight, targetHeight, entryAngle, sweepRad };
     });
 
-    // 3. Emploi du temps réaliste de la journée (09h00 -> 21h09 illuminations nocturnes)
-    const weights = [];
-    let totalWeight = 0;
-    for (let i = 0; i < stops.length - 1; i++) {
-      const w = Math.max(25, (stops[i].visitMinutes || 45) + (legs[i]?.walkMinutes || 12) * 1.4);
-      weights.push(w);
-      totalWeight += w;
-    }
-    const startH = state.preview.startHour;
-    const endH = state.preview.endHour;
-    const stopHours = [startH];
-    let accW = 0;
-    for (let i = 0; i < weights.length; i++) {
-      accW += weights[i];
-      stopHours.push(THREE.MathUtils.lerp(startH, endH, totalWeight > 0 ? accW / totalWeight : (i + 1) / weights.length));
-    }
+    // 3. Emploi du temps RÉEL cumulé (vraies durées de visite + vraie marche + pause déjeuner conseillée !)
+    const schedule = state.activeSchedule || computeItinerarySchedule(route);
+    const stopHours = schedule
+      ? schedule.stopTimes.map((st) => st.arriveH)
+      : stops.map((_, i) => state.startHour + i * 1.15);
+    const stopDepartHours = schedule
+      ? schedule.stopTimes.map((st) => st.departH)
+      : stopHours.map((h, i) => h + (stops[i].visitMinutes || 45) / 60);
 
-    return { legCurves, stopSpecs, stopHours, reduced };
+    return { legCurves, stopSpecs, stopHours, stopDepartHours, schedule, reduced };
   }
 
   function evaluateStopPose(route, plan, stopIdx, progress01, outCam, outLook) {
@@ -993,30 +1342,31 @@ export function createItineraryPlanner({
     state.preview.lastPostcardIdx = stopIdx;
     const total = route.stops.length;
     const timeStr = lighting.formatHour(plan.stopHours[stopIdx]);
+    const mt = getMonumentText(stop);
 
     if (ui.postcardStepBadge) {
-      ui.postcardStepBadge.textContent = `Étape ${stopIdx + 1} / ${total} • ${timeStr}`;
+      ui.postcardStepBadge.textContent = t('itinPostcardStep', { i: stopIdx + 1, n: total, time: timeStr });
     }
     if (ui.postcardTitle) {
-      ui.postcardTitle.textContent = stop.name;
+      ui.postcardTitle.textContent = mt.name;
     }
     if (ui.postcardMeta) {
-      ui.postcardMeta.textContent = `${stop.district} • Visite ~${stop.visitMinutes} min`;
+      ui.postcardMeta.textContent = `${mt.district} • ${t('itinVisitMin', { m: stop.visitMinutes })}`;
     }
     if (ui.postcardRouteChip) {
       if (stopIdx === 0) {
-        ui.postcardRouteChip.textContent = 'Départ de ta journée dans Paris';
+        ui.postcardRouteChip.textContent = t('itinDayStart');
       } else {
         const prevLeg = route.legs[stopIdx - 1];
         const via =
           prevLeg && prevLeg.streets && prevLeg.streets.length > 0
-            ? `Via ${prevLeg.streets.slice(0, 2).join(' → ')}`
-            : `${prevLeg?.walkMinutes || 10} min à pied`;
+            ? t('itinVia', { streets: prevLeg.streets.slice(0, 2).join(' → ') })
+            : t('itinWalkAway', { m: prevLeg?.walkMinutes || 10 });
         ui.postcardRouteChip.textContent = via;
       }
     }
     if (ui.postcardSummary) {
-      ui.postcardSummary.textContent = firstSentence(stop.summary, 138);
+      ui.postcardSummary.textContent = firstSentence(mt.summary);
     }
 
     const photo = resolveMonumentPhoto(stop.id);
@@ -1139,14 +1489,15 @@ export function createItineraryPlanner({
     const fracs = routeRibbonMeta.legFracs;
     if (!fracs.length) return 1;
     if (pv.phase === 'stop') {
-      if (pv.stopIdx <= 0) return 0.025;
+      if (pv.stopIdx <= 0) return 0.002;
       const legInfo = fracs[Math.min(fracs.length - 1, pv.stopIdx - 1)];
       return legInfo ? legInfo.end : 1;
     }
     const legInfo = fracs[Math.min(fracs.length - 1, pv.legIdx)];
     if (!legInfo) return 1;
     const s = smootherstep(pv.t);
-    return Math.min(1, THREE.MathUtils.lerp(legInfo.start, legInfo.end, s) + 0.035);
+    // Arrêt exact sur legInfo.end (ZÉRO dépassement +0,035 et ZÉRO retour arrière à l'arrivée !)
+    return THREE.MathUtils.clamp(THREE.MathUtils.lerp(legInfo.start, legInfo.end, s), 0.002, 1);
   }
 
   function jumpToPreviewStop(targetIdx) {
@@ -1167,6 +1518,15 @@ export function createItineraryPlanner({
     pv.camPosSmooth.copy(camera.position);
     pv.lookTargetSmooth.copy(controller.orbit.target);
 
+    if (state.isOpen) {
+      state.isOpen = false;
+      if (ui.itineraryDrawer) ui.itineraryDrawer.hidden = true;
+      if (ui.btnItineraryMenu) {
+        ui.btnItineraryMenu.classList.remove('active');
+        ui.btnItineraryMenu.setAttribute('aria-expanded', 'false');
+      }
+    }
+    pv.pausedByDrawer = false;
     if (pv.paused) {
       pv.paused = false;
       controller.setExternalCameraControl(true);
@@ -1179,7 +1539,9 @@ export function createItineraryPlanner({
     updatePostcardContent(clamped);
     setPostcardVisible(true);
     updatePreviewHUD();
-    speakCinemaLine(buildStopNarration(state.activeRoute, pv.plan, clamped));
+    speakCinemaLine(buildStopNarration(state.activeRoute, pv.plan, clamped), {
+      trackKey: resolveRomaneTrackKey('stop', state.activeRoute, pv.plan, clamped),
+    });
   }
 
   // --- PRÉVISUALISATION CINÉMA 3D + MUSIQUE + VOIX OFF + SOLEIL (9h00 -> 21h09) ---
@@ -1232,11 +1594,11 @@ export function createItineraryPlanner({
     pv.lookTargetSmooth.copy(controller.orbit.target);
     controller.setExternalCameraControl(true);
 
-    // Démarre à 09h00 devant la 1re étape + ruban doré progressif
+    // Démarre à l'heure réelle de départ devant la 1re étape (ruban prêt à se dérouler sans dépassement)
     setRouteVisible(true);
     lighting.setTimeOfDay(plan.stopHours[0]);
     onSyncSunUI?.();
-    setRibbonDrawFraction(0.025);
+    setRibbonDrawFraction(0.002);
 
     // Lance la bande-son parisienne (lazy-loaded) avec fondu d'entrée progressif
     const audio = ensureMusicAudio();
@@ -1259,19 +1621,34 @@ export function createItineraryPlanner({
     updatePostcardContent(0);
     setPostcardVisible(true);
 
-    // Voix off guide touristique en français (départ 9h00)
-    speakCinemaLine(buildStopNarration(state.activeRoute, plan, 0));
+    // Voix off guide touristique (FR: Romane / EN: Everly Gradium si disponible, sinon voix navigateur)
+    ensureVoiceManifest(getLang()).finally(() => {
+      if (!state.preview.active || state.preview.stopIdx !== 0 || state.preview.phase !== 'stop') return;
+      speakCinemaLine(buildStopNarration(state.activeRoute, plan, 0), {
+        trackKey: resolveRomaneTrackKey('stop', state.activeRoute, plan, 0),
+      });
+    });
   }
 
   function togglePauseDayPreview() {
     const pv = state.preview;
     if (!pv.active) return;
     pv.paused = !pv.paused;
+    pv.pausedByDrawer = false;
     if (pv.paused) {
       cancelCinemaSpeech();
       // Libère OrbitControls pendant la pause pour explorer librement le panorama
       controller.setExternalCameraControl(false, pv.lookTargetSmooth);
     } else {
+      // Referme automatiquement le tiroir Itinéraires lorsqu'on reprend l'aperçu 3D plein écran
+      if (state.isOpen) {
+        state.isOpen = false;
+        if (ui.itineraryDrawer) ui.itineraryDrawer.hidden = true;
+        if (ui.btnItineraryMenu) {
+          ui.btnItineraryMenu.classList.remove('active');
+          ui.btnItineraryMenu.setAttribute('aria-expanded', 'false');
+        }
+      }
       pv.camPosSmooth.copy(camera.position);
       pv.lookTargetSmooth.copy(controller.orbit.target);
       pv.blendInRemaining = 0.85;
@@ -1340,15 +1717,18 @@ export function createItineraryPlanner({
     ui.itineraryPreviewBar.hidden = !pv.active;
     if (ui.btnItineraryPreview) {
       ui.btnItineraryPreview.classList.toggle('active', pv.active);
-      ui.btnItineraryPreview.querySelector('span').textContent = pv.active
-        ? 'Arrêter l’aperçu 3D'
-        : 'Prévisualiser ma journée en 3D';
+      ui.btnItineraryPreview.querySelector('span').textContent = !pv.active
+        ? t('itinPreviewStart')
+        : pv.paused
+          ? t('itinPreviewResume')
+          : t('itinPreviewStop');
     }
     if (!pv.active || !state.activeRoute) return;
 
     const stops = state.activeRoute.stops;
     const stopIdx = Math.min(stops.length - 1, pv.phase === 'stop' ? pv.stopIdx : pv.legIdx + 1);
     const curStop = stops[stopIdx];
+    const curMt = getMonumentText(curStop);
     const timeStr = lighting.formatHour(lighting.state.hour);
 
     if (ui.itineraryPreviewClock) {
@@ -1357,17 +1737,17 @@ export function createItineraryPlanner({
     if (ui.itineraryPreviewTitle) {
       ui.itineraryPreviewTitle.textContent =
         pv.phase === 'stop'
-          ? `Étape ${stopIdx + 1}/${stops.length} • ${curStop.shortName}`
-          : `En route vers ${curStop.shortName}`;
+          ? t('itinStepTitle', { i: stopIdx + 1, n: stops.length, name: curMt.shortName })
+          : t('itinOnTheWay', { name: curMt.shortName });
     }
     if (ui.btnItineraryPreviewPause) {
-      ui.btnItineraryPreviewPause.textContent = pv.paused ? 'Reprendre' : 'Pause';
+      ui.btnItineraryPreviewPause.textContent = pv.paused ? t('itinResume') : t('itinPause');
     }
     if (ui.btnItineraryPreviewSpeed) {
       const spd = getPreviewSpeed();
-      const label = `${String(spd).replace('.', ',')}×`;
+      const label = isEn() ? `${spd}×` : `${String(spd).replace('.', ',')}×`;
       ui.btnItineraryPreviewSpeed.textContent = label;
-      ui.btnItineraryPreviewSpeed.setAttribute('aria-label', `Vitesse de lecture ${label}`);
+      ui.btnItineraryPreviewSpeed.setAttribute('aria-label', isEn() ? `Playback speed ${label}` : `Vitesse de lecture ${label}`);
     }
     if (ui.btnItineraryPreviewMusic) {
       const musicOn = !pv.musicMuted;
@@ -1401,18 +1781,71 @@ export function createItineraryPlanner({
       }
     }
 
-    // 1. Comète lumineuse le long du tracé 3D (suit la pointe du ruban en Mode Cinéma, sinon boucle douce)
-    if (cometMesh && routeTotal3DLen > 10) {
+    // 1. Petit couple de promeneurs parisiens marchant côte à côte le long du tracé 3D !
+    if (walkerCouple && routeTotal3DLen > 10) {
+      let curDist = 0;
+      let isWalking = false;
+
       if (pv.active) {
-        const tipDist = getRibbonFractionForState() * routeTotal3DLen;
-        cometMesh.position.copy(samplePointAtDist(tipDist));
+        curDist = getRibbonFractionForState() * routeTotal3DLen;
+        isWalking = pv.phase === 'travel' && !pv.paused;
       } else {
-        const speed = Math.max(140, routeTotal3DLen / 14);
-        cometProgress = (cometProgress + speed * clampedDt) % routeTotal3DLen;
-        cometMesh.position.copy(samplePointAtDist(cometProgress));
+        const patrolSpeed = Math.max(42, Math.min(95, routeTotal3DLen / 24));
+        walkerProgress = (walkerProgress + patrolSpeed * clampedDt) % routeTotal3DLen;
+        curDist = walkerProgress;
+        isWalking = true;
       }
-      const pulse = 1.0 + Math.sin(performance.now() * 0.006) * 0.16;
-      cometMesh.scale.setScalar(pulse);
+
+      const posNow = samplePointAtDist(curDist);
+      const posAhead = samplePointAtDist(Math.min(routeTotal3DLen, curDist + 4.0));
+      walkerCouple.group.position.set(posNow.x, posNow.y - 0.55, posNow.z);
+
+      let targetYaw = walkerYaw;
+      if (isWalking && Math.hypot(posAhead.x - posNow.x, posAhead.z - posNow.z) > 0.2) {
+        targetYaw = Math.atan2(posAhead.x - posNow.x, posAhead.z - posNow.z);
+      } else if (pv.active && pv.phase === 'stop' && state.activeRoute?.stops?.[pv.stopIdx]) {
+        // À l'arrêt devant un monument : le couple se tourne ensemble pour l'admirer !
+        const st = state.activeRoute.stops[pv.stopIdx];
+        targetYaw = Math.atan2(st.pos.x - posNow.x, st.pos.z - posNow.z);
+      }
+
+      // Lissage angulaire propre (plus court chemin sur [-PI, PI])
+      let dYaw = targetYaw - walkerYaw;
+      while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+      while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+      walkerYaw += dYaw * (1 - Math.exp(-8.5 * clampedDt));
+      walkerCouple.group.rotation.y = walkerYaw;
+
+      const movedM = posNow.distanceTo(walkerLastPos);
+      walkerLastPos.copy(posNow);
+
+      const animatePerson = (person, phaseOff, active) => {
+        if (active) {
+          const swing = Math.sin(walkerPhase + phaseOff) * 0.62;
+          person.legL.rotation.x = swing;
+          person.legR.rotation.x = -swing;
+          person.armL.rotation.x = -swing * 0.72;
+          person.armR.rotation.x = swing * 0.72;
+          person.root.position.y = Math.abs(Math.sin(walkerPhase + phaseOff)) * 0.24;
+        } else {
+          const relax = 1 - Math.exp(-9 * clampedDt);
+          person.legL.rotation.x = THREE.MathUtils.lerp(person.legL.rotation.x, 0, relax);
+          person.legR.rotation.x = THREE.MathUtils.lerp(person.legR.rotation.x, 0, relax);
+          person.armL.rotation.x = THREE.MathUtils.lerp(person.armL.rotation.x, 0, relax);
+          person.armR.rotation.x = THREE.MathUtils.lerp(person.armR.rotation.x, 0, relax);
+          person.root.position.y = THREE.MathUtils.lerp(person.root.position.y, 0, relax);
+        }
+      };
+
+      if (isWalking) {
+        const strideStep = movedM > 0.01 && movedM < 40 ? movedM * 0.55 : clampedDt * 8.0;
+        walkerPhase += strideStep;
+      }
+      animatePerson(walkerCouple.him, 0, isWalking);
+      animatePerson(walkerCouple.her, 0.55, isWalking);
+
+      const haloPulse = 1.0 + Math.sin(performance.now() * 0.005) * 0.12;
+      walkerCouple.halo.scale.setScalar(haloPulse);
     }
 
     // 2. Moteur Cinéma (survol spline lissé + orbite douce + soleil + carte postale + voix off)
@@ -1434,7 +1867,7 @@ export function createItineraryPlanner({
 
     if (pv.phase === 'stop') {
       const minStopSec = 5.0;
-      const maxRealVoiceWaitSec = 24.0;
+      const maxRealVoiceWaitSec = 32.0;
       pv.stopElapsed += scaledDt;
       pv.stopRealElapsed += clampedDt;
 
@@ -1453,10 +1886,10 @@ export function createItineraryPlanner({
       camera.lookAt(pv.lookTargetSmooth);
       controller.orbit.target.copy(pv.lookTargetSmooth);
 
-      // Légère évolution lumineuse pendant la halte
-      const nextStopH = plan.stopHours[Math.min(plan.stopHours.length - 1, pv.stopIdx + 1)];
-      const curStopH = plan.stopHours[pv.stopIdx];
-      const holdHour = THREE.MathUtils.lerp(curStopH, nextStopH, orbitProg * 0.22);
+      // Évolution solaire réaliste pendant la durée exacte de la visite (arriveH -> departH)
+      const curArriveH = plan.stopHours[pv.stopIdx];
+      const curDepartH = plan.stopDepartHours ? plan.stopDepartHours[pv.stopIdx] : curArriveH + 0.75;
+      const holdHour = THREE.MathUtils.lerp(curArriveH, curDepartH, orbitProg);
       lighting.setTimeOfDay(holdHour);
       onSyncSunUI?.();
       if (ui.itineraryPreviewClock) {
@@ -1469,19 +1902,22 @@ export function createItineraryPlanner({
         if (pv.stopIdx >= totalLegs) {
           stopDayPreview({ restoreDrawer: true });
           frameWholeItinerary(route);
-          announceStatus('Prévisualisation de ta journée terminée !');
+          announceStatus(t('itinPreviewDone'));
           return;
         }
         pv.phase = 'travel';
         pv.legIdx = pv.stopIdx;
         pv.t = 0;
-        const legText = buildLegNarration(route, pv.legIdx);
+        const legText = buildLegNarration(route, plan, pv.legIdx);
         const legDistSec = THREE.MathUtils.clamp(route.legs[pv.legIdx].distanceM / 180, 4.8, 8.6);
         // Donne au vol au moins le temps confortable de prononcer la phrase de liaison
-        const estSpeechSec = pv.voiceMuted ? 0 : Math.min(9.0, legText.length * 0.068 + 0.9);
+        const estSpeechSec = pv.voiceMuted ? 0 : Math.min(9.5, legText.length * 0.068 + 0.9);
         pv.travelSecCurrent = Math.max(legDistSec, estSpeechSec * speed);
         updatePreviewHUD();
-        speakCinemaLine(legText, { interrupt: false });
+        speakCinemaLine(legText, {
+          interrupt: false,
+          trackKey: resolveRomaneTrackKey('leg', route, plan, pv.legIdx),
+        });
       }
       return;
     }
@@ -1500,11 +1936,11 @@ export function createItineraryPlanner({
     camera.lookAt(pv.lookTargetSmooth);
     controller.orbit.target.copy(pv.lookTargetSmooth);
 
-    // Tracé doré 3D qui se déploie en direct sous le drone !
+    // Tracé doré 3D qui se déploie en direct sous le couple de promeneurs !
     setRibbonDrawFraction(getRibbonFractionForState());
 
-    // Progression solaire fluide entre l'heure de l'étape précédente et la suivante
-    const h0 = THREE.MathUtils.lerp(plan.stopHours[pv.legIdx], plan.stopHours[pv.legIdx + 1], 0.22);
+    // Progression solaire fluide entre le départ réel de l'étape précédente et l'arrivée à la suivante (incluant la pause déjeuner)
+    const h0 = plan.stopDepartHours ? plan.stopDepartHours[pv.legIdx] : plan.stopHours[pv.legIdx];
     const h1 = plan.stopHours[pv.legIdx + 1];
     lighting.setTimeOfDay(THREE.MathUtils.lerp(h0, h1, smootherstep(pv.t)));
     onSyncSunUI?.();
@@ -1534,7 +1970,10 @@ export function createItineraryPlanner({
       setPostcardVisible(true);
       updatePreviewHUD();
       // interrupt: false -> si la phrase de trajet finit son dernier mot, elle termine proprement avant la phrase d'arrivée !
-      speakCinemaLine(buildStopNarration(route, plan, pv.stopIdx), { interrupt: false });
+      speakCinemaLine(buildStopNarration(route, plan, pv.stopIdx), {
+        interrupt: false,
+        trackKey: resolveRomaneTrackKey('stop', route, plan, pv.stopIdx),
+      });
     }
   }
 
@@ -1590,6 +2029,8 @@ export function createItineraryPlanner({
       const result = await computePedestrianItinerary(stopsRaw, { optimize });
 
       state.activeRoute = result;
+      state.lunchChoiceIdx = 0;
+      state.activeSchedule = computeItinerarySchedule(result);
       state.routeVisible = true;
       state.suggestions = findOnTheWaySuggestions(result, monuments, new Set(), 340, 6);
       state.isLoadingGraph = false;
@@ -1600,15 +2041,25 @@ export function createItineraryPlanner({
       renderResultSection();
       if (frameCamera) frameWholeItinerary(result);
 
-      const srcTag = result.engine === 'valhalla' ? 'Valhalla Piéton' : result.engine === 'osrm' ? 'OSRM Piéton' : 'Hors-ligne';
+      const srcTag = result.engine === 'osm-3d'
+        ? (isEn() ? 'OSM 3D Streets' : 'Rues 3D OSM')
+        : result.engine === 'valhalla'
+          ? (isEn() ? 'Valhalla Walk' : 'Valhalla Piéton')
+          : (isEn() ? 'OSRM Walk' : 'OSRM Piéton');
+      const totalDisplayMin = state.activeSchedule ? state.activeSchedule.totalRealMinutes : result.totalMinutes;
       announceStatus(
-        `Itinéraire prêt (${srcTag}) : ${result.stops.length} étapes, ${formatDistance(result.totalDistanceM)} à pied (${formatMinutes(result.totalMinutes)} au total).`
+        t('itinReadyStatus', {
+          src: srcTag,
+          n: result.stops.length,
+          dist: formatDistance(result.totalDistanceM),
+          dur: formatMinutes(totalDisplayMin),
+        })
       );
     } catch (err) {
       console.error('Erreur routage Paris 3D:', err);
       state.isLoadingGraph = false;
       renderResultSection();
-      announceStatus('Impossible de calculer le trajet piéton dans Paris.');
+      announceStatus(isEn() ? 'Unable to compute walking route in Paris.' : 'Impossible de calculer le trajet piéton dans Paris.');
     }
   }
 
@@ -1657,22 +2108,26 @@ export function createItineraryPlanner({
     ui.itineraryPresetsList.innerHTML = '';
 
     PRESET_ITINERARIES.forEach((preset) => {
+      const lp = getPresetText(preset);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `preset-route-card${state.activePresetId === preset.id ? ' active' : ''}`;
       btn.dataset.presetId = preset.id;
 
       const stopsNames = preset.stopIds
-        .map((id) => monumentById.get(id)?.shortName)
+        .map((id) => {
+          const mon = monumentById.get(id);
+          return mon ? getMonumentText(mon).shortName : null;
+        })
         .filter(Boolean)
         .join(' → ');
 
       btn.innerHTML = `
         <div class="preset-route-top">
-          <span class="preset-route-title">${escapeHtml(preset.title)}</span>
-          <span class="preset-duration-pill ${preset.durationType}">${escapeHtml(preset.badge)}</span>
+          <span class="preset-route-title">${escapeHtml(lp.title)}</span>
+          <span class="preset-duration-pill ${preset.durationType}">${escapeHtml(lp.badge)}</span>
         </div>
-        <p class="preset-route-tagline">${escapeHtml(preset.tagline)}</p>
+        <p class="preset-route-tagline">${escapeHtml(lp.tagline)}</p>
         <p class="preset-route-stops">${escapeHtml(stopsNames)}</p>
       `;
 
@@ -1705,13 +2160,13 @@ export function createItineraryPlanner({
 
     const combinedIds = [...new Set([...state.customStopIds, ...state.includedSuggestionIds])];
     if (ui.itineraryCountLabel) {
-      ui.itineraryCountLabel.textContent = `${state.customStopIds.length} / 6 lieux choisis`;
+      ui.itineraryCountLabel.textContent = t('itinCountLabel', { n: state.customStopIds.length });
     }
 
     if (combinedIds.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'itinerary-empty-hint';
-      empty.textContent = 'Sélectionne 2 à 6 lieux ci-dessous pour générer ton parcours rue par rue.';
+      empty.textContent = t('itinEmptyHint');
       ui.itinerarySelectedChips.appendChild(empty);
       return;
     }
@@ -1719,12 +2174,13 @@ export function createItineraryPlanner({
     combinedIds.forEach((id) => {
       const m = monumentById.get(id);
       if (!m) return;
+      const mt = getMonumentText(m);
       const isBonus = !state.customStopIds.includes(id);
       const chip = document.createElement('span');
       chip.className = `selected-stop-chip${isBonus ? ' bonus' : ''}`;
       chip.innerHTML = `
-        <span>${escapeHtml(m.shortName)}</span>
-        <button type="button" class="chip-remove-btn" aria-label="Retirer ${escapeHtml(m.shortName)}" title="Retirer">×</button>
+        <span>${escapeHtml(mt.shortName)}</span>
+        <button type="button" class="chip-remove-btn" aria-label="${isEn() ? 'Remove' : 'Retirer'} ${escapeHtml(mt.shortName)}" title="${isEn() ? 'Remove' : 'Retirer'}">×</button>
       `;
       chip.querySelector('button').addEventListener('click', () => {
         state.customStopIds = state.customStopIds.filter((x) => x !== id);
@@ -1743,13 +2199,15 @@ export function createItineraryPlanner({
     const q = normalizeSearch(query).trim();
     const list = monuments.filter((m) => {
       if (!q) return true;
-      const hay = normalizeSearch(`${m.name} ${m.shortName} ${m.district}`);
+      const mt = getMonumentText(m);
+      const hay = normalizeSearch(`${m.name} ${m.shortName} ${m.district} ${mt.name} ${mt.shortName} ${mt.district}`);
       return hay.includes(q);
     });
 
     const maxReached = state.customStopIds.length >= 6;
 
     list.forEach((m) => {
+      const mt = getMonumentText(m);
       const isPicked = state.customStopIds.includes(m.id);
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1758,8 +2216,8 @@ export function createItineraryPlanner({
       btn.innerHTML = `
         <span class="picker-check-dot" aria-hidden="true">${isPicked ? '✓' : '+'}</span>
         <span class="picker-monument-main">
-          <strong>${escapeHtml(m.shortName)}</strong>
-          <small>${escapeHtml(m.district)}</small>
+          <strong>${escapeHtml(mt.shortName)}</strong>
+          <small>${escapeHtml(mt.district)}</small>
         </span>
         <span class="picker-visit-time">${m.visitMinutes} min</span>
       `;
@@ -1782,7 +2240,7 @@ export function createItineraryPlanner({
 
     if (state.isLoadingGraph) {
       ui.itineraryResultBox.hidden = false;
-      ui.itinerarySummaryMetrics.innerHTML = '<p class="itinerary-loading-msg">Chargement des 50 000 carrefours de Paris & calcul A*…</p>';
+      ui.itinerarySummaryMetrics.innerHTML = `<p class="itinerary-loading-msg">${escapeHtml(t('itinLoadingGraph'))}</p>`;
       ui.itineraryStepsList.innerHTML = '';
       ui.itinerarySuggestionsBox.hidden = true;
       return;
@@ -1794,36 +2252,73 @@ export function createItineraryPlanner({
       return;
     }
 
+    const sched = computeItinerarySchedule(r);
+    state.activeSchedule = sched;
+    const totalRealMin = sched ? sched.totalRealMinutes : r.totalMinutes;
+    const scheduleSpanLabel = sched
+      ? `${lighting.formatHour(sched.startH)} → ${lighting.formatHour(sched.endH)}`
+      : '';
+
     ui.itineraryResultBox.hidden = false;
 
-    // 1. Jauge de durée sémantique (<progress>) & KPIs
-    const budgetMin = state.durationMode === 'full' ? 480 : 240;
-    const isOver = r.totalMinutes > budgetMin + 30;
-    const budgetLabel = state.durationMode === 'full' ? 'Journée (8h)' : 'Demi-journée (4h)';
+    // 1. Jauge de durée sémantique (<progress>), KPIs réels + sélecteur d'heure de départ & pause déjeuner
+    const budgetMin = state.durationMode === 'full' ? 540 : 300;
+    const isOver = totalRealMin > budgetMin + 30;
+    const budgetLabel = state.durationMode === 'full' ? t('itinBudgetFull') : t('itinBudgetHalf');
+
+    const departBtnsHtml = DEPARTURE_HOURS.map((h) => {
+      const active = Math.abs(state.startHour - h) < 0.05;
+      return `<button type="button" class="itinerary-time-pill${active ? ' active' : ''}" data-start-hour="${h}" aria-pressed="${active}">${lighting.formatHour(h)}</button>`;
+    }).join('');
 
     ui.itinerarySummaryMetrics.innerHTML = `
       <div class="itinerary-kpi-grid">
         <div class="itinerary-kpi">
           <span class="kpi-val">${formatDistance(r.totalDistanceM)}</span>
-          <span class="kpi-lbl">À pied (rues réelles)</span>
+          <span class="kpi-lbl">${escapeHtml(t('itinKpiWalk'))}</span>
         </div>
         <div class="itinerary-kpi">
           <span class="kpi-val">${formatMinutes(r.totalWalkMinutes)}</span>
-          <span class="kpi-lbl">Marche totale</span>
+          <span class="kpi-lbl">${escapeHtml(t('itinKpiWalkTime'))}</span>
         </div>
         <div class="itinerary-kpi">
-          <span class="kpi-val">${formatMinutes(r.totalMinutes)}</span>
-          <span class="kpi-lbl">Visites + marche</span>
+          <span class="kpi-val">${formatMinutes(totalRealMin)}</span>
+          <span class="kpi-lbl">${escapeHtml(scheduleSpanLabel || t('itinKpiTotal'))}</span>
         </div>
+      </div>
+      <div class="itinerary-schedule-bar">
+        <div class="itinerary-time-group">
+          <span class="itinerary-time-lbl">${escapeHtml(t('itinDepart'))}</span>
+          <div class="itinerary-time-pills">${departBtnsHtml}</div>
+        </div>
+        <label class="itinerary-lunch-toggle">
+          <input type="checkbox" class="itinerary-checkbox itinerary-lunch-cb" ${state.includeLunch ? 'checked' : ''} />
+          <span>${escapeHtml(t('itinLunchToggle'))}</span>
+        </label>
       </div>
       <div class="itinerary-gauge-row">
         <div class="itinerary-gauge-meta">
-          <label for="itinerary-duration-progress">Rythme conseillé • ${budgetLabel}</label>
-          <span class="${isOver ? 'gauge-over' : 'gauge-ok'}">${formatMinutes(r.totalMinutes)} / ${formatMinutes(budgetMin)}</span>
+          <label for="itinerary-duration-progress">${escapeHtml(t('itinPaceLabel', { budget: budgetLabel }))}</label>
+          <span class="${isOver ? 'gauge-over' : 'gauge-ok'}">${formatMinutes(totalRealMin)} / ${formatMinutes(budgetMin)}</span>
         </div>
-        <progress id="itinerary-duration-progress" class="itinerary-progress${isOver ? ' over' : ''}" value="${Math.min(budgetMin * 1.25, r.totalMinutes)}" max="${budgetMin}"></progress>
+        <progress id="itinerary-duration-progress" class="itinerary-progress${isOver ? ' over' : ''}" value="${Math.min(budgetMin * 1.25, totalRealMin)}" max="${budgetMin}"></progress>
       </div>
     `;
+
+    ui.itinerarySummaryMetrics.querySelectorAll('.itinerary-time-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const h = Number(btn.dataset.startHour);
+        if (Number.isFinite(h)) {
+          state.startHour = h;
+          renderResultSection();
+        }
+      });
+    });
+    const lunchCb = ui.itinerarySummaryMetrics.querySelector('.itinerary-lunch-cb');
+    lunchCb?.addEventListener('change', () => {
+      state.includeLunch = lunchCb.checked;
+      renderResultSection();
+    });
 
     // 2. Suggestions intelligentes « Sur votre chemin » (avec cases à cocher accessibles)
     const sugToDisplay = state.suggestions.filter((s) => !state.customStopIds.includes(s.monument.id));
@@ -1875,11 +2370,12 @@ export function createItineraryPlanner({
 
         const textWrap = document.createElement('span');
         textWrap.className = 'suggestion-text';
+        const sugMt = getMonumentText(item.monument);
         const distNote = item.checked
-          ? `Inclus dans le parcours (+${item.monument.visitMinutes} min)`
-          : `À ${item.distM} m du trajet • ${item.betweenLabel} (+${item.monument.visitMinutes} min)`;
+          ? t('itinAddedNote', { m: item.monument.visitMinutes })
+          : t('itinSuggestNote', { d: item.distM, between: item.betweenLabel, m: item.monument.visitMinutes });
         textWrap.innerHTML = `
-          <strong>${escapeHtml(item.monument.shortName)}</strong>
+          <strong>${escapeHtml(sugMt.shortName)}</strong>
           <small>${escapeHtml(distNote)}</small>
         `;
         label.append(cb, textWrap);
@@ -1889,24 +2385,58 @@ export function createItineraryPlanner({
       ui.itinerarySuggestionsBox.hidden = true;
     }
 
-    // 3. Feuille de route détaillée étape par étape + vraies rues OSM empruntées
+    // 3. Feuille de route détaillée étape par étape + horaires réels + pause déjeuner conseillée + vraies rues OSM
     ui.itineraryStepsList.innerHTML = '';
     r.stops.forEach((stop, idx) => {
+      const mt = getMonumentText(stop);
+      const stTime = sched?.stopTimes?.[idx];
+      const timeBadge = stTime
+        ? `<span class="route-step-time">${lighting.formatHour(stTime.arriveH)} – ${lighting.formatHour(stTime.departH)}</span>`
+        : '';
+
       const stopRow = document.createElement('button');
       stopRow.type = 'button';
       stopRow.className = 'route-step-row';
       stopRow.innerHTML = `
         <span class="route-step-num">${idx + 1}</span>
         <span class="route-step-info">
-          <strong>${escapeHtml(stop.name)}</strong>
-          <small>${escapeHtml(stop.district)} • Visite ~${stop.visitMinutes} min</small>
+          <span class="route-step-head">
+            <strong>${escapeHtml(mt.name)}</strong>
+            ${timeBadge}
+          </span>
+          <small>${escapeHtml(mt.district)} • ${escapeHtml(t('itinVisitMin', { m: stop.visitMinutes }))}</small>
         </span>
       `;
       stopRow.addEventListener('click', () => {
-        stopDayPreview();
-        onFlyToMonument?.(stop.id);
+        if (state.preview.active) {
+          jumpToPreviewStop(idx);
+        } else {
+          onFlyToMonument?.(stop.id);
+        }
       });
       ui.itineraryStepsList.appendChild(stopRow);
+
+      // Carte Pause déjeuner conseillée (si l'itinéraire croise le créneau de midi après cette étape)
+      if (sched?.lunchBreak && sched.lunchBreak.afterStopIdx === idx) {
+        const lb = sched.lunchBreak;
+        const ls = getLunchSpotText(lb.spot);
+        const lunchCard = document.createElement('div');
+        lunchCard.className = 'route-lunch-card';
+        lunchCard.innerHTML = `
+          <div class="route-lunch-top">
+            <span class="route-lunch-badge">${escapeHtml(t('itinLunchBadge', { start: lighting.formatHour(lb.startH), end: lighting.formatHour(lb.endH) }))}</span>
+            <button type="button" class="route-lunch-swap" title="${isEn() ? 'Suggest another nearby brasserie' : 'Proposer une autre brasserie proche'}">${escapeHtml(t('itinLunchSwap'))}</button>
+          </div>
+          <div class="route-lunch-name">${escapeHtml(ls.name)} <span class="route-lunch-price">${escapeHtml(lb.spot.price)}</span></div>
+          <p class="route-lunch-meta">${escapeHtml(ls.district)} • ${escapeHtml(t('itinWalkAway', { m: lb.spot.walkMin }))}</p>
+          <p class="route-lunch-spec">${escapeHtml(ls.specialty)}</p>
+        `;
+        lunchCard.querySelector('.route-lunch-swap')?.addEventListener('click', () => {
+          state.lunchChoiceIdx = (state.lunchChoiceIdx + 1) % Math.max(1, lb.alternatives.length);
+          renderResultSection();
+        });
+        ui.itineraryStepsList.appendChild(lunchCard);
+      }
 
       if (idx < r.legs.length) {
         const leg = r.legs[idx];
@@ -1914,18 +2444,18 @@ export function createItineraryPlanner({
         legDiv.className = 'route-leg-connector';
 
         const metroBadge = leg.suggestMetro
-          ? `<span class="leg-metro-badge" title="Tronçon supérieur à 2,2 km">Métro conseillé (~${leg.metroMinutes} min)</span>`
+          ? `<span class="leg-metro-badge" title="${isEn() ? 'Leg longer than 2.2 km' : 'Tronçon supérieur à 2,2 km'}">${escapeHtml(t('itinMetroBadge', { m: leg.metroMinutes }))}</span>`
           : '';
-        const bridgeBadge = leg.crossesBridge ? '<span class="leg-bridge-badge">Traversée Seine</span>' : '';
-        const streetsText = leg.streets.length > 0 ? leg.streets.slice(0, 7).join(' → ') : 'Voies piétonnes & parcs';
+        const bridgeBadge = leg.crossesBridge ? `<span class="leg-bridge-badge">${escapeHtml(t('itinBridgeBadge'))}</span>` : '';
+        const streetsText = leg.streets.length > 0 ? leg.streets.slice(0, 7).join(' → ') : t('itinViaDefault');
 
         legDiv.innerHTML = `
           <div class="leg-header-line">
-            <span class="leg-walk-pill">${formatDistance(leg.distanceM)} • ${leg.walkMinutes} min à pied</span>
+            <span class="leg-walk-pill">${escapeHtml(t('itinWalkPill', { dist: formatDistance(leg.distanceM), m: leg.walkMinutes }))}</span>
             ${metroBadge}
             ${bridgeBadge}
           </div>
-          <p class="leg-streets-list">Via ${escapeHtml(streetsText)}</p>
+          <p class="leg-streets-list">${escapeHtml(t('itinVia', { streets: streetsText }))}</p>
         `;
         ui.itineraryStepsList.appendChild(legDiv);
       }
@@ -1940,9 +2470,17 @@ export function createItineraryPlanner({
   }
 
   // --- OUVERTURE / FERMETURE DU TIROIR ---
-  function setOpen(open) {
-    if (open && state.preview.active) {
-      stopDayPreview({ restoreDrawer: false });
+  function setOpen(open, { keepTab = false } = {}) {
+    const pv = state.preview;
+    if (open && pv.active) {
+      // Met en pause la prévisualisation au lieu de la couper pour pouvoir consulter le parcours détaillé puis reprendre !
+      if (!pv.paused) {
+        pv.paused = true;
+        pv.pausedByDrawer = true;
+        cancelCinemaSpeech();
+        controller.setExternalCameraControl(false, pv.lookTargetSmooth);
+        updatePreviewHUD();
+      }
     }
     state.isOpen = open;
     if (ui.itineraryDrawer) ui.itineraryDrawer.hidden = !open;
@@ -1952,9 +2490,15 @@ export function createItineraryPlanner({
     }
     if (open) {
       onCloseOtherPanels?.();
+      if (!keepTab) {
+        setActiveTab('presets');
+      }
       renderPresetsList();
       renderCustomStopsUI();
       renderCustomPicker(ui.itinerarySearch ? ui.itinerarySearch.value : '');
+    } else if (pv.active && pv.paused && pv.pausedByDrawer) {
+      // Si l'utilisateur referme le tiroir après avoir consulté la feuille de route, reprend exactement là où il en était !
+      togglePauseDayPreview();
     }
   }
 
@@ -1971,7 +2515,7 @@ export function createItineraryPlanner({
     renderPresetsList();
     renderCustomStopsUI();
     renderResultSection();
-    announceStatus('Tracé effacé.');
+    announceStatus(t('itinClearedStatus'));
   }
 
   // --- LIAISON DES ÉVÉNEMENTS DOM ---
@@ -2033,7 +2577,9 @@ export function createItineraryPlanner({
     });
 
     ui.btnItineraryPreview?.addEventListener('click', () => {
-      if (state.preview.active) {
+      if (state.preview.active && state.preview.paused) {
+        togglePauseDayPreview();
+      } else if (state.preview.active) {
         stopDayPreview();
       } else {
         startDayPreview();
@@ -2052,9 +2598,9 @@ export function createItineraryPlanner({
       const shareUrl = window.location.href;
       try {
         await navigator.clipboard.writeText(shareUrl);
-        announceStatus('Lien d’itinéraire copié dans le presse-papiers !');
+        announceStatus(t('itinCopiedStatus'));
       } catch {
-        announceStatus(`Lien prêt dans la barre d’adresse (${window.location.hash}).`);
+        announceStatus(isEn() ? `Link ready in address bar (${window.location.hash}).` : `Lien prêt dans la barre d’adresse (${window.location.hash}).`);
       }
     });
 
@@ -2102,11 +2648,28 @@ export function createItineraryPlanner({
     if (ids.length < 2) return false;
 
     state.customStopIds = ids.slice(0, 6);
-    setOpen(true);
+    setOpen(true, { keepTab: true });
     setActiveTab('custom');
     computeAndDisplayRoute(ids, { optimize: false, frameCamera: true, syncHash: false });
     return true;
   }
+
+  onLangChange((lang) => {
+    preferredCinemaVoice = pickCinemaVoice();
+    ensureVoiceManifest(lang);
+    cancelCinemaSpeech();
+    renderPresetsList();
+    renderCustomStopsUI();
+    renderCustomPicker(ui.itinerarySearch ? ui.itinerarySearch.value : '');
+    renderResultSection();
+    syncRouteVisibilityUI();
+    if (state.preview.active && state.activeRoute) {
+      updatePreviewHUD();
+      if (state.preview.lastPostcardIdx >= 0) {
+        updatePostcardContent(state.preview.lastPostcardIdx);
+      }
+    }
+  });
 
   bindEvents();
   renderPresetsList();

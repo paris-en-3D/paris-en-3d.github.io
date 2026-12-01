@@ -9,6 +9,8 @@ import { worldToSacreCoeurLocal, SACRE_COEUR_WORLD_POS } from './monuments/sacre
 import { worldToPantheonLocal, PANTHEON_WORLD_POS } from './monuments/pantheon.js';
 import { worldToLouvreLocal } from './monuments/louvre.js';
 import { worldToGrandPalaisLocal } from './monuments/grand-palais.js';
+import { worldToPompidouLocal } from './monuments/pompidou.js';
+import { worldToOrsayLocal } from './monuments/orsay.js';
 
 /**
  * ============================================================================
@@ -223,9 +225,27 @@ export function createCameraController({
       orbit.enabled = true;
       if (!preservePosition) {
         camera.getWorldDirection(lookTargetVec);
-        orbit.target.copy(camera.position).addScaledVector(lookTargetVec, 32);
-        orbit.target.y = Math.max(2, orbit.target.y);
+        const horizLen = Math.hypot(lookTargetVec.x, lookTargetVec.z);
+        const dirX = horizLen > 0.01 ? lookTargetVec.x / horizLen : 0;
+        const dirZ = horizLen > 0.01 ? lookTargetVec.z / horizLen : -1;
+        const floorY = context.getFloorHeightAt(camera.position.x, camera.position.z, camera.position.y);
+
+        orbit.target.set(
+          camera.position.x + dirX * 26,
+          Math.max(floorY + 10, camera.position.y + 4),
+          camera.position.z + dirZ * 26
+        );
         orbit.update();
+
+        // Élévation fluide en mode Drone (décollage au-dessus des toits haussmanniens)
+        const targetAltitude = Math.max(camera.position.y + 42, floorY + 52);
+        const dronePos = new THREE.Vector3(
+          camera.position.x - dirX * 38,
+          targetAltitude,
+          camera.position.z - dirZ * 38
+        );
+        const droneLook = orbit.target.clone();
+        flyTo(dronePos, droneLook, { duration: 1.05 });
       }
     }
 
@@ -487,6 +507,32 @@ export function createCameraController({
       if (gp.lx < -72) return 'Palais de la Découverte • Avenue Franklin-D.-Roosevelt';
       if (gp.lx > 74) return 'Le Grand Palais • Péristyle & Avenue Winston-Churchill';
       return 'Le Grand Palais • Champs-Élysées';
+    }
+
+    // 2j. Secteur Centre Georges-Pompidou, Piazza Beaubourg & Place Igor-Stravinsky (544.2, 0, 319.8)
+    const pm = worldToPompidouLocal(x, z);
+    if (pm.lx > -115 && pm.lx < 85 && pm.lz > -115 && pm.lz < 175) {
+      if (Math.abs(pm.lx) < 23 && Math.abs(pm.lz) < 82 && y >= 34 && y < 44) return 'Centre Pompidou • Terrasse Panoramique (6e étage)';
+      if (Math.abs(pm.lx) < 23 && Math.abs(pm.lz) < 82 && y >= 26 && y < 34) return 'Centre Pompidou • Galerie MNAM (Kandinsky / Mondrian)';
+      if (Math.abs(pm.lx) < 23 && Math.abs(pm.lz) < 82 && y < 14) return 'Centre Pompidou • Le Forum (Intérieur RDC)';
+      if (pm.lx > -60 && pm.lx < 10 && pm.lz > 100 && pm.lz < 168) return 'Place Igor-Stravinsky • Fontaine Stravinsky (IRCAM)';
+      if (pm.lx < -26 && pm.lz < -56) return 'Centre Pompidou • Atelier Brancusi';
+      if (pm.lx > 22) return 'Centre Pompidou • Façade Technique (Rue du Renard)';
+      return 'Centre Pompidou • Piazza Beaubourg & La Chenille';
+    }
+
+    // 2k. Secteur Musée d'Orsay & Parvis Bellechasse (-1351.4, 0, 387.1)
+    const os = worldToOrsayLocal(x, z);
+    if (os.lx > -130 && os.lx < 110 && Math.abs(os.lz) < 62) {
+      if (os.lx >= -82 && os.lx <= -60 && os.lz >= -36 && os.lz <= -10 && y >= 20 && y < 33) {
+        return "Musée d'Orsay • 5e Étage (Salle de l’Horloge & Impressionnistes)";
+      }
+      if (Math.abs(os.lx) < 65 && Math.abs(os.lz) < 20 && y < 34) {
+        return "Musée d'Orsay • La Grande Nef & Allée des Sculptures";
+      }
+      if (os.lx < -88) return "Musée d'Orsay • Parvis Bellechasse & Statues des Continents";
+      if (os.lz < -34) return "Musée d'Orsay • Façade Beaux-Arts (Quai Anatole-France)";
+      return "Musée d'Orsay • Rive Gauche";
     }
 
     // 3. Proximité immédiate d'un monument Découverte ou de la Seine

@@ -51,6 +51,11 @@ const WALK_ENTRANCES = {
   'bnf-mitterrand': { lat: 48.8338, lon: 2.3746 },      // Esplanade BnF / Avenue de France
   trocadero: { lat: 48.8623, lon: 2.2874 },             // Parvis des Droits de l'Homme
   'galeries-lafayette': { lat: 48.8734, lon: 2.3320 },  // Boulevard Haussmann
+  'moulin-rouge': { lat: 48.8840, lon: 2.3323 },        // Boulevard de Clichy (devant le Moulin Rouge)
+  'place-des-vosges': { lat: 48.8550, lon: 2.3655 },    // Rue de Birague / Place des Vosges
+  'palais-brongniart': { lat: 48.8691, lon: 2.3408 },   // Place de la Bourse (devant le péristyle)
+  'place-concorde': { lat: 48.8656, lon: 2.3212 },      // Place de la Concorde
+  'tuileries-orangerie': { lat: 48.8636, lon: 2.3266 }, // Allée centrale / Quai des Tuileries
 };
 
 export function getStopWalkCoords(stop) {
@@ -166,6 +171,49 @@ const BRIDGE_NAME_RE = /\b(pont|passerelle|viaduc|petit-pont)\b/i;
  * puisque la Seine, les îles, les quais et tous les ponts sont désormais 100 % OSM 1:1.
  * Détecte simplement les segments sur pont (via les noms de manœuvres) pour surélever le ruban sur l'arche.
  */
+/**
+ * Supprime les micro aller-retours en épingle (demi-tours < 45 m) aux extrémités d'un tronçon
+ * lorsqu'une entrée de monument s'accroche légèrement en retrait d'un carrefour.
+ */
+function pruneEndpointHairpins(pts) {
+  if (!pts || pts.length < 4) return pts || [];
+  const out = pts.slice();
+  for (let pass = 0; pass < 3; pass++) {
+    // Début de tronçon : si p0 -> p1 -> p2 fait un demi-tour sec sur < 45 m, on retire p0
+    if (out.length >= 4) {
+      const a = out[0];
+      const b = out[1];
+      const c = out[2];
+      const abx = b.x - a.x;
+      const abz = b.z - a.z;
+      const bcx = c.x - b.x;
+      const bcz = c.z - b.z;
+      const lab = Math.hypot(abx, abz);
+      const lbc = Math.hypot(bcx, bcz);
+      if (lab > 0.5 && lbc > 0.5 && lab < 45 && (abx * bcx + abz * bcz) / (lab * lbc) < -0.62) {
+        out.shift();
+      }
+    }
+    // Fin de tronçon : si p_{n-3} -> p_{n-2} -> p_{n-1} fait un demi-tour sec sur < 45 m, on retire p_{n-1}
+    if (out.length >= 4) {
+      const n = out.length;
+      const a = out[n - 3];
+      const b = out[n - 2];
+      const c = out[n - 1];
+      const abx = b.x - a.x;
+      const abz = b.z - a.z;
+      const bcx = c.x - b.x;
+      const bcz = c.z - b.z;
+      const lab = Math.hypot(abx, abz);
+      const lbc = Math.hypot(bcx, bcz);
+      if (lab > 0.5 && lbc > 0.5 && lbc < 45 && (abx * bcx + abz * bcz) / (lab * lbc) < -0.62) {
+        out.pop();
+      }
+    }
+  }
+  return out;
+}
+
 function cleanRoutePointsExactOsm(rawPts, bridgeRanges = []) {
   if (!rawPts || rawPts.length < 2) {
     return { points: rawPts || [], crossesBridge: false };
@@ -180,15 +228,16 @@ function cleanRoutePointsExactOsm(rawPts, bridgeRanges = []) {
       crossesBridge = true;
     }
   }
-  const clean = [pts[0]];
+  const dedup = [pts[0]];
   for (let k = 1; k < pts.length; k++) {
-    const prev = clean[clean.length - 1];
+    const prev = dedup[dedup.length - 1];
     if (Math.hypot(pts[k].x - prev.x, pts[k].z - prev.z) >= 0.9 || k === pts.length - 1) {
-      clean.push(pts[k]);
+      dedup.push(pts[k]);
     } else if (pts[k].onBridge) {
       prev.onBridge = true;
     }
   }
+  const clean = pruneEndpointHairpins(dedup);
   return { points: clean, crossesBridge };
 }
 
@@ -463,8 +512,9 @@ export function optimizeStopOrderFast(stops, lockFirst = false) {
 const liveRouteCache = new Map();
 
 /**
- * Point d'entrée principal pour calculer un itinéraire piéton de qualité Google Maps :
- * 1. Cache instantané -> 2. Valhalla FOSSGIS (live) -> 3. OSRM Foot (live) -> 4. Graphe local hors-ligne.
+ * Point d'entrée principal pour calculer un itinéraire piéton 100 % calé sur nos vraies rues 3D OSM :
+ * 1. Cache instantané -> 2. Graphe local A* synchronisé sur paris-osm-streets.bin (instantané, suit 100 % les rues 3D affichées !)
+ * -> 3. Secours en direct Valhalla / OSRM si le graphe binaire est absent.
  */
 export async function computePedestrianItinerary(stopsRaw, { optimize = false } = {}) {
   const orderedStops = optimize ? optimizeStopOrderFast(stopsRaw, false) : stopsRaw.slice();
@@ -473,7 +523,23 @@ export async function computePedestrianItinerary(stopsRaw, { optimize = false } 
     return liveRouteCache.get(cacheKey);
   }
 
-  // 1. Valhalla Piéton en direct (qualité piétonne complète)
+  // 1. Graphe piéton local OSM (calé au centimètre sur les axes de rues 3D rendues — zéro trottoir fantôme ni détour hors-rue !)
+  try {
+    const graph = await loadParisRoutingGraph();
+    const localOrdered = optimize ? graph.optimizeStopOrder(stopsRaw, false) : orderedStops;
+    const localRes = graph.computeMultiStopRoute(localOrdered);
+    const result = {
+      ...localRes,
+      engine: 'osm-3d',
+      engineLabel: 'Rues réelles 3D OpenStreetMap',
+    };
+    liveRouteCache.set(cacheKey, result);
+    return result;
+  } catch (errLocal) {
+    console.warn('Graphe local OSM indisponible, bascule vers Valhalla :', errLocal?.message || errLocal);
+  }
+
+  // 2. Secours en direct : Valhalla Piéton
   try {
     const result = await fetchValhallaPedestrianRoute(orderedStops);
     liveRouteCache.set(cacheKey, result);
@@ -482,24 +548,10 @@ export async function computePedestrianItinerary(stopsRaw, { optimize = false } 
     console.warn('Valhalla piéton indisponible, bascule vers OSRM Foot :', errV?.message || errV);
   }
 
-  // 2. OSRM Foot en direct
-  try {
-    const result = await fetchOsrmFootRoute(orderedStops);
-    liveRouteCache.set(cacheKey, result);
-    return result;
-  } catch (errO) {
-    console.warn('OSRM Foot indisponible, bascule sur le graphe local hors-ligne :', errO?.message || errO);
-  }
-
-  // 3. Fallback 100 % hors-ligne (data/paris-routing.bin)
-  const graph = await loadParisRoutingGraph();
-  const offlineOrdered = optimize ? graph.optimizeStopOrder(stopsRaw, false) : orderedStops;
-  const offlineRes = graph.computeMultiStopRoute(offlineOrdered);
-  return {
-    ...offlineRes,
-    engine: 'offline',
-    engineLabel: 'Mode hors-ligne (graphe local OSM)',
-  };
+  // 3. Secours en direct : OSRM Foot
+  const result = await fetchOsrmFootRoute(orderedStops);
+  liveRouteCache.set(cacheKey, result);
+  return result;
 }
 
 let cachedGraphPromise = null;
@@ -824,9 +876,9 @@ export function parseRoutingBinary(buf) {
         const v = adjTo[idx];
         if (closedStamp[v] === stamp) continue;
         const e = adjEdge[idx];
-        // Privilégie les vraies rues bitumées visibles (bit 1 == 0) face aux allées/sentiers secondaires (bit 1 == 2)
+        // Privilégie fortement les vraies rues bitumées 3D affichées (bit 1 == 0) face aux sentiers non rendus (bit 1 == 2)
         const baseW = edgeDistDm[e] * 0.5;
-        const w = (edgeFlags[e] & 2) ? baseW * 1.32 : baseW;
+        const w = (edgeFlags[e] & 2) ? baseW * 2.35 : baseW;
         const ng = gu + w;
         if (visitedStamp[v] !== stamp || ng < gScore[v]) {
           visitedStamp[v] = stamp;
@@ -863,10 +915,12 @@ export function parseRoutingBinary(buf) {
     }
 
     const points = [];
-    const pushPt = (px, pz) => {
+    const pushPt = (px, pz, onBridge = false) => {
       const last = points[points.length - 1];
       if (!last || Math.hypot(px - last.x, pz - last.z) > 0.6) {
-        points.push({ x: px, z: pz });
+        points.push({ x: px, z: pz, onBridge });
+      } else if (onBridge) {
+        last.onBridge = true;
       }
     };
 
@@ -874,9 +928,9 @@ export function parseRoutingBinary(buf) {
     const startX = nodesXY[sNode * 2] * 0.5;
     const startZ = nodesXY[sNode * 2 + 1] * 0.5;
     if (startSnap.snapDistM <= 16) {
-      pushPt(ax, az);
+      pushPt(ax, az, false);
     }
-    pushPt(startX, startZ);
+    pushPt(startX, startZ, false);
 
     const rawStreetRuns = [];
     let crossesBridge = false;
@@ -885,23 +939,24 @@ export function parseRoutingBinary(buf) {
     for (let i = revEdges.length - 1; i >= 0; i--) {
       const e = revEdges[i];
       const dir = revDirs[i]; // 0 = u->v, 1 = v->u
+      const isBr = Boolean(edgeFlags[e] & 1);
       const sc = edgeShapeCnt[e];
       const ss = edgeShapeStart[e];
       if (sc > 0) {
         if (dir === 0) {
           for (let k = 0; k < sc; k++) {
-            pushPt(shapePts[(ss + k) * 2] * 0.5, shapePts[(ss + k) * 2 + 1] * 0.5);
+            pushPt(shapePts[(ss + k) * 2] * 0.5, shapePts[(ss + k) * 2 + 1] * 0.5, isBr);
           }
         } else {
           for (let k = sc - 1; k >= 0; k--) {
-            pushPt(shapePts[(ss + k) * 2] * 0.5, shapePts[(ss + k) * 2 + 1] * 0.5);
+            pushPt(shapePts[(ss + k) * 2] * 0.5, shapePts[(ss + k) * 2 + 1] * 0.5, isBr);
           }
         }
       }
       const nextNode = dir === 0 ? edgeV[e] : edgeU[e];
-      pushPt(nodesXY[nextNode * 2] * 0.5, nodesXY[nextNode * 2 + 1] * 0.5);
+      pushPt(nodesXY[nextNode * 2] * 0.5, nodesXY[nextNode * 2 + 1] * 0.5, isBr);
 
-      if (edgeFlags[e] & 1) crossesBridge = true;
+      if (isBr) crossesBridge = true;
       const stName = names[edgeNameIdx[e]] || '';
       const segM = edgeDistDm[e] * 0.5;
       trueGraphDistM += segM;

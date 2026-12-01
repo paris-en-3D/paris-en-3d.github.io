@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-29T09:24:08Z",
+  "updatedAt": "2026-11-30T19:20:48Z",
   "steps": {
     "saint-eustache/intro": [
       {
@@ -1740,6 +1740,326 @@
         "badge": "Proue de l'Île de la Cité",
         "caption": "Vue plongeante sur le jardin du Vert-Galant en contrebas de la statue équestre d'Henri IV.",
         "credit": "Wikimedia Commons (Guilhem Vellut from Paris, France) • CC BY 2.0"
+      }
+    ],
+    "pompidou/pompidou-stravinsky-brancusi": [
+      {
+        "file": "photos/pompidou/pompidou-stravinsky-brancusi-01.webp",
+        "badge": "Fontaine Stravinsky",
+        "caption": "La Fontaine Stravinsky (1983) de Niki de Saint Phalle et Jean Tinguely face à l'IRCAM",
+        "credit": "Wikimedia Commons (JeremyJeanguenin) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/pompidou/pompidou-stravinsky-brancusi-02.webp",
+        "badge": "Atelier Brancusi",
+        "caption": "L'Atelier Brancusi reconstitué par Renzo Piano sur la Piazza Beaubourg",
+        "credit": "Wikimedia Commons (Mbzt) • CC BY-SA 4.0"
+      }
+    ],
+    "louvre/louvre-pavillon-horloge": [
+      {
+        "file": "photos/louvre/louvre-pavillon-horloge-01.webp",
+        "badge": "Pavillon de l'Horloge",
+        "caption": "Le Pavillon de l'Horloge (Pavillon Sully) et la Cour Carrée du Louvre",
+        "credit": "Wikimedia Commons (Baldus, Edouard (Grünebach, 05–06–1813 - Arcueil, 22–12–1889) • CC0"
+      }
+    ],
+    "louvre/louvre-samothrace-venus": [
+      {
+        "file": "photos/louvre/louvre-samothrace-venus-01.webp",
+        "badge": "Victoire de Samothrace",
+        "caption": "La Victoire de Samothrace dominant l'escalier Daru au Musée du Louvre",
+        "credit": "Wikimedia Commons (Contributeur Wikimedia) • Public domain"
+      },
+      {
+        "file": "photos/louvre/louvre-samothrace-venus-02.webp",
+        "badge": "Vénus de Milo",
+        "caption": "La Vénus de Milo exposée dans les galeries antiques du Louvre",
+        "credit": "Wikimedia Commons (Unknown authorUnknown author) • CC BY-SA 2.5"
+      }
+    ],
+    "louvre/louvre-flore-marsan": [
+      {
+        "file": "photos/louvre/louvre-flore-marsan-01.webp",
+        "badge": "Pavillon de Flore",
+        "caption": "Le Pavillon de Flore et l'ouverture monumentale du Louvre vers les Tuileries",
+        "credit": "Wikimedia Commons (Jebulon) • CC0"
+      }
+    ],
+    "saint-eustache/keith-haring": [
+      {
+        "file": "photos/saint-eustache/keith-haring-01.webp",
+        "badge": "Keith Haring",
+        "caption": "Le triptyque en bronze doré La Vie du Christ (1990) de Keith Haring à Saint-Eustache",
+        "credit": "Wikimedia Commons (art_inthecity from Montréal, CA) • CC BY 2.0"
+      }
+    ],
+    "tour-eiffel/eiffel-parvis-piliers": [
+      {
+        "file": "photos/tour-eiffel/eiffel-parvis-piliers-01.webp",
+        "badge": "Piliers & Parvis",
+        "caption": "Les quatre piliers monumentaux et les arches du parvis sous la Tour Eiffel",
+        "credit": "Wikimedia Commons (Fishponds1981) • CC BY-SA 3.0"
+      }
+    ],
+    "pompidou/pompidou-gerberettes": [
+      {
+        "file": "photos/pompidou/pompidou-gerberettes-01.webp",
+        "badge": "Structure acier",
+        "caption": "Les gerberettes en fonte d'acier et l'exosquelette blanc de Beaubourg",
+        "credit": "Wikimedia Commons (RG72) • CC BY-SA 4.0"
+      }
+    ],
+    "pompidou/pompidou-forum": [
+      {
+        "file": "photos/pompidou/pompidou-forum-01.webp",
+        "badge": "Le Forum",
+        "caption": "Le Forum du Centre Pompidou en double hauteur sous les gaines techniques colorées",
+        "credit": "Wikimedia Commons (DiscoA340) • CC BY-SA 4.0"
+      }
+    ],
+    "pompidou/pompidou-terrasse": [
+      {
+        "file": "photos/pompidou/pompidou-terrasse-01.webp",
+        "badge": "Terrasse 6e étage",
+        "caption": "Panorama sur Paris et les cheminées depuis la terrasse du Centre Pompidou",
+        "credit": "Wikimedia Commons (Gerda Arendt) • CC0"
+      }
+    ],
+    "orsay/orsay-parvis-statues": [
+      {
+        "file": "photos/orsay/orsay-parvis-statues-01.webp",
+        "badge": "Parvis & Rhinocéros",
+        "caption": "Le Rhinocéros de Jacquemart et les bronzes monumentaux sur le parvis du Musée d'Orsay",
+        "credit": "Wikimedia Commons (Guilhem Vellut) • CC BY 2.0"
+      },
+      {
+        "file": "photos/orsay/orsay-parvis-statues-02.webp",
+        "badge": "Les 6 Continents",
+        "caption": "Les allégories en bronze des Six Continents sur l'esplanade du Musée d'Orsay",
+        "credit": "Wikimedia Commons (Guillaume Speurt from Vilnius, Lithuania) • CC BY-SA 2.0"
+      }
+    ],
+    "orsay/orsay-verriere": [
+      {
+        "file": "photos/orsay/orsay-verriere-01.webp",
+        "badge": "Verrière 1900",
+        "caption": "La grande verrière métallique en berceau de Victor Laloux (1900)",
+        "credit": "Wikimedia Commons (Lucas Tabary-Maujean) • CC BY-SA 4.0"
+      }
+    ],
+    "orsay/orsay-horloge-nef": [
+      {
+        "file": "photos/orsay/orsay-horloge-nef-01.webp",
+        "badge": "Horloge de la Nef",
+        "caption": "La monumentale horloge dorée de la Grande Nef du Musée d'Orsay",
+        "credit": "Wikimedia Commons (Daniel Lu (User:dllu)) • CC BY-SA 4.0"
+      }
+    ],
+    "grand-palais/gp-facade-churchill": [
+      {
+        "file": "photos/grand-palais/gp-facade-churchill-01.webp",
+        "badge": "Colonnade 1900",
+        "caption": "La façade ionique du Grand Palais sur l'avenue Winston-Churchill",
+        "credit": "Wikimedia Commons (Simdaperce) • CC BY-SA 3.0"
+      }
+    ],
+    "grand-palais/gp-quadriges": [
+      {
+        "file": "photos/grand-palais/gp-quadriges-01.webp",
+        "badge": "Quadriges de bronze",
+        "caption": "L'un des deux quadriges monumentaux en bronze de Georges Récipon au sommet du Grand Palais",
+        "credit": "Wikimedia Commons (Marie Thérèse Hébert & Jean Robert Thibault) • CC BY-SA 2.0"
+      }
+    ],
+    "grand-palais/gp-frise-mosaique": [
+      {
+        "file": "photos/grand-palais/gp-frise-mosaique-01.webp",
+        "badge": "Mosaïques 1900",
+        "caption": "Les mosaïques monumentales 1900 du Grand Palais (galeries et colonnade d'apparat)",
+        "credit": "Wikimedia Commons (GFreihalter) • CC BY-SA 4.0"
+      }
+    ],
+    "grand-palais/gp-palais-decouverte": [
+      {
+        "file": "photos/grand-palais/gp-palais-decouverte-01.webp",
+        "badge": "Palais d'Antin",
+        "caption": "La façade Ouest du Palais de la Découverte (Palais d'Antin) avenue Franklin-Roosevelt",
+        "credit": "Wikimedia Commons (Lionel Allorge) • CC BY-SA 3.0"
+      }
+    ],
+    "louvre/louvre-hall-napoleon": [
+      {
+        "file": "photos/louvre/louvre-hall-napoleon-01.webp",
+        "badge": "Hall Napoléon",
+        "caption": "Le Hall Napoléon sous la Pyramide de verre et l'escalier hélicoïdal d'I. M. Pei",
+        "credit": "Wikimedia Commons (Cristian Bortes from Cluj-Napoca, Romania) • CC BY 2.0"
+      }
+    ],
+    "louvre/louvre-colonnade-perrault": [
+      {
+        "file": "photos/louvre/louvre-colonnade-perrault-01.webp",
+        "badge": "Colonnade de Perrault",
+        "caption": "La Colonnade classique de Claude Perrault sur la façade Est du Louvre",
+        "credit": "Wikimedia Commons (Fred Romero from Paris, France) • CC BY 2.0"
+      }
+    ],
+    "arc-de-triomphe/arc-facade-champs": [
+      {
+        "file": "photos/arc-de-triomphe/arc-facade-champs-01.webp",
+        "badge": "Archive 1944",
+        "caption": "L'Arc de Triomphe et l'avenue des Champs-Élysées lors de la Libération de Paris (1944)",
+        "credit": "Wikimedia Commons (Jack Downey, U.S. Office of War Information) • Public domain"
+      }
+    ],
+    "sacre-coeur/sc-campanile-savoyarde": [
+      {
+        "file": "photos/sacre-coeur/sc-campanile-savoyarde-01.webp",
+        "badge": "Le Campanile",
+        "caption": "Le campanile de 83 mètres abritant La Savoyarde, plus grosse cloche de France",
+        "credit": "Wikimedia Commons (Arthur Weidmann) • CC BY-SA 4.0"
+      }
+    ],
+    "palais-garnier/garnier-pavillon-empereur": [
+      {
+        "file": "photos/palais-garnier/garnier-pavillon-empereur-01.webp",
+        "badge": "Pavillon de l'Empereur",
+        "caption": "Façade Ouest du Palais Garnier (côté Pavillon de l'Empereur) ornée de bustes de compositeurs",
+        "credit": "Wikimedia Commons (Chabe01) • CC BY-SA 4.0"
+      }
+    ],
+    "pompidou/pompidou-piazza-chenille": [
+      {
+        "file": "photos/pompidou/intro-01.webp",
+        "badge": "High-Tech",
+        "caption": "La façade sur la piazza Beaubourg et la « chenille » d'escalators vitrés",
+        "credit": "Wikimedia Commons (JeremyJeanguenin) • CC BY-SA 4.0"
+      }
+    ],
+    "pompidou/pompidou-tubes-renard": [
+      {
+        "file": "photos/pompidou/intro-02.webp",
+        "badge": "Gaines colorées",
+        "caption": "Les conduits techniques colorés emblématiques de Piano et Rogers",
+        "credit": "Wikimedia Commons (Stefan Drößler) • CC BY 4.0"
+      }
+    ],
+    "pompidou/pompidou-mnam": [
+      {
+        "file": "photos/pompidou/kandinsky-jaune-rouge-bleu.jpg",
+        "badge": "Chef-d’œuvre 1925",
+        "caption": "Wassily Kandinsky — Jaune-Rouge-Bleu (1925), collection du Musée National d’Art Moderne",
+        "credit": "Wikimedia Commons (Wassily Kandinsky) • Domaine public"
+      },
+      {
+        "file": "photos/pompidou/mondrian-composition.jpg",
+        "badge": "Chef-d’œuvre 1930",
+        "caption": "Piet Mondrian — Composition II en rouge, bleu et jaune (1930)",
+        "credit": "Wikimedia Commons (Piet Mondrian) • Domaine public"
+      }
+    ],
+    "orsay/orsay-facade-seine": [
+      {
+        "file": "photos/orsay/intro-01.webp",
+        "badge": "Façade Beaux-Arts",
+        "caption": "L'ancienne gare d'Orsay (1900) le long de la Seine face aux Tuileries",
+        "credit": "Wikimedia Commons (TCY) • CC BY-SA 3.0"
+      }
+    ],
+    "orsay/orsay-grande-nef": [
+      {
+        "file": "photos/orsay/intro-02.webp",
+        "badge": "Grande Nef",
+        "caption": "La monumentale nef verrière abritant les chefs-d'œuvre impressionnistes",
+        "credit": "Wikimedia Commons (Heidi Meudt) • CC BY 4.0"
+      }
+    ],
+    "orsay/orsay-galerie-horloge": [
+      {
+        "file": "photos/orsay/intro-03.webp",
+        "badge": "L'Horloge",
+        "caption": "La célèbre horloge transparente panoramique du 5e étage",
+        "credit": "Wikimedia Commons (Shadowgate from Novara, ITALY) • CC BY 2.0"
+      }
+    ],
+    "orsay/orsay-impressionnistes": [
+      {
+        "file": "photos/orsay/nuit-etoilee-rhone.jpg",
+        "badge": "Van Gogh (1888)",
+        "caption": "Vincent van Gogh — La Nuit étoilée sur le Rhône (1888), Musée d’Orsay",
+        "credit": "Wikimedia Commons (Vincent van Gogh) • Domaine public"
+      },
+      {
+        "file": "photos/orsay/moulin-galette.jpg",
+        "badge": "Renoir (1876)",
+        "caption": "Pierre-Auguste Renoir — Bal du moulin de la Galette (1876), Musée d’Orsay",
+        "credit": "Wikimedia Commons (Pierre-Auguste Renoir) • Domaine public"
+      },
+      {
+        "file": "photos/orsay/coquelicots-monet.jpg",
+        "badge": "Monet (1873)",
+        "caption": "Claude Monet — Les Coquelicots (1873), Musée d’Orsay",
+        "credit": "Wikimedia Commons (Claude Monet) • Domaine public"
+      },
+      {
+        "file": "photos/orsay/van-gogh-autoportrait.jpg",
+        "badge": "Van Gogh (1889)",
+        "caption": "Vincent van Gogh — Autoportrait (1889), Musée d’Orsay",
+        "credit": "Wikimedia Commons (Vincent van Gogh) • Domaine public"
+      }
+    ],
+    "grand-palais/gp-verriere": [
+      {
+        "file": "photos/grand-palais/intro-01.webp",
+        "badge": "Façade 1900",
+        "caption": "La verrière du Grand Palais dans la perspective du pont Alexandre-III",
+        "credit": "Wikimedia Commons (Eric Pouhier) • CC BY-SA 4.0"
+      }
+    ],
+    "grand-palais/gp-nef": [
+      {
+        "file": "photos/grand-palais/intro-02.webp",
+        "badge": "Grande Verrière",
+        "caption": "L'immense nef de verre et d'acier vert réséda (13 500 m²)",
+        "credit": "Wikimedia Commons (Thesupermat) • CC BY-SA 3.0"
+      }
+    ],
+    "grand-palais/gp-escalier-honneur": [
+      {
+        "file": "photos/grand-palais/intro-03.webp",
+        "badge": "Art nouveau",
+        "caption": "Le grand escalier d'honneur en fer forgé et pierre",
+        "credit": "Wikimedia Commons (GFreihalter) • CC BY-SA 4.0"
+      }
+    ],
+    "louvre/louvre-pyramide": [
+      {
+        "file": "photos/louvre/intro-01.webp",
+        "badge": "Pyramide",
+        "caption": "La Pyramide de verre d'Ieoh Ming Pei (1989) dans la cour Napoléon",
+        "credit": "Wikimedia Commons (Benh LIEU SONG ( Flickr )) • CC BY-SA 3.0"
+      }
+    ],
+    "louvre/louvre-cour-napoleon": [
+      {
+        "file": "photos/louvre/intro-02.webp",
+        "badge": "Palais du Louvre",
+        "caption": "Les ailes historiques du Louvre encadrant la Pyramide",
+        "credit": "Wikimedia Commons (Petr Brdičko) • CC BY-SA 3.0"
+      }
+    ],
+    "louvre/louvre-joconde": [
+      {
+        "file": "photos/louvre/mona-lisa.jpg",
+        "badge": "Léonard de Vinci",
+        "caption": "La Joconde (Portrait de Lisa Gherardini, 1503–1519) — Salle des États, Musée du Louvre",
+        "credit": "Wikimedia Commons (Léonard de Vinci) • Domaine public"
+      },
+      {
+        "file": "photos/louvre/noces-de-cana.jpg",
+        "badge": "Véronèse (1563)",
+        "caption": "Les Noces de Cana (1563) de Paul Véronèse, la plus grande toile du Louvre (67 m²)",
+        "credit": "Wikimedia Commons (Paul Véronèse) • Domaine public"
       }
     ]
   }

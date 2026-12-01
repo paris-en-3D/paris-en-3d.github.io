@@ -21,6 +21,8 @@ const tmpSacreCoeurPos = new THREE.Vector3(-139, 90, -2591);
 const tmpPantheonPos = new THREE.Vector3(102, 26, 1913);
 const tmpLouvrePos = new THREE.Vector3(-669, 0, 267);
 const tmpGrandPalaisPos = new THREE.Vector3(-2400, 0, -306);
+const tmpPompidouPos = new THREE.Vector3(544.2, 0, 319.8);
+const tmpOrsayPos = new THREE.Vector3(-1351.4, 0, 387.1);
 
 export const QUALITY_PRESETS = {
   eco: {
@@ -51,6 +53,10 @@ export const QUALITY_PRESETS = {
     louvreLod1: 880,
     grandPalaisLod0: 235,
     grandPalaisLod1: 920,
+    pompidouLod0: 225,
+    pompidouLod1: 900,
+    orsayLod0: 235,
+    orsayLod1: 920,
     lifeMaxDist: 210,
     maxBoats: 3,
   },
@@ -82,6 +88,10 @@ export const QUALITY_PRESETS = {
     louvreLod1: 1320,
     grandPalaisLod0: 340,
     grandPalaisLod1: 1380,
+    pompidouLod0: 330,
+    pompidouLod1: 1340,
+    orsayLod0: 340,
+    orsayLod1: 1380,
     lifeMaxDist: 380,
     maxBoats: 5,
   },
@@ -113,6 +123,10 @@ export const QUALITY_PRESETS = {
     louvreLod1: 1820,
     grandPalaisLod0: 480,
     grandPalaisLod1: 1920,
+    pompidouLod0: 465,
+    pompidouLod1: 1860,
+    orsayLod0: 480,
+    orsayLod1: 1920,
     lifeMaxDist: 560,
     maxBoats: 5,
   },
@@ -314,6 +328,8 @@ export function createPerfManager({
   pantheon,
   louvre,
   grandPalais,
+  pompidou,
+  orsay,
   livingWorld,
   ui,
 }) {
@@ -384,6 +400,8 @@ export function createPerfManager({
     const distPantheon = camera.position.distanceTo(tmpPantheonPos);
     const distLouvre = camera.position.distanceTo(tmpLouvrePos);
     const distGrandPalais = camera.position.distanceTo(tmpGrandPalaisPos);
+    const distPompidou = camera.position.distanceTo(tmpPompidouPos);
+    const distOrsay = camera.position.distanceTo(tmpOrsayPos);
 
     // Distance horizontale de la caméra au segment Étoile (-3658, -1156) -> Concorde (-1741, -245)
     const ceDx = 1917;
@@ -403,6 +421,8 @@ export function createPerfManager({
     const lodPantheon = computeLod(distPantheon, p.pantheonLod0, p.pantheonLod1);
     const lodLouvre = computeLod(distLouvre, p.louvreLod0, p.louvreLod1);
     const lodGrandPalais = computeLod(distGrandPalais, p.grandPalaisLod0, p.grandPalaisLod1);
+    const lodPompidou = computeLod(distPompidou, p.pompidouLod0, p.pompidouLod1);
+    const lodOrsay = computeLod(distOrsay, p.orsayLod0, p.orsayLod1);
 
     if (lodEustache === 2 && saintEustache?.root) {
       saintEustache.root.visible = false;
@@ -428,8 +448,12 @@ export function createPerfManager({
 
     grandPalais?.setLodLevel?.(lodGrandPalais, distGrandPalais);
 
+    pompidou?.setLodLevel?.(lodPompidou, distPompidou);
+
+    orsay?.setLodLevel?.(lodOrsay, distOrsay);
+
     if (livingWorld?.root) {
-      livingWorld.root.visible = Math.min(distEustache, distEiffel, distArc, distGarnier, distNotreDame, distSacreCoeur, distPantheon, distLouvre, distGrandPalais, distChamps) < p.lifeMaxDist;
+      livingWorld.root.visible = Math.min(distEustache, distEiffel, distArc, distGarnier, distNotreDame, distSacreCoeur, distPantheon, distLouvre, distGrandPalais, distPompidou, distOrsay, distChamps) < p.lifeMaxDist;
     }
 
     const movedCell = lighting.updateShadowFocus(camera.position);

@@ -251,46 +251,46 @@ function createVerriereGlassTexture() {
   c.height = s;
   const ctx = c.getContext('2d');
 
-  // Vitrage lumineux légèrement bleuté-argenté reflétant le ciel parisien
+  // Vitrage opalin bleu-argenté Belle Époque reflétant le ciel parisien (densité réaliste 1900)
   const g = ctx.createLinearGradient(0, 0, s, s);
-  g.addColorStop(0, '#d8e9f0');
-  g.addColorStop(0.45, '#b9d4df');
-  g.addColorStop(0.8, '#cde1ea');
-  g.addColorStop(1, '#e4f0f5');
+  g.addColorStop(0, '#adc9d8');
+  g.addColorStop(0.45, '#8db2c4');
+  g.addColorStop(0.8, '#a6c4d4');
+  g.addColorStop(1, '#c6dce7');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, s, s);
 
-  // Reflets doux de verrière (stries diagonales)
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-  for (let i = -s; i < s * 2; i += 68) {
+  // Reflets lumineux diagonaux sur les panneaux de verre
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+  for (let i = -s; i < s * 2; i += 64) {
     ctx.beginPath();
     ctx.moveTo(i, 0);
-    ctx.lineTo(i + 24, 0);
-    ctx.lineTo(i - 90, s);
-    ctx.lineTo(i - 114, s);
+    ctx.lineTo(i + 20, 0);
+    ctx.lineTo(i - 92, s);
+    ctx.lineTo(i - 112, s);
     ctx.closePath();
     ctx.fill();
   }
 
-  // Quadrillage métallique emblématique en VERT RÉSÉDA (#567465) !
-  ctx.strokeStyle = '#526f60';
-  ctx.lineWidth = 6;
+  // Quadrillage métallique net en VERT RÉSÉDA foncé (#3f5b4e) !
+  ctx.strokeStyle = '#3f5b4e';
+  ctx.lineWidth = 9;
   for (let x = 0; x <= s; x += 64) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, s);
     ctx.stroke();
   }
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 5;
   for (let y = 0; y <= s; y += 32) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(s, y);
     ctx.stroke();
   }
-  // Fine trame secondaire
-  ctx.strokeStyle = 'rgba(82, 111, 96, 0.45)';
-  ctx.lineWidth = 1.4;
+  // Fine trame secondaire de petits-bois bien lisible
+  ctx.strokeStyle = 'rgba(63, 91, 78, 0.72)';
+  ctx.lineWidth = 2.4;
   for (let x = 16; x < s; x += 16) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
@@ -301,7 +301,7 @@ function createVerriereGlassTexture() {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(8, 3);
+  tex.repeat.set(10, 4);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   return tex;
@@ -435,18 +435,32 @@ export function buildGrandPalaisMonument(scene) {
     metalness: 0.58,
   });
 
-  // Verrière translucide double-face : laisse passer la lumière du jour et rayonne d'or la nuit !
+  // Verrière translucide double-face : reflets opalin-argentés le jour, rayonnement doré la nuit !
   const matVerriereGlass = new THREE.MeshStandardMaterial({
     map: texVerriere,
-    color: 0xd8ecf2,
+    color: 0xc2dce8,
     emissive: new THREE.Color(0xffca72),
-    emissiveIntensity: 0.10,
-    roughness: 0.14,
-    metalness: 0.22,
+    emissiveIntensity: 0.08,
+    roughness: 0.18,
+    metalness: 0.34,
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.74,
     side: THREE.DoubleSide,
     depthWrite: false,
+  });
+
+  // Coupole vitrée plus opaque du Palais de la Découverte (évite l'effet bulle transparente sur le tambour)
+  const matAntinDomeGlass = new THREE.MeshStandardMaterial({
+    map: texVerriere,
+    color: 0xb6d3e2,
+    emissive: new THREE.Color(0xffca72),
+    emissiveIntensity: 0.08,
+    roughness: 0.20,
+    metalness: 0.38,
+    transparent: true,
+    opacity: 0.88,
+    side: THREE.DoubleSide,
+    depthWrite: true,
   });
 
   const matMosaicFrieze = new THREE.MeshStandardMaterial({
@@ -864,19 +878,35 @@ export function buildGrandPalaisMonument(scene) {
     addBox(47.2, 1.15, 145.5, -98.0, 20.1, -5.0, matStoneLight, exteriorGroup);
     addBox(44.0, 3.8, 142.0, -98.0, 22.5, -5.0, matSlate, exteriorGroup);
 
-    // Rotonde elliptique d'Antin & Coupole vitrée du Palais de la Découverte (lx = -98, lz = -5, y = 24..34 m)
+    // Rotonde elliptique d'Antin & Coupole vitrée nervurée du Palais de la Découverte (lx = -98, lz = -5, y = 24..36 m)
     addCyl(18.5, 19.5, 5.2, 24, -98.0, 22.8, -5.0, matStoneLight, exteriorGroup);
-    const antinDome = new THREE.Mesh(new THREE.SphereGeometry(18.2, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), matVerriereGlass);
+    const antinDome = new THREE.Mesh(new THREE.SphereGeometry(18.2, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), matAntinDomeGlass);
     antinDome.position.set(-98.0, 25.2, -5.0);
     antinDome.scale.set(1.0, 0.52, 1.15);
     antinDome.userData.noMerge = true;
     exteriorGroup.add(antinDome);
-    const antinRing = new THREE.Mesh(new THREE.TorusGeometry(18.4, 0.42, 8, 28), matResedaSteel);
-    antinRing.rotation.x = Math.PI * 0.5;
-    antinRing.position.set(-98.0, 25.3, -5.0);
-    antinRing.scale.set(1.0, 1.15, 1.0);
-    exteriorGroup.add(antinRing);
-    addCyl(1.4, 2.8, 3.2, 12, -98.0, 35.6, -5.0, matGold, exteriorGroup);
+    // 16 nervures métalliques méridiennes vert réséda + 3 anneaux structurels sur la coupole d'Antin !
+    for (let k = 0; k < 16; k++) {
+      const ang = (k / 16) * Math.PI * 2;
+      const aRib = new THREE.Mesh(new THREE.TorusGeometry(18.35, 0.24, 6, 16, Math.PI * 0.5), matResedaSteel);
+      aRib.position.set(-98.0, 25.2, -5.0);
+      aRib.rotation.y = ang;
+      aRib.scale.set(1.0, 0.52, 1.15);
+      exteriorGroup.add(aRib);
+    }
+    [
+      { y: 25.3, r: 18.45, tube: 0.42 },
+      { y: 29.8, r: 15.8, tube: 0.26 },
+      { y: 33.4, r: 9.2, tube: 0.24 },
+    ].forEach(({ y, r, tube }) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 28), matResedaSteel);
+      ring.rotation.x = Math.PI * 0.5;
+      ring.position.set(-98.0, y, -5.0);
+      ring.scale.set(1.0, 1.15, 1.0);
+      exteriorGroup.add(ring);
+    });
+    addCyl(2.4, 3.2, 2.2, 12, -98.0, 34.8, -5.0, matResedaSteel, exteriorGroup);
+    addCyl(1.1, 2.2, 2.4, 12, -98.0, 36.8, -5.0, matGold, exteriorGroup);
 
     // Portique monumental Ouest du Palais de la Découverte face à l'Avenue Franklin-D.-Roosevelt (lx = -122)
     addBox(8.0, 21.8, 34.0, -121.0, 10.9, -5.0, matStoneLight, exteriorGroup);
@@ -1346,6 +1376,7 @@ export function buildGrandPalaisMonument(scene) {
 
     // Illumination nocturne spectaculaire de la Grande Verrière (tel un écrin de cristal doré !)
     matVerriereGlass.emissiveIntensity = 0.08 + glassGlow * 0.56 + (isActiveMonument ? 0.06 : 0);
+    matAntinDomeGlass.emissiveIntensity = 0.08 + glassGlow * 0.50 + (isActiveMonument ? 0.05 : 0);
     matMosaicFrieze.emissiveIntensity = 0.16 + nightFactor * 0.28;
     matLampGlow.emissiveIntensity = 0.30 + nightFactor * 2.6;
 

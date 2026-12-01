@@ -1,0 +1,433 @@
+/**
+ * ============================================================================
+ * SYSTÈME BILINGUE FR / EN POUR PARIS 3D EXPLORATEUR
+ * - Détection automatique : si la langue du navigateur n'est pas française,
+ *   l'application démarre automatiquement en anglais (sauf choix enregistré).
+ * - Surcharge URL possible (?lang=en ou ?lang=fr) + persistance localStorage.
+ * - Chargement paresseux du dictionnaire complet data/i18n-en.json (63 monuments,
+ *   11 visites guidées, 79 POIs, 6 parcours & 18 brasseries).
+ * ============================================================================
+ */
+
+const STORAGE_KEY = 'paris3d_lang';
+
+const UI_STRINGS = {
+  fr: {
+    pageTitle: 'Paris 3D — Explorateur Architectural à l’Échelle Réelle',
+    loadingTitle: 'Paris 3D Explorateur',
+    loadingSub: 'Échelle réelle 1:1 • 11 visites 3D complètes & 52 lieux parisiens cliquables',
+    loadingStatus: 'Génération de Paris, de la Seine et des monuments…',
+    brandSubtitle: 'Échelle réelle 1:1',
+    btnItineraries: 'Itinéraires',
+    modeDrone: 'Drone',
+    modeWalk: 'Piéton',
+    btnImmersion: 'Immersion',
+    sunLabel: 'Soleil',
+    qualEco: 'Éco',
+    qualBalanced: 'Équilibré',
+    qualUltra: 'Ultra',
+    shortcutCamera: 'Caméra',
+    btnMarkers: 'Repères',
+    monumentsEyebrow: 'Carte 1:1 de Paris • 63 lieux',
+    monumentsTitle: 'Monuments & Lieux de Paris',
+    monumentsSearchPlaceholder: 'Rechercher un monument, un pont, un arrondissement (ex. Invalides, 1er)…',
+    monumentsGroupDetailed: 'Visites 3D complètes (11)',
+    monumentsGroupDiscovery: 'Lieux & Monuments Découverte (52)',
+    monumentsNoResults: 'Aucun lieu trouvé pour « {q} ».',
+    sidebarEyebrow: 'Visite Guidée',
+    sidebarCloseTitle: 'Masquer la visite guidée',
+    sidebarIntro: 'Lance la visite audio guidée (tour 360° historique + les étapes clés), ou clique sur un repère doré.',
+    btnTourPlay: 'Lancer la visite audio',
+    btnTourPause: 'Mettre en pause',
+    btnTourResume: 'Reprendre la visite',
+    tourPrologueStatus: 'Tour 360°…',
+    tourPausedStatus: 'Visite en pause',
+    tourStepBadge: 'Étape {i} / {n}',
+    tourPrologueBadge: 'Prologue • Vue 360°',
+    tourDiscoveryBadge: 'Fiche Découverte',
+    btnPrev: '← Précédent',
+    btnNext: 'Suivant →',
+    btnExploreHere: 'Explorer ici',
+    anecdoteLabel: '✦ Anecdote architecturale',
+    discoveryHint: 'Monument en vue découverte • Clique sur « Visite complète » pour explorer un des 11 grands monuments détaillés.',
+    itinEyebrow: 'Rues réelles OpenStreetMap • 63 lieux',
+    itinTitle: 'Planifier ma visite',
+    itinTabPresets: 'Parcours clés en main',
+    itinTabCustom: 'Sur mesure (2–6 lieux)',
+    itinIntro: 'Choisis un parcours demi-journée ou journée complète : Paris 3D trace le chemin piéton réel rue par rue.',
+    itinDurHalf: 'Demi-journée (4h)',
+    itinDurFull: 'Journée (8h)',
+    itinCountLabel: '{n} / 6 lieux choisis',
+    itinEmptyHint: 'Sélectionne 2 à 6 lieux ci-dessous pour générer ton parcours rue par rue.',
+    itinOptimize: 'Optimiser l’ordre automatiquement (sans aller-retour)',
+    itinSearchPlaceholder: 'Ajouter un lieu (ex. Louvre, Montmartre, Marais, 5e)…',
+    itinComputeBtn: 'Tracer mon itinéraire sur les rues de Paris',
+    itinSuggestionsEyebrow: '✦ Sur ton chemin (détour < 4 min)',
+    itinRoadmapEyebrow: 'Feuille de route rue par rue',
+    itinHide: 'Masquer',
+    itinShow: 'Afficher',
+    itinHideRoute: 'Masquer le tracé',
+    itinShowRoute: 'Afficher le tracé',
+    itinFrameAll: 'Vue globale',
+    itinPreviewStart: 'Prévisualiser ma journée en 3D',
+    itinPreviewResume: 'Reprendre l’aperçu 3D',
+    itinPreviewStop: 'Arrêter l’aperçu 3D',
+    itinGmaps: 'Google Maps (à pied) ↗',
+    itinShare: 'Copier le lien',
+    itinClear: 'Effacer le tracé 3D',
+    itinKpiWalk: 'À pied (rues 3D)',
+    itinKpiWalkTime: 'Marche totale',
+    itinKpiTotal: 'Durée totale',
+    itinDepart: 'Départ',
+    itinLunchToggle: '🍽️ Pause déjeuner (1h15)',
+    itinPaceLabel: 'Rythme réaliste • {budget}',
+    itinBudgetHalf: 'Demi-journée',
+    itinBudgetFull: 'Journée',
+    itinVisitMin: 'Visite ~{m} min',
+    itinLunchBadge: '🍽️ Pause déjeuner • {start} – {end}',
+    itinLunchSwap: '↻ Autre adresse',
+    itinWalkAway: 'à {m} min à pied',
+    itinWalkPill: '{dist} • {m} min à pied',
+    itinMetroBadge: 'Métro conseillé (~{m} min)',
+    itinBridgeBadge: 'Traversée Seine',
+    itinVia: 'Via {streets}',
+    itinViaDefault: 'Voies piétonnes & parcs',
+    itinAddedNote: 'Inclus dans le parcours (+{m} min)',
+    itinSuggestNote: 'À {d} m du trajet • {between} (+{m} min)',
+    itinDayStart: 'Départ de ta journée dans Paris',
+    itinStepTitle: 'Étape {i}/{n} • {name}',
+    itinOnTheWay: 'En route vers {name}',
+    itinPostcardStep: 'Étape {i} / {n} • {time}',
+    itinPause: 'Pause',
+    itinResume: 'Reprendre',
+    itinMusic: 'Musique',
+    itinVoice: 'Voix off',
+    itinQuit: 'Quitter',
+    itinLoadingGraph: 'Chargement des 50 000 carrefours de Paris & calcul A*…',
+    itinReadyStatus: 'Itinéraire prêt ({src}) : {n} étapes, {dist} à pied ({dur} au total).',
+    itinClearedStatus: 'Tracé effacé.',
+    itinCopiedStatus: 'Lien d’itinéraire copié dans le presse-papiers !',
+    itinPreviewDone: 'Prévisualisation de ta journée terminée !',
+    phaseDawn: 'Aube',
+    phaseMorning: 'Matinée',
+    phaseZenith: 'Zénith',
+    phaseAfternoon: 'Après-midi',
+    phaseGolden: 'Heure dorée',
+    phaseDusk: 'Crépuscule',
+    phaseNight: 'Nuit bleutée',
+    zoneFlyover: 'Survol • {name}',
+    zoneSeine: 'Paris • Rives de la Seine',
+  },
+  en: {
+    pageTitle: 'Paris 3D — True-Scale Architectural Explorer',
+    loadingTitle: 'Paris 3D Explorer',
+    loadingSub: 'True 1:1 scale • 11 full 3D guided tours & 52 clickable Paris landmarks',
+    loadingStatus: 'Building Paris, the Seine and its landmarks…',
+    brandSubtitle: 'True 1:1 scale',
+    btnItineraries: 'Itineraries',
+    modeDrone: 'Drone',
+    modeWalk: 'Walk',
+    btnImmersion: 'Immersion',
+    sunLabel: 'Sun',
+    qualEco: 'Eco',
+    qualBalanced: 'Balanced',
+    qualUltra: 'Ultra',
+    shortcutCamera: 'Camera',
+    btnMarkers: 'Pins',
+    monumentsEyebrow: '1:1 Map of Paris • 63 landmarks',
+    monumentsTitle: 'Paris Monuments & Landmarks',
+    monumentsSearchPlaceholder: 'Search a monument, bridge, or district (e.g. Louvre, 7th)…',
+    monumentsGroupDetailed: 'Full 3D Guided Tours (11)',
+    monumentsGroupDiscovery: 'Discovery Landmarks (52)',
+    monumentsNoResults: 'No landmarks found for “{q}”.',
+    sidebarEyebrow: 'Guided Tour',
+    sidebarCloseTitle: 'Hide guided tour',
+    sidebarIntro: 'Start the audio guided tour (360° historical flyover + key stops), or click any golden marker.',
+    btnTourPlay: 'Start audio tour',
+    btnTourPause: 'Pause tour',
+    btnTourResume: 'Resume tour',
+    tourPrologueStatus: '360° Flyover…',
+    tourPausedStatus: 'Tour paused',
+    tourStepBadge: 'Stop {i} / {n}',
+    tourPrologueBadge: 'Prologue • 360° View',
+    tourDiscoveryBadge: 'Discovery Card',
+    btnPrev: '← Previous',
+    btnNext: 'Next →',
+    btnExploreHere: 'Explore here',
+    anecdoteLabel: '✦ Architectural Note',
+    discoveryHint: 'Discovery landmark • Switch to one of the 11 complete landmarks for a full interior & exterior 3D guided tour.',
+    itinEyebrow: 'Real OpenStreetMap Streets • 63 landmarks',
+    itinTitle: 'Plan my visit',
+    itinTabPresets: 'Curated walks',
+    itinTabCustom: 'Custom (2–6 stops)',
+    itinIntro: 'Choose a half-day or full-day walk: Paris 3D traces the real street-by-street pedestrian route.',
+    itinDurHalf: 'Half-day (4h)',
+    itinDurFull: 'Full day (8h)',
+    itinCountLabel: '{n} / 6 stops selected',
+    itinEmptyHint: 'Select 2 to 6 landmarks below to trace your walking itinerary.',
+    itinOptimize: 'Auto-optimize stop order (no backtracking)',
+    itinSearchPlaceholder: 'Add a landmark (e.g. Louvre, Montmartre, Marais)…',
+    itinComputeBtn: 'Trace my route on Paris streets',
+    itinSuggestionsEyebrow: '✦ Along your way (< 4 min detour)',
+    itinRoadmapEyebrow: 'Street-by-street roadmap',
+    itinHide: 'Hide',
+    itinShow: 'Show',
+    itinHideRoute: 'Hide route',
+    itinShowRoute: 'Show route',
+    itinFrameAll: 'Full view',
+    itinPreviewStart: 'Preview my day in 3D',
+    itinPreviewResume: 'Resume 3D preview',
+    itinPreviewStop: 'Stop 3D preview',
+    itinGmaps: 'Google Maps (walk) ↗',
+    itinShare: 'Copy link',
+    itinClear: 'Clear 3D route',
+    itinKpiWalk: 'Walking (3D streets)',
+    itinKpiWalkTime: 'Total walk',
+    itinKpiTotal: 'Total duration',
+    itinDepart: 'Start',
+    itinLunchToggle: '🍽️ Lunch break (1h15)',
+    itinPaceLabel: 'Realistic pace • {budget}',
+    itinBudgetHalf: 'Half-day',
+    itinBudgetFull: 'Full day',
+    itinVisitMin: 'Visit ~{m} min',
+    itinLunchBadge: '🍽️ Lunch break • {start} – {end}',
+    itinLunchSwap: '↻ Another spot',
+    itinWalkAway: '{m} min walk',
+    itinWalkPill: '{dist} • {m} min walk',
+    itinMetroBadge: 'Metro suggested (~{m} min)',
+    itinBridgeBadge: 'Seine crossing',
+    itinVia: 'Via {streets}',
+    itinViaDefault: 'Pedestrian paths & parks',
+    itinAddedNote: 'Included in route (+{m} min)',
+    itinSuggestNote: '{d} m off route • {between} (+{m} min)',
+    itinDayStart: 'Start of your day in Paris',
+    itinStepTitle: 'Stop {i}/{n} • {name}',
+    itinOnTheWay: 'Walking to {name}',
+    itinPostcardStep: 'Stop {i} / {n} • {time}',
+    itinPause: 'Pause',
+    itinResume: 'Resume',
+    itinMusic: 'Music',
+    itinVoice: 'Voiceover',
+    itinQuit: 'Exit',
+    itinLoadingGraph: 'Loading 50,000 Paris intersections & computing route…',
+    itinReadyStatus: 'Itinerary ready ({src}): {n} stops, {dist} walking ({dur} total).',
+    itinClearedStatus: 'Route cleared.',
+    itinCopiedStatus: 'Itinerary link copied to clipboard!',
+    itinPreviewDone: 'Your 3D day preview is complete!',
+    phaseDawn: 'Dawn',
+    phaseMorning: 'Morning',
+    phaseZenith: 'Midday',
+    phaseAfternoon: 'Afternoon',
+    phaseGolden: 'Golden hour',
+    phaseDusk: 'Dusk',
+    phaseNight: 'Starry night',
+    zoneFlyover: 'Flyover • {name}',
+    zoneSeine: 'Paris • Banks of the Seine',
+  },
+};
+
+function detectInitialLang() {
+  if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    const urlLang = (params.get('lang') || '').toLowerCase();
+    if (urlLang === 'en' || urlLang === 'fr') return urlLang;
+
+    try {
+      const saved = (window.localStorage.getItem(STORAGE_KEY) || '').toLowerCase();
+      if (saved === 'en' || saved === 'fr') return saved;
+    } catch {
+      // Ignore storage errors
+    }
+
+    const navLang = (
+      (navigator.languages && navigator.languages[0]) ||
+      navigator.language ||
+      'fr'
+    ).toLowerCase();
+    return navLang.startsWith('fr') ? 'fr' : 'en';
+  }
+  return 'fr';
+}
+
+let currentLang = detectInitialLang();
+let enData = null;
+let enDataPromise = null;
+const listeners = new Set();
+
+export function getLang() {
+  return currentLang;
+}
+
+export function isEn() {
+  return currentLang === 'en';
+}
+
+export function ensureEnDictionary() {
+  if (enData) return Promise.resolve(enData);
+  if (enDataPromise) return enDataPromise;
+  if (typeof fetch !== 'function') return Promise.resolve(null);
+  enDataPromise = fetch('./data/i18n-en.json')
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (data) enData = data;
+      return enData;
+    })
+    .catch(() => null);
+  return enDataPromise;
+}
+
+export async function initI18n() {
+  if (currentLang === 'en') {
+    await ensureEnDictionary();
+  }
+  applyStaticDomTranslations();
+  return currentLang;
+}
+
+export async function setLang(nextLang) {
+  const normalized = nextLang === 'en' ? 'en' : 'fr';
+  if (normalized === 'en') {
+    await ensureEnDictionary();
+  }
+  currentLang = normalized;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, currentLang);
+  } catch {
+    // Ignore
+  }
+  applyStaticDomTranslations();
+  listeners.forEach((cb) => {
+    try {
+      cb(currentLang);
+    } catch (e) {
+      console.warn('[i18n] listener error:', e);
+    }
+  });
+  return currentLang;
+}
+
+export function onLangChange(cb) {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+
+export function t(key, vars = null) {
+  const dict = UI_STRINGS[currentLang] || UI_STRINGS.fr;
+  let str = dict[key] ?? UI_STRINGS.fr[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      str = str.replaceAll(`{${k}}`, String(v));
+    }
+  }
+  return str;
+}
+
+export function getMonumentText(m) {
+  if (!m) return null;
+  if (currentLang !== 'en' || !enData?.monuments?.[m.id]) {
+    return {
+      name: m.name,
+      shortName: m.shortName,
+      district: m.district,
+      era: m.era,
+      summary: m.summary,
+      anecdote: m.anecdote,
+    };
+  }
+  const e = enData.monuments[m.id];
+  return {
+    name: e.name || m.name,
+    shortName: e.shortName || m.shortName,
+    district: e.district || m.district,
+    era: e.era || m.era,
+    summary: e.summary || m.summary,
+    anecdote: e.anecdote || m.anecdote,
+  };
+}
+
+export function getTourIntroText(monumentId, intro) {
+  if (!intro) return null;
+  const e = currentLang === 'en' ? enData?.tours?.[monumentId]?.intro : null;
+  if (!e) return intro;
+  return {
+    ...intro,
+    title: e.title || intro.title,
+    era: e.era || intro.era,
+    location: e.location || intro.location,
+    history: e.history || intro.history,
+    anecdote: e.anecdote || intro.anecdote,
+    voiceover: e.voiceover || intro.voiceover,
+  };
+}
+
+export function getTourPoiText(monumentId, poi) {
+  if (!poi) return null;
+  const e = currentLang === 'en' ? enData?.tours?.[monumentId]?.pois?.[poi.id] : null;
+  if (!e) return poi;
+  return {
+    ...poi,
+    shortTitle: e.shortTitle || poi.shortTitle,
+    title: e.title || poi.title,
+    era: e.era || poi.era,
+    location: e.location || poi.location,
+    history: e.history || poi.history,
+    anecdote: e.anecdote || poi.anecdote,
+  };
+}
+
+export function getTourFinaleText(monumentId, fallbackFr) {
+  if (currentLang === 'en' && enData?.tours?.[monumentId]?.finale) {
+    return enData.tours[monumentId].finale;
+  }
+  return fallbackFr;
+}
+
+export function getPresetText(preset) {
+  if (!preset) return null;
+  const e = currentLang === 'en' ? enData?.presets?.[preset.id] : null;
+  if (!e) return preset;
+  return {
+    ...preset,
+    title: e.title || preset.title,
+    badge: e.badge || preset.badge,
+    tagline: e.tagline || preset.tagline,
+  };
+}
+
+export function getLunchSpotText(spot) {
+  if (!spot) return null;
+  const e = currentLang === 'en' ? enData?.lunchSpots?.[spot.id] : null;
+  if (!e) return spot;
+  return {
+    ...spot,
+    name: e.name || spot.name,
+    district: e.district || spot.district,
+    specialty: e.specialty || spot.specialty,
+  };
+}
+
+export function applyStaticDomTranslations() {
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = currentLang;
+  document.title = t('pageTitle');
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.dataset.i18n;
+    if (key) el.textContent = t(key);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    const key = el.dataset.i18nPlaceholder;
+    if (key) el.setAttribute('placeholder', t(key));
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    const key = el.dataset.i18nTitle;
+    if (key) el.setAttribute('title', t(key));
+  });
+
+  // Synchronise le sélecteur de langue FR | EN dans le bandeau supérieur
+  document.querySelectorAll('.lang-btn').forEach((btn) => {
+    const active = btn.dataset.lang === currentLang;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+}

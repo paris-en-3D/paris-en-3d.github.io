@@ -1,4 +1,14 @@
 import * as THREE from 'three';
+import {
+  getLang,
+  isEn,
+  onLangChange,
+  t,
+  getMonumentText,
+  getTourIntroText,
+  getTourPoiText,
+  getTourFinaleText,
+} from './i18n.js';
 
 /**
  * ============================================================================
@@ -170,12 +180,13 @@ export function createTourSystem({
     narAudio.preload = 'auto';
   }
 
-  let audioManifest = null;
+  const audioManifests = { fr: null, en: null };
+  const audioManifestPromises = { fr: null, en: null };
   let photoManifest = null;
   let currentPhotoStepKey = null;
   let currentStepPhotos = [];
   let currentPhotoIndex = 0;
-  let preferredFrenchVoice = null;
+  let preferredFallbackVoice = null;
   let isMaleVoiceSelected = false;
   let speechToken = 0;
   let fallbackTimer = null;
@@ -186,19 +197,26 @@ export function createTourSystem({
   let activeAudioKey = null;
   let activeOnDone = null;
 
-  if (typeof fetch === 'function') {
-    fetch('./audio/laurent/manifest.json', { cache: 'no-store' })
+  function ensureAudioManifest(lang = getLang()) {
+    const key = lang === 'en' ? 'en' : 'fr';
+    if (audioManifests[key]) return Promise.resolve(audioManifests[key]);
+    if (audioManifestPromises[key]) return audioManifestPromises[key];
+    if (typeof fetch !== 'function') return Promise.resolve(null);
+    const url = key === 'en' ? './audio/en/tours/manifest.json' : './audio/laurent/manifest.json';
+    audioManifestPromises[key] = fetch(url, { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data && data.tracks) {
-          audioManifest = data;
+          audioManifests[key] = data;
           updateAudioUI();
         }
+        return audioManifests[key];
       })
-      .catch(() => {
-        // Fallback Web Speech API silencieux si manifeste absent
-      });
+      .catch(() => null);
+    return audioManifestPromises[key];
   }
+
+  ensureAudioManifest(getLang());
 
   function reloadPhotoManifest() {
     if (typeof fetch !== 'function') return;
@@ -338,19 +356,31 @@ export function createTourSystem({
   }
 
   function getCustomTrack(audioKey) {
-    if (!audioKey || !audioManifest || !audioManifest.tracks) return null;
-    return audioManifest.tracks[audioKey] || null;
+    const activeManifest = audioManifests[getLang()];
+    if (!audioKey || !activeManifest || !activeManifest.tracks) return null;
+    return activeManifest.tracks[audioKey] || null;
   }
 
-  function hasLaurentVoiceForActiveMonument() {
+  function hasGuidedVoiceForActiveMonument() {
     if (!currentMonument) return false;
     return Boolean(getCustomTrack(`${currentMonument.id}/intro`));
   }
 
-  function pickFrenchVoice() {
+  function pickFallbackVoice() {
     if (!hasSpeech) return null;
     const voices = window.speechSynthesis.getVoices() || [];
     if (!voices.length) return null;
+    if (isEn()) {
+      const enVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
+      if (!enVoices.length) return null;
+      isMaleVoiceSelected = true;
+      return (
+        enVoices.find((v) => /natural|online|neural|google/i.test(v.name) && /en[-_]gb/i.test(v.lang)) ||
+        enVoices.find((v) => /natural|online|neural|google/i.test(v.name)) ||
+        enVoices.find((v) => /en[-_]gb/i.test(v.lang)) ||
+        enVoices[0]
+      );
+    }
     const frVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('fr'));
     if (!frVoices.length) return null;
 
@@ -374,9 +404,9 @@ export function createTourSystem({
   }
 
   if (hasSpeech) {
-    preferredFrenchVoice = pickFrenchVoice();
+    preferredFallbackVoice = pickFallbackVoice();
     window.speechSynthesis.addEventListener('voiceschanged', () => {
-      preferredFrenchVoice = pickFrenchVoice();
+      preferredFallbackVoice = pickFallbackVoice();
     });
   }
 
@@ -458,8 +488,8 @@ export function createTourSystem({
     state.isSpeaking = true;
     updateAudioUI();
 
-    if (!preferredFrenchVoice) {
-      preferredFrenchVoice = pickFrenchVoice();
+    if (!preferredFallbackVoice) {
+      preferredFallbackVoice = pickFallbackVoice();
     }
 
     const speakNextSentence = () => {
@@ -475,10 +505,10 @@ export function createTourSystem({
 
       const sentence = currentSentences[currentSentenceIndex];
       const utt = new SpeechSynthesisUtterance(sentence);
-      utt.lang = 'fr-FR';
-      utt.rate = 0.91;
-      utt.pitch = isMaleVoiceSelected ? 0.78 : 0.65;
-      if (preferredFrenchVoice) utt.voice = preferredFrenchVoice;
+      utt.lang = isEn() ? 'en-GB' : 'fr-FR';
+      utt.rate = isEn() ? 0.96 : 0.91;
+      utt.pitch = isEn() ? 1.0 : (isMaleVoiceSelected ? 0.78 : 0.65);
+      if (preferredFallbackVoice) utt.voice = preferredFallbackVoice;
 
       let settled = false;
       const finishSentence = () => {
@@ -582,15 +612,16 @@ export function createTourSystem({
     const active = state.isAutoTour;
     const playing = active && !state.isPaused;
     const total = currentPois.length;
-    const hasLaurent = activeAudioMode === 'mp3' || hasLaurentVoiceForActiveMonument();
+    const hasGuidedVoice = activeAudioMode === 'mp3' || hasGuidedVoiceForActiveMonument();
+    const en = isEn();
 
     ui.tourIconPlay.hidden = playing;
     ui.tourIconPause.hidden = !playing;
     ui.tourPlayLabel.textContent = !active
-      ? 'Lancer la visite audio'
+      ? t('btnTourPlay')
       : state.isPaused
-        ? 'Reprendre la visite'
-        : 'Mettre en pause';
+        ? t('btnTourResume')
+        : t('btnTourPause');
 
     ui.btnTourStop.disabled = !active;
     ui.btnTourMute.setAttribute('aria-pressed', String(state.isMuted));
@@ -600,21 +631,24 @@ export function createTourSystem({
     if (active) {
       ui.tourAudioStatus.hidden = false;
       ui.tourAudioStatus.classList.toggle('paused', state.isPaused);
-      const monName = currentMonument ? currentMonument.shortName : 'Paris';
-      const voiceSuffix = hasLaurent ? ' (Voix Laurent)' : '';
-      const stepVoiceLabel = hasLaurent ? 'Voix Laurent…' : 'Voix off en cours…';
+      const monText = currentMonument ? getMonumentText(currentMonument) : null;
+      const monName = monText ? monText.shortName : 'Paris';
+      const voiceSuffix = hasGuidedVoice ? (en ? ' (Toby)' : ' (Voix Laurent)') : '';
+      const stepVoiceLabel = hasGuidedVoice
+        ? (en ? 'Guide Toby…' : 'Voix Laurent…')
+        : (en ? 'Audio guide…' : 'Voix off en cours…');
       if (state.activeIndex === -2) {
         ui.tourAudioStatusText.textContent = state.isPaused
-          ? 'Tour 360° en pause'
+          ? (en ? '360° flyover paused' : 'Tour 360° en pause')
           : state.isMuted
-            ? `Tour 360° • ${monName} (silencieux)`
-            : `Tour 360° • ${monName}${voiceSuffix}…`;
+            ? (en ? `360° Flyover • ${monName} (muted)` : `Tour 360° • ${monName} (silencieux)`)
+            : (en ? `360° Flyover • ${monName}${voiceSuffix}…` : `Tour 360° • ${monName}${voiceSuffix}…`);
       } else if (state.activeIndex >= 0) {
         ui.tourAudioStatusText.textContent = state.isPaused
-          ? `Étape ${state.activeIndex + 1} / ${total} en pause`
+          ? (en ? `Stop ${state.activeIndex + 1} / ${total} paused` : `Étape ${state.activeIndex + 1} / ${total} en pause`)
           : state.isMuted
-            ? `Étape ${state.activeIndex + 1} / ${total} • Mode silencieux`
-            : `Étape ${state.activeIndex + 1} / ${total} • ${stepVoiceLabel}`;
+            ? (en ? `Stop ${state.activeIndex + 1} / ${total} • Muted` : `Étape ${state.activeIndex + 1} / ${total} • Mode silencieux`)
+            : (en ? `Stop ${state.activeIndex + 1} / ${total} • ${stepVoiceLabel}` : `Étape ${state.activeIndex + 1} / ${total} • ${stepVoiceLabel}`);
       }
     } else {
       ui.tourAudioStatus.hidden = true;
@@ -676,29 +710,33 @@ export function createTourSystem({
     listButtons = [];
 
     const isDiscovery = currentPois.length === 0 && currentMonument;
+    const en = isEn();
     if (ui.sidebarEyebrow) {
-      ui.sidebarEyebrow.textContent = isDiscovery ? 'Fiche Monument' : 'Visite Guidée';
+      ui.sidebarEyebrow.textContent = isDiscovery
+        ? t('tourDiscoveryBadge')
+        : t('sidebarEyebrow');
     }
     if (ui.sidebarIntro) ui.sidebarIntro.hidden = Boolean(isDiscovery);
     if (ui.audioGuideBox) ui.audioGuideBox.hidden = Boolean(isDiscovery);
     if (ui.sidebarFooter) ui.sidebarFooter.hidden = Boolean(isDiscovery);
 
     if (isDiscovery) {
+      const mt = getMonumentText(currentMonument);
       const li = document.createElement('li');
       li.className = 'lod-notice';
       const plannedTag = currentMonument.plannedFull
-        ? '<span class="lod-badge planned">Modélisation complète &amp; visite guidée à venir</span>'
+        ? `<span class="lod-badge planned">${en ? 'Full 3D model & guided tour coming soon' : 'Modélisation complète &amp; visite guidée à venir'}</span>`
         : '';
       li.innerHTML = `
-        <strong>${currentMonument.name}</strong>
-        <p>${currentMonument.summary}</p>
-        <span class="lod-badge">${currentMonument.district}</span>
+        <strong>${mt.name}</strong>
+        <p>${mt.summary}</p>
+        <span class="lod-badge">${mt.district}</span>
         ${plannedTag}
       `;
       const reopenBtn = document.createElement('button');
       reopenBtn.type = 'button';
       reopenBtn.className = 'nav-btn primary discovery-reopen-btn';
-      reopenBtn.textContent = 'Afficher la fiche & photos';
+      reopenBtn.textContent = en ? 'Show card & photos' : 'Afficher la fiche & photos';
       reopenBtn.addEventListener('click', () => openDiscoveryCard(currentMonument));
       li.appendChild(reopenBtn);
       ui.poiList.appendChild(li);
@@ -711,6 +749,7 @@ export function createTourSystem({
     ui.btnNextPoi.disabled = false;
 
     currentPois.forEach((poi, idx) => {
+      const lp = currentMonument ? getTourPoiText(currentMonument.id, poi) : poi;
       const li = document.createElement('li');
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -718,8 +757,8 @@ export function createTourSystem({
       btn.innerHTML = `
         <span class="poi-num">${idx + 1}</span>
         <span class="poi-item-text">
-          <span class="poi-item-title">${poi.shortTitle}</span>
-          <span class="poi-item-era">${poi.era}</span>
+          <span class="poi-item-title">${lp.shortTitle}</span>
+          <span class="poi-item-era">${lp.era}</span>
         </span>
       `;
       btn.addEventListener('click', () => {
@@ -764,7 +803,7 @@ export function createTourSystem({
     state.activeIndex = -1;
     state.hoveredIndex = -1;
     if (ui.sidebarTitle) {
-      ui.sidebarTitle.textContent = monument.shortName;
+      ui.sidebarTitle.textContent = getMonumentText(monument).shortName;
     }
     rebuildMarkers();
     rebuildSidebarList();
@@ -781,7 +820,7 @@ export function createTourSystem({
       state.activeIndex === -2
         ? '360°'
         : total === 0
-          ? 'Fiche'
+          ? (isEn() ? 'Card' : 'Fiche')
           : `${state.activeIndex >= 0 ? state.activeIndex + 1 : 0} / ${total}`;
 
     markerObjects.forEach((m, idx) => {
@@ -833,13 +872,14 @@ export function createTourSystem({
     }
     clearHoverTooltip();
     state.activeIndex = -1;
-    ui.cardIndex.textContent = 'Fiche Découverte';
+    const mt = getMonumentText(monument);
+    ui.cardIndex.textContent = t('tourDiscoveryBadge');
     ui.cardIndex.classList.add('is-discovery');
-    ui.cardEra.textContent = monument.era || 'Patrimoine parisien';
-    ui.cardTitle.textContent = monument.name;
-    ui.cardLocation.textContent = monument.district || 'Paris';
-    ui.cardHistory.textContent = monument.summary || '';
-    ui.cardAnecdote.textContent = monument.anecdote || '';
+    ui.cardEra.textContent = mt.era || (isEn() ? 'Parisian Heritage' : 'Patrimoine parisien');
+    ui.cardTitle.textContent = mt.name;
+    ui.cardLocation.textContent = mt.district || 'Paris';
+    ui.cardHistory.textContent = mt.summary || '';
+    ui.cardAnecdote.textContent = mt.anecdote || '';
     if (ui.btnCardSpeak) ui.btnCardSpeak.hidden = true;
     if (ui.cardPrevBtn) ui.cardPrevBtn.hidden = true;
     if (ui.cardNextBtn) ui.cardNextBtn.hidden = true;
@@ -854,10 +894,31 @@ export function createTourSystem({
 
   function showPoiCard(poi, index) {
     const key = currentMonument ? `${currentMonument.id}/${poi.id}` : null;
-    showChapterCard(poi, `Étape ${index + 1} / ${currentPois.length}`, true, key);
+    const lp = currentMonument ? getTourPoiText(currentMonument.id, poi) : poi;
+    showChapterCard(lp, t('tourStepBadge', { i: index + 1, n: currentPois.length }), true, key);
+  }
+
+  function getLocalizedIntro() {
+    if (!currentIntro) return null;
+    return currentMonument ? getTourIntroText(currentMonument.id, currentIntro) : currentIntro;
   }
 
   function getPoiSpeechText(poi, index, total = currentPois.length) {
+    const lp = currentMonument ? getTourPoiText(currentMonument.id, poi) : poi;
+    if (isEn()) {
+      const enOrdinals = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
+      let stepPrefix;
+      if (index < enOrdinals.length) {
+        stepPrefix = index === total - 1 && total > 1
+          ? `${enOrdinals[index]} and final stop`
+          : `${enOrdinals[index]} stop`;
+      } else {
+        stepPrefix = index === total - 1 && total > 1
+          ? `Stop ${index + 1}, our final stop`
+          : `Stop ${index + 1}`;
+      }
+      return `${stepPrefix}: ${lp.title}. ${lp.history} ${lp.anecdote}`;
+    }
     const ordinals = [
       'Première',
       'Deuxième',
@@ -880,34 +941,44 @@ export function createTourSystem({
         ? `Étape ${index + 1} et dernière étape`
         : `Étape ${index + 1}`;
     }
-    return `${stepPrefix} : ${poi.title}. ${poi.history} ${poi.anecdote}`;
+    return `${stepPrefix} : ${lp.title}. ${lp.history} ${lp.anecdote}`;
   }
 
   function getFinaleSpeechText(monument) {
-    if (!monument) {
-      return "Notre visite guidée de ce monument s'achève ici. Tu peux explorer librement Paris, changer de monument dans le bandeau supérieur ou faire varier la course du soleil.";
+    const fallbackFr = !monument
+      ? "Notre visite guidée de ce monument s'achève ici. Tu peux explorer librement Paris, changer de monument dans le bandeau supérieur ou faire varier la course du soleil."
+      : (() => {
+          const byId = {
+            'saint-eustache': "de l'Église Saint-Eustache",
+            'tour-eiffel': 'de la Tour Eiffel',
+            'arc-de-triomphe': "de l'Arc de Triomphe de l'Étoile",
+            'palais-garnier': 'du Palais Garnier',
+            'notre-dame': 'de la Cathédrale Notre-Dame de Paris',
+            'sacre-coeur': 'de la Basilique du Sacré-Cœur de Montmartre',
+            'pantheon': 'du Panthéon',
+            'louvre': 'du Musée du Louvre',
+            'grand-palais': 'du Grand Palais',
+            'pompidou': 'du Centre Georges-Pompidou',
+            'orsay': "du Musée d'Orsay",
+          };
+          let deMonName = byId[monument.id];
+          if (!deMonName) {
+            const rawName = monument.name || 'ce monument';
+            if (/^Le\s+/i.test(rawName)) deMonName = `du ${rawName.replace(/^Le\s+/i, '')}`;
+            else if (/^La\s+/i.test(rawName)) deMonName = `de la ${rawName.replace(/^La\s+/i, '')}`;
+            else if (/^L['’]/i.test(rawName)) deMonName = `de l'${rawName.replace(/^L['’]/i, '')}`;
+            else if (/^Les\s+/i.test(rawName)) deMonName = `des ${rawName.replace(/^Les\s+/i, '')}`;
+            else deMonName = /^[aeiouhéèêàâîïôöùûy]/i.test(rawName) ? `de l'${rawName}` : `de ${rawName}`;
+          }
+          return `Notre visite guidée ${deMonName} s'achève ici. Tu peux explorer librement Paris, changer de monument dans le bandeau supérieur ou faire varier la course du soleil.`;
+        })();
+    if (isEn()) {
+      return getTourFinaleText(
+        monument?.id,
+        `That concludes our guided tour of ${getMonumentText(monument)?.name || 'this landmark'}. Feel free to explore Paris at your own pace, pick another monument in the top bar, or move the sun across the sky.`
+      );
     }
-    const byId = {
-      'saint-eustache': "de l'Église Saint-Eustache",
-      'tour-eiffel': 'de la Tour Eiffel',
-      'arc-de-triomphe': "de l'Arc de Triomphe de l'Étoile",
-      'palais-garnier': 'du Palais Garnier',
-      'notre-dame': 'de la Cathédrale Notre-Dame de Paris',
-      'sacre-coeur': 'de la Basilique du Sacré-Cœur de Montmartre',
-      'pantheon': 'du Panthéon',
-      'louvre': 'du Musée du Louvre',
-      'grand-palais': 'du Grand Palais',
-    };
-    let deMonName = byId[monument.id];
-    if (!deMonName) {
-      const rawName = monument.name || 'ce monument';
-      if (/^Le\s+/i.test(rawName)) deMonName = `du ${rawName.replace(/^Le\s+/i, '')}`;
-      else if (/^La\s+/i.test(rawName)) deMonName = `de la ${rawName.replace(/^La\s+/i, '')}`;
-      else if (/^L['’]/i.test(rawName)) deMonName = `de l'${rawName.replace(/^L['’]/i, '')}`;
-      else if (/^Les\s+/i.test(rawName)) deMonName = `des ${rawName.replace(/^Les\s+/i, '')}`;
-      else deMonName = /^[aeiouhéèêàâîïôöùûy]/i.test(rawName) ? `de l'${rawName}` : `de ${rawName}`;
-    }
-    return `Notre visite guidée ${deMonName} s'achève ici. Tu peux explorer librement Paris, changer de monument dans le bandeau supérieur ou faire varier la course du soleil.`;
+    return fallbackFr;
   }
 
   let pendingNextStep = null;
@@ -946,7 +1017,8 @@ export function createTourSystem({
     if (stepIndex === -2) {
       state.activeIndex = -2;
       updateSidebarSelection();
-      showChapterCard(currentIntro, 'Prologue • Vue 360°', false);
+      const locIntro = getLocalizedIntro();
+      showChapterCard(locIntro, t('tourPrologueBadge'), false);
 
       const introKey = currentMonument ? `${currentMonument.id}/intro` : null;
       const introTrack = getCustomTrack(introKey);
@@ -963,7 +1035,7 @@ export function createTourSystem({
 
       playNarration({
         audioKey: introKey,
-        text: currentIntro.voiceover,
+        text: locIntro.voiceover || `${locIntro.history} ${locIntro.anecdote}`,
         onDone: () => {
           if (!state.isAutoTour || state.isPaused) return;
           scheduleNextStep(currentPois.length > 0 ? 0 : currentPois.length, 1200);
@@ -1118,7 +1190,7 @@ export function createTourSystem({
 
   function toggleMute() {
     state.isMuted = !state.isMuted;
-    if ((activeAudioMode === 'mp3' || hasLaurentVoiceForActiveMonument()) && narAudio) {
+    if ((activeAudioMode === 'mp3' || hasGuidedVoiceForActiveMonument()) && narAudio) {
       narAudio.muted = state.isMuted;
       updateAudioUI();
       return;
@@ -1231,8 +1303,9 @@ export function createTourSystem({
     if (idx >= 0 && currentPois[idx]) {
       state.hoveredDiscoveryId = null;
       const poi = currentPois[idx];
+      const lp = currentMonument ? getTourPoiText(currentMonument.id, poi) : poi;
       domElement.classList.add('pointer-hover');
-      ui.tooltip.textContent = `${idx + 1}. ${poi.shortTitle}`;
+      ui.tooltip.textContent = `${idx + 1}. ${lp.shortTitle}`;
       ui.tooltip.style.left = `${e.clientX}px`;
       ui.tooltip.style.top = `${e.clientY}px`;
       ui.tooltip.hidden = false;
@@ -1241,9 +1314,10 @@ export function createTourSystem({
     const disc = pickDiscoveryMonument(e.clientX, e.clientY);
     state.hoveredDiscoveryId = disc ? disc.id : null;
     if (disc) {
-      const arr = (disc.district || '').split('•')[0].trim();
+      const mt = getMonumentText(disc);
+      const arr = (mt.district || '').split('•')[0].trim();
       domElement.classList.add('pointer-hover');
-      ui.tooltip.textContent = arr ? `✦ ${disc.shortName} • ${arr}` : `✦ ${disc.shortName}`;
+      ui.tooltip.textContent = arr ? `✦ ${mt.shortName} • ${arr}` : `✦ ${mt.shortName}`;
       ui.tooltip.style.left = `${e.clientX}px`;
       ui.tooltip.style.top = `${e.clientY}px`;
       ui.tooltip.hidden = false;
@@ -1295,10 +1369,11 @@ export function createTourSystem({
       } else if (state.isAutoTour && state.isSpeaking && state.isMuted) {
         toggleMute();
       } else if (state.activeIndex === -2 && currentIntro) {
+        const locIntro = getLocalizedIntro();
         state.isMuted = false;
         playNarration({
           audioKey: currentMonument ? `${currentMonument.id}/intro` : null,
-          text: currentIntro.voiceover,
+          text: locIntro.voiceover || `${locIntro.history} ${locIntro.anecdote}`,
         });
       } else if (state.activeIndex >= 0 && currentPois[state.activeIndex]) {
         const poi = currentPois[state.activeIndex];
@@ -1425,6 +1500,31 @@ export function createTourSystem({
       }
     }
   }
+
+  onLangChange((lang) => {
+    preferredFallbackVoice = pickFallbackVoice();
+    ensureAudioManifest(lang);
+    if (state.isAutoTour) {
+      stopAutoTour({ keepCard: true });
+    } else {
+      stopVoice();
+    }
+    if (currentMonument && ui.sidebarTitle) {
+      ui.sidebarTitle.textContent = getMonumentText(currentMonument).shortName;
+    }
+    rebuildSidebarList();
+    updateSidebarSelection();
+    updateAudioUI();
+    if (ui.poiCard && ui.poiCard.open && currentMonument) {
+      if (state.activeIndex === -2 && currentIntro) {
+        showChapterCard(getLocalizedIntro(), t('tourPrologueBadge'), false);
+      } else if (state.activeIndex >= 0 && currentPois[state.activeIndex]) {
+        showPoiCard(currentPois[state.activeIndex], state.activeIndex);
+      } else if (currentPois.length === 0) {
+        openDiscoveryCard(currentMonument);
+      }
+    }
+  });
 
   return {
     state,

@@ -1,0 +1,1401 @@
+{
+  "monuments": {
+    "saint-eustache": {
+      "name": "Saint-Eustache Church",
+      "shortName": "Saint-Eustache",
+      "district": "1st arr. • Les Halles District",
+      "era": "1532 – 1788 • Gothic & Renaissance",
+      "summary": "A monumental masterpiece in the heart of Paris blending a Flamboyant Gothic structure—rising 33.5 meters beneath its vaults—with rich Renaissance ornamentation, completed in the 18th century with an asymmetrical classical facade."
+    },
+    "tour-eiffel": {
+      "name": "The Eiffel Tower",
+      "shortName": "Eiffel Tower",
+      "district": "7th arr. • Champ-de-Mars",
+      "era": "1887 – 1889 • Puddled iron (330 m)",
+      "summary": "Built by Gustave Eiffel for the 1889 World's Fair, the Iron Lady rises 330 meters high at the end of the Champ-de-Mars, facing the Pont d'Iéna and the Trocadéro."
+    },
+    "arc-de-triomphe": {
+      "name": "Arc de Triomphe de l'Étoile",
+      "shortName": "Arc de Triomphe",
+      "district": "8th arr. • Place Charles-de-Gaulle",
+      "era": "1806 – 1836 • Chalgrin & Rude",
+      "summary": "Standing 50 meters tall at the top of the Champs-Élysées, Jean Chalgrin's iconic triumphal arch shelters the Flame of the Unknown Soldier and offers a 360-degree view from its panoramic terrace over the twelve avenues radiating from l'Étoile."
+    },
+    "palais-garnier": {
+      "name": "Palais Garnier (Opera House)",
+      "shortName": "Palais Garnier",
+      "district": "9th arr. • Place de l'Opéra",
+      "era": "1861 – 1875 • Second Empire (Charles Garnier)",
+      "summary": "Charles Garnier's eclectic Second Empire masterpiece, crowned by a grand verdigris copper dome and gilded sculptural groups in the heart of the Grands Boulevards."
+    },
+    "notre-dame": {
+      "name": "Notre-Dame de Paris Cathedral",
+      "shortName": "Notre-Dame",
+      "district": "4th arr. • Île de la Cité",
+      "era": "1163 – 1345 & 2024 • Gothic & Viollet-le-Duc",
+      "summary": "A Gothic masterpiece standing on the Île de la Cité and reopened in December 2024, featuring a facade with three sculpted portals, twin 69-meter towers, three grand 13th-century rose windows, sweeping choir flying buttresses, and Viollet-le-Duc's spire soaring to 96 meters."
+    },
+    "sacre-coeur": {
+      "name": "Sacré-Cœur Basilica of Montmartre",
+      "shortName": "Sacré-Cœur",
+      "district": "18th arr. • Butte Montmartre",
+      "era": "1875 – 1914 • Romano-Byzantine (Paul Abadie)",
+      "summary": "Perched 130 meters up at the summit of Montmartre hill, its white Château-Landon travertine silhouette—crowned by five ovoid domes reaching 83 meters and the 84-meter bell tower housing La Savoyarde—overlooks Square Louise-Michel, the funicular, and Place du Tertre."
+    },
+    "pantheon": {
+      "name": "The Panthéon",
+      "shortName": "The Panthéon",
+      "district": "5th arr. • Montagne Sainte-Geneviève",
+      "era": "1758 – 1790 • Neoclassical (Soufflot)",
+      "summary": "The secular necropolis of the French Republic's greatest figures atop Montagne Sainte-Geneviève, featuring a 22-column Corinthian peristyle, a pediment sculpted by David d'Angers, and an 83-meter dome ringed by 32 columns. Inside, visitors can see Foucault's Pendulum in motion before stepping out onto Place du Panthéon beside Saint-Étienne-du-Mont."
+    },
+    "sainte-chapelle": {
+      "name": "La Sainte-Chapelle",
+      "shortName": "Sainte-Chapelle",
+      "district": "1st arr. • Île de la Cité",
+      "era": "1242 – 1248 • Rayonnant Gothic",
+      "summary": "An absolute jewel of Rayonnant Gothic architecture built in less than seven years at the request of King Louis IX, later Saint Louis, to house the relics of the Passion, including the Crown of Thorns. Its upper chapel virtually dissolves stone into a luminous reliquary of fifteen 15-meter-tall stained-glass lancets and a grand western rose window.",
+      "anecdote": "Nearly two-thirds of its 1,113 biblical stained-glass scenes date back to the 13th century! Its slender cedarwood spire clad in lead, reconstructed in the 19th century, rises 75 meters above the heart of the Palais de la Cité."
+    },
+    "invalides": {
+      "name": "Hôtel National des Invalides & Dome",
+      "shortName": "Les Invalides",
+      "district": "7th arr. • Esplanade des Invalides",
+      "era": "1671 – 1706 • Grand Siècle (Bruant & Hardouin-Mansart)",
+      "summary": "A vast Grand Siècle architectural complex commissioned by Louis XIV to house wounded and retired veterans of his armies. Extended northward by a sweeping tree-lined esplanade leading to the Pont Alexandre-III, the complex brings together the Cour d'Honneur, the Army Museum, and the monumental Dome Church designed by Jules Hardouin-Mansart.",
+      "anecdote": "Soaring to 107 meters, the Dome of Les Invalides was first gilded under Louis XIV and regilded in 1989 using 12.65 kilograms of pure gold leaf! Beneath its cupola rests the red quartzite sarcophagus of Napoleon I, laid here in 1861."
+    },
+    "petit-palais": {
+      "name": "The Petit Palais",
+      "shortName": "Petit Palais",
+      "district": "8th arr. • Avenue Winston-Churchill",
+      "era": "1897 – 1900 • Beaux-Arts (Charles Girault)",
+      "summary": "An architectural gem built by Charles Girault for the 1900 World's Fair across from the Grand Palais, now home to the City of Paris Museum of Fine Arts. Behind its grand facade—defined by an Ionic colonnade and a dome-topped porch—hides an unexpected sanctuary: a semicircular peristyle framing an inner garden with mosaic-tiled pools.",
+      "anecdote": "Its trapezoidal layout captures natural daylight through broad overhead skylights and tall windows opening onto the exotic central garden. Its monumental entrance gate in wrought iron and gold leaf is among the most photographed landmarks in Paris."
+    },
+    "conciergerie": {
+      "name": "The Conciergerie",
+      "shortName": "The Conciergerie",
+      "district": "1st arr. • Quai de l'Horloge",
+      "era": "14th century • Medieval Palais de la Cité",
+      "summary": "A dramatic medieval survival of the former Palais de la Cité—residence of France's kings from the 10th to the 14th century—instantly recognizable along the Seine by its round pepper-pot towers (César, d'Argent, and Bonbec) and its square Clock Tower. Converted into a Revolutionary tribunal and prison during the Reign of Terror, it still preserves the vast Gothic Hall of the Men-at-Arms.",
+      "anecdote": "Queen Marie-Antoinette spent her final months here before being taken to Place de la Concorde in 1793. On the northeast corner, the Clock Tower has displayed Paris's very first public clock since 1371."
+    },
+    "palais-luxembourg": {
+      "name": "Luxembourg Palace (French Senate)",
+      "shortName": "Luxembourg Palace",
+      "district": "6th arr. • Jardin du Luxembourg",
+      "era": "1615 – 1631 • Salomon de Brosse",
+      "summary": "Built for Queen Marie de' Medici in homage to the Palazzo Pitti of her native Florence, this rusticated stone palace with corner pavilions now houses the French Senate. Its southern facade overlooks the sweeping geometric vista of flower parterres, balustraded terraces, and the octagonal Grand Basin of the Jardin du Luxembourg.",
+      "anecdote": "Marie de' Medici also commissioned the 13-kilometer Medici Aqueduct from Rungis to feed the Medici Fountain and the park's basins, where children have been sailing wooden model boats since the late 19th century."
+    },
+    "pont-alexandre-iii": {
+      "name": "Pont Alexandre-III",
+      "shortName": "Pont Alexandre-III",
+      "district": "7th / 8th arr. • Invalides – Grand Palais Axis",
+      "era": "1896 – 1900 • Beaux-Arts & Cast Steel",
+      "summary": "Inaugurated for the 1900 World's Fair to celebrate the Franco-Russian alliance, the Pont Alexandre-III is the most lavishly ornate metal bridge in Paris. Its single low-slung arch spanning 107 meters preserves an unobstructed royal vista between the Grand Palais and the gilded Dome of Les Invalides.",
+      "anecdote": "Four 17-meter monumental pylons anchor its riverbanks, each crowned with a gilded Fame restraining a winged Pegasus, while 32 bronze Art Nouveau candelabras line its 40-meter-wide deck."
+    },
+    "place-concorde": {
+      "name": "Luxor Obelisk & Place de la Concorde",
+      "shortName": "Place de la Concorde",
+      "district": "8th arr. • Historical Axis",
+      "era": "1755 – 1836 • Gabriel, Hittorff & Ramesses II",
+      "summary": "Paris's largest square, spanning 8.6 hectares, was designed by Ange-Jacques Gabriel between the Jardin des Tuileries and the Champs-Élysées. At its center has stood since 1836 the capital's oldest monument: the 23-meter, 3,300-year-old pink granite Luxor Obelisk, flanked by Hittorff's two monumental fountains and the colonnades of the Hôtel de la Marine and the Hôtel de Crillon.",
+      "anecdote": "Gifted to France by Egypt in 1830, this 227-ton monolith once served as the gnomon of a giant sundial laid out in Roman numerals on the pavement—and its gilded pyramidion tip was added in 1998 to restore its ancient splendor."
+    },
+    "palais-royal": {
+      "name": "Palais-Royal & Buren Columns",
+      "shortName": "Palais-Royal",
+      "district": "1st arr. • Cour d'Honneur & Garden",
+      "era": "1633 – 1986 • Richelieu, Victor Louis & Daniel Buren",
+      "summary": "Originally built for Cardinal de Richelieu and bequeathed to the Crown, this former royal residence—where young Louis XIV grew up—later became a hub of literary and political ferment on the eve of the French Revolution. Its tranquil garden, completely framed by uniform neoclassical arcaded galleries, opens southward onto the Cour d'Honneur, where heritage meets contemporary art.",
+      "anecdote": "Installed in 1986 in the Cour d'Honneur, Daniel Buren's artwork Les Deux Plateaux aligns 260 truncated octagonal columns of black-and-white Carrara marble at varying heights, creating one of Paris's most playful architectural settings."
+    },
+    "bourse-commerce": {
+      "name": "Bourse de Commerce",
+      "shortName": "Bourse de Commerce",
+      "district": "1st arr. • Les Halles District",
+      "era": "1763 – 1889 & 2021 • Rotunda & Tadao Ando",
+      "summary": "Originally an 18th-century circular grain exchange steps from Saint-Eustache, topped by a spectacular 40-meter iron-and-glass dome painted with a panoramic fresco celebrating global trade. Restored in 2021 by Japanese architect Tadao Ando to house the Pinault Collection, its interior now centers around a minimalist raw-concrete cylinder.",
+      "anecdote": "Still standing against the rotunda is the 31-meter Medici Column, the sole surviving remnant of Queen Catherine de' Medici's 1574 residence, which once served as an astronomical and astrological observatory for her advisor Cosimo Ruggieri."
+    },
+    "hotel-de-ville": {
+      "name": "Hôtel de Ville (Paris City Hall)",
+      "shortName": "Hôtel de Ville",
+      "district": "4th arr. • Place de l'Hôtel-de-Ville",
+      "era": "1874 – 1882 • Neo-Renaissance (Ballu & Deperthes)",
+      "summary": "Seat of Paris's municipal government since 1357, this vast Neo-Renaissance palace—with richly sculpted facades, steep slate roofs, and a gilded belfry—overlooks the broad pedestrian plaza of the former Place de Grève. Rebuilt between 1874 and 1882 after burning down during the Paris Commune, it draws inspiration from the Renaissance building designed under Francis I by Il Boccador.",
+      "anecdote": "No fewer than 136 full-length statues of famous Parisians—artists, scientists, writers, and builders—fill the niches of its facades, while its sumptuous Salle des Fêtes was conceived as a Republican counterpart to Versailles's Hall of Mirrors."
+    },
+    "place-des-vosges": {
+      "name": "Place des Vosges",
+      "shortName": "Place des Vosges",
+      "district": "4th arr. • Le Marais",
+      "era": "1605 – 1612 • Place Royale of Henry IV",
+      "summary": "Inaugurated in 1612 as Place Royale under King Henry IV, Place des Vosges is the oldest planned monumental square in Paris. Its exact 140-meter square is framed by 36 symmetrical pavilions of red brick, white stone, and blue slate resting on vaulted arcades around the tree-shaded Square Louis-XIII.",
+      "anecdote": "In 1800, it was renamed in honor of the Vosges département, the first in France to pay its revolutionary taxes in full! Victor Hugo lived for sixteen years at number 6, now a museum dedicated to the writer."
+    },
+    "madeleine": {
+      "name": "Church of La Madeleine",
+      "shortName": "La Madeleine",
+      "district": "8th arr. • Place de la Madeleine",
+      "era": "1764 – 1842 • Neoclassical (Pierre-Alexandre Vignon)",
+      "summary": "A striking religious edifice with neither bell tower nor exterior cross, designed by Pierre-Alexandre Vignon strictly on the model of an octostyle peripteral Greek temple. Raised on a 7-meter-high podium aligned directly with Rue Royale and the Palais Bourbon, the church is encircled by 52 Corinthian columns standing 20 meters tall, supporting a sculpted pediment of the Last Judgment.",
+      "anecdote": "Before being consecrated as a Catholic church in 1842, the building nearly became a temple to the glory of Napoleon's Grande Armée—and later Paris's very first railway station!"
+    },
+    "saint-sulpice": {
+      "name": "Saint-Sulpice Church",
+      "shortName": "Saint-Sulpice",
+      "district": "6th arr. • Place Saint-Sulpice",
+      "era": "1646 – 1870 • Classical (Servandoni & Chalgrin)",
+      "summary": "Paris's second-largest church by volume at 113 meters long, Saint-Sulpice commands the Left Bank with its classical grandeur, featuring Servandoni's two-tiered colonnaded facade and twin asymmetrical towers—73 meters on the north, 68 meters on the south. Directly before it stands Visconti's Fountain of the Four Bishops on Place Saint-Sulpice.",
+      "anecdote": "Inside lie two celebrated treasures: the Chapel of the Holy Angels painted by Eugène Delacroix—including Jacob Wrestling with the Angel—and a 1743 brass astronomical gnomon used to track the equinoxes and solstices via a beam of sunlight crossing the transept."
+    },
+    "pont-neuf": {
+      "name": "The Pont-Neuf",
+      "shortName": "Pont-Neuf",
+      "district": "1st / 6th arr. • Tip of Île de la Cité",
+      "era": "1578 – 1607 • Renaissance & Henry IV",
+      "summary": "Paradoxically the oldest standing bridge in Paris, the Pont-Neuf—literally the New Bridge—was inaugurated by Henry IV in 1607, spanning both arms of the Seine at the western tip of the Île de la Cité. It was the very first stone bridge in Paris built without houses on it, featuring raised sidewalks and semicircular balconies that turned the crossing into a riverside promenade.",
+      "anecdote": "Its outer cornice is adorned with 381 grotesque stone mascarons, every single one unique! On its central esplanade overlooking Square du Vert-Galant stands the famous bronze equestrian statue of Henry IV."
+    },
+    "tour-saint-jacques": {
+      "name": "Saint-Jacques Tower",
+      "shortName": "Saint-Jacques Tower",
+      "district": "4th arr. • Square de la Tour-Saint-Jacques",
+      "era": "1509 – 1523 • Flamboyant Gothic (54 m)",
+      "summary": "A freestanding Flamboyant Gothic bell tower soaring 54 meters high at the center of Paris's very first public garden square, created by Haussmann along Rue de Rivoli. The tower is the sole surviving remnant of the former church of Saint-Jacques-de-la-Boucherie, demolished after the Revolution, which marked the traditional Parisian starting point for pilgrims bound for Santiago de Compostela.",
+      "anecdote": "Around 1648, Blaise Pascal climbed to the top of this tower to replicate his famous barometric experiments on atmospheric pressure—a statue of the scientist now stands beneath its open vault, and a weather station has operated here since 1891!"
+    },
+    "institut-de-france": {
+      "name": "The Institut de France",
+      "shortName": "Institut de France",
+      "district": "6th arr. • Quai de Conti",
+      "era": "1662 – 1688 • Classical Baroque (Louis Le Vau)",
+      "summary": "A sweeping half-moon Baroque palace designed by Louis Le Vau facing the Louvre and the Pont des Arts to house the Collège des Quatre-Nations, endowed by Cardinal Mazarin. Instantly recognizable by its grand dome topped with a gilded lantern, it has served since 1805 as the seat of France's five Academies, including the prestigious Académie Française.",
+      "anecdote": "The French phrase 'entering under the Dome' still refers to the solemn induction ceremony of a new Academician—known as 'the Immortals'—held inside Mazarin's former funerary chapel, now converted into an amphitheater."
+    },
+    "colonne-vendome": {
+      "name": "The Vendôme Column",
+      "shortName": "Vendôme Column",
+      "district": "1st arr. • Place Vendôme",
+      "era": "1806 – 1810 • Empire & Mansart Square",
+      "summary": "Rising 44 meters at the center of the magnificent octagonal square designed by Jules Hardouin-Mansart, the Vendôme Column was modeled after Trajan's Column in Rome. Its stone shaft is completely wrapped in a continuous spiral of 425 bronze bas-relief plaques celebrating Napoleon's Austerlitz campaign.",
+      "anecdote": "The bronze plaques were cast from cannons captured from the Austrian and Russian armies! Toppled by the Paris Communards in 1871 at the instigation of painter Gustave Courbet, the column was completely re-erected four years later."
+    },
+    "colonne-juillet": {
+      "name": "The July Column (Bastille)",
+      "shortName": "July Column",
+      "district": "4th / 11th / 12th arr. • Place de la Bastille",
+      "era": "1835 – 1840 • Alavoine, Duc & Dumont",
+      "summary": "Standing at the center of Place de la Bastille on the site of the former royal fortress demolished in 1789, this 50.5-meter Corinthian bronze column commemorates the Three Glorious Days of the July Revolution of 1830. Perched on one foot at its summit is the famous Genius of Liberty, a winged gilded bronze figure brandishing a torch and broken chains.",
+      "anecdote": "Its base conceals a true necropolis holding the remains of fighters killed in the revolutions of 1830 and 1848—and the Canal Saint-Martin flows quietly right underneath the monument!"
+    },
+    "louvre": {
+      "name": "Louvre Museum & Pyramid",
+      "shortName": "Louvre Museum",
+      "district": "1st arr. • Cour Napoléon",
+      "era": "12th c. – 1989 • Royal Palace & I. M. Pei",
+      "summary": "A medieval fortress built by Philip Augustus that evolved into a royal palace and, in 1793, a universal museum, the Louvre unfolds across its three grand wings—Sully, Richelieu, and Denon—its Cour Carrée, Perrault's Colonnade, and I. M. Pei's 1989 glass Pyramid in the Cour Napoléon. Inside, visitors explore the Hall Napoléon, the sculptural spiral staircase, and the Salle des États, home to the Mona Lisa.",
+      "anecdote": "The Pyramid rises 21.64 meters on a 35.4-meter square base—matching the exact geometric proportions of the Great Pyramid of Giza—and is assembled from 603 diamond-shaped panes and 70 triangles of ultra-clear glass."
+    },
+    "orsay": {
+      "name": "Musée d'Orsay",
+      "shortName": "Musée d'Orsay",
+      "district": "7th arr. • Quai Anatole-France",
+      "era": "1898 – 1900 / 1986 • Beaux-Arts & Glass Vault",
+      "summary": "Built by Victor Laloux for the 1900 World's Fair across from the Tuileries and transformed into a museum by Gae Aulenti in 1986, this Beaux-Arts railway station showcases seven arched bays along the Seine, giant working clocks, a 128-meter glass roof, and the Parvis des Continents. Inside, visitors discover the Grand Sculpture Nave, the gilded Great Clock, and the fifth-floor Impressionist galleries featuring Van Gogh, Renoir, and Monet.",
+      "anecdote": "Its two colossal monumental clocks—preserved from the days when electric trains departed for southwestern France—frame one of Paris's most iconic views from the fifth floor, looking out across the Seine toward the Louvre and Montmartre."
+    },
+    "grand-palais": {
+      "name": "The Grand Palais",
+      "shortName": "Grand Palais",
+      "district": "8th arr. • Champs-Élysées",
+      "era": "1897 – 1900 • Beaux-Arts & Monumental Glass Roof",
+      "summary": "A masterpiece of the 1900 World's Fair dedicated 'to the glory of French art,' the Grand Palais pairs a 240-meter classical facade—complete with an Ionic colonnade, golden mosaic frieze, and bronze quadrigas—with Europe's largest reseda-green glass nave, spanning 13,500 square meters alongside the Grand Staircase of Honor and the Palais de la Découverte.",
+      "anecdote": "Its 13,500-square-meter glass roof required 8,500 tons of steel—more than the iron framework of the Eiffel Tower itself! Fully restored in 2024, it hosted the fencing and taekwondo events of the Paris Olympic Games."
+    },
+    "pompidou": {
+      "name": "Centre Georges-Pompidou",
+      "shortName": "Centre Pompidou",
+      "district": "4th arr. • Plateau Beaubourg",
+      "era": "1971 – 1977 • High-Tech (Piano & Rogers)",
+      "summary": "A revolutionary manifesto of high-tech architecture by Renzo Piano and Richard Rogers, turning the building inside out with a white steel exoskeleton of 168 gerberettes, its signature glass escalator 'caterpillar,' and a color-coded service facade in blue, green, yellow, and red. Surrounded by the Piazza Beaubourg, the Brancusi Studio, and the animated Stravinsky Fountain, its interior houses the Forum, the National Museum of Modern Art featuring Kandinsky and Mondrian, and the panoramic sixth-floor terrace.",
+      "anecdote": "Each pipe color serves a specific role: blue for air conditioning, green for water and fluids, yellow for electricity, and red for elevators and escalators!"
+    },
+    "fondation-lv": {
+      "name": "Fondation Louis Vuitton",
+      "shortName": "Fondation Louis Vuitton",
+      "district": "16th arr. • Bois de Boulogne",
+      "era": "2008 – 2014 • Deconstructivism (Frank Gehry)",
+      "summary": "A contemporary glass vessel envisioned by American-Canadian architect Frank Gehry beside the Jardin d'Acclimatation in the Bois de Boulogne. Surrounding a white core known as 'the iceberg,' twelve sweeping translucent curved glass sails supported by glued-laminated timber and steel beams appear to float above a cascading water basin.",
+      "anecdote": "Its twelve sails bring together 3,600 custom-curved glass panels—almost every single one unique—engineered with aerospace software to withstand high winds while reflecting the clouds and surrounding woodland."
+    },
+    "palais-bourbon": {
+      "name": "Palais Bourbon (National Assembly)",
+      "shortName": "Palais Bourbon",
+      "district": "7th arr. • Quai d'Orsay",
+      "era": "1722 – 1810 • Classical Mansion & Empire Peristyle",
+      "summary": "Seat of the French National Assembly on the Left Bank of the Seine, directly opposite the bridge and Place de la Concorde. Built in the 18th century for the Duchess of Bourbon, it was given its monumental twelve-column Corinthian peristyle and triangular pediment under Napoleon I by Bernard Poyet, creating a mirror symmetry with the Church of La Madeleine across the river.",
+      "anecdote": "Its historic library houses one of Eugène Delacroix's grandest painted cycles across five cupolas, and its salons preserve the original manuscript of the 1789 Tennis Court Oath."
+    },
+    "arc-carrousel": {
+      "name": "Arc de Triomphe du Carrousel",
+      "shortName": "Carrousel Arch",
+      "district": "1st arr. • Place du Carrousel",
+      "era": "1806 – 1808 • Percier & Fontaine",
+      "summary": "An elegant triple-arched triumphal monument built by Percier and Fontaine to celebrate the Grande Armée's victories at Austerlitz, standing between the Louvre courtyard and the Jardin des Tuileries. It forms the historic pivot of Paris's grand western axis, running in a dead-straight line to Concorde, the Arc de Triomphe, and La Défense.",
+      "anecdote": "Until 1815, its attic was crowned by the famous ancient bronze Horses of Saint Mark brought from Venice by Napoleon, later replaced during the Bourbon Restoration by François-Joseph Bosio's gilded Quadriga of Peace."
+    },
+    "moulin-rouge": {
+      "name": "The Moulin Rouge",
+      "shortName": "Moulin Rouge",
+      "district": "18th arr. • Place Blanche (Pigalle)",
+      "era": "1889 • Belle Époque & Legendary Cabaret",
+      "summary": "Founded on October 6, 1889, at the foot of Montmartre—the very same year as the Eiffel Tower—by Joseph Oller and Charles Zidler, the Moulin Rouge is the most famous cabaret in the world. Instantly recognizable by its crimson-lit windmill and four turning sails, it was the birthplace of the French Cancan and Belle Époque Parisian nightlife.",
+      "anecdote": "Henri de Toulouse-Lautrec immortalized its star dancers—La Goulue, Jane Avril, and Valentin le Désossé—in groundbreaking lithograph posters that became world icons. In its early garden even stood a giant stucco elephant salvaged from the World's Fair!"
+    },
+    "tour-montparnasse": {
+      "name": "The Montparnasse Tower",
+      "shortName": "Montparnasse Tower",
+      "district": "15th arr. • Maine-Montparnasse",
+      "era": "1969 – 1973 • Skyscraper (210 m)",
+      "summary": "The only full-scale skyscraper within central Paris, the Maine-Montparnasse Tower rises 59 stories and 210 meters above the former Montparnasse railway station. Its faceted, almond-shaped silhouette clad in bronze-tinted glass and aluminum mullions serves as a landmark visible from nearly every vantage point in the capital.",
+      "anecdote": "Its construction sparked such fierce aesthetic controversy that Paris immediately capped the height of new buildings across the city! Yet its 56th-floor observation deck offers one of the finest panoramas of Paris—jokingly said to be the best because it is the only spot from which you cannot see the Montparnasse Tower itself."
+    },
+    "gare-de-lyon": {
+      "name": "Gare de Lyon & Clock Tower",
+      "shortName": "Gare de Lyon",
+      "district": "12th arr. • Place Louis-Armand",
+      "era": "1895 – 1902 • Beaux-Arts (Marius Toudoire)",
+      "summary": "Inaugurated for the 1900 World's Fair by architect Marius Toudoire, Gare de Lyon embodies the full railway splendor of the Belle Époque with its 100-meter sculpted facade, soaring glass-and-iron train sheds, and iconic 67-meter square clock belfry crowned by a cupola and lantern.",
+      "anecdote": "Each face of its Clock Tower carries an illuminated dial 6.5 meters in diameter with a minute hand four meters long! Hidden upstairs is the lavish Le Train Bleu restaurant, a listed historic monument famed for its 41 Belle Époque paintings."
+    },
+    "grande-mosquee": {
+      "name": "Grand Mosque of Paris",
+      "shortName": "Grand Mosque",
+      "district": "5th arr. • Jardin des Plantes District",
+      "era": "1922 – 1926 • Hispano-Moorish Style",
+      "summary": "Built in the aftermath of World War I to honor the tens of thousands of Muslim soldiers who died fighting for France, the Grand Mosque of Paris is the oldest mosque in metropolitan France. Its white facades, emerald-green tiled roofs, flower-filled courtyards, and 33-meter square minaret draw inspiration from the Al-Qarawiyyin Mosque in Fez and Granada's Alhambra.",
+      "anecdote": "During World War II, its rector Si Kaddour Benghabrit sheltered and saved numerous persecuted Jews within the mosque's halls and underground passages. Today, its jasmine-shaded tea room is a beloved Parisian institution."
+    },
+    "buttes-chaumont": {
+      "name": "Parc des Buttes-Chaumont & Temple of the Sibyl",
+      "shortName": "Buttes-Chaumont",
+      "district": "19th arr. • Northeast Paris",
+      "era": "1864 – 1867 • Alphand & Davioud",
+      "summary": "Landscaped by Jean-Charles Alphand during the Second Empire over former open-air gypsum quarries, Parc des Buttes-Chaumont is Paris's most dramatic and hilly park, covering 25 hectares. Artificial cliffs, a waterfall grotto, suspension bridges, and a shimmering lake encircle Belvedere Island, crowned by the iconic circular Temple of the Sibyl.",
+      "anecdote": "Designed by Gabriel Davioud after the Temple of Vesta in Tivoli near Rome, the Temple of the Sibyl perches 50 meters above the lake and frames a breathtaking straight-line vista toward Montmartre's Sacré-Cœur Basilica!"
+    },
+    "palais-elysee": {
+      "name": "The Élysée Palace",
+      "shortName": "Élysée Palace",
+      "district": "8th arr. • Rue du Faubourg-Saint-Honoré",
+      "era": "1718 – 1722 • Hôtel d'Évreux (Armand-Claude Mollet)",
+      "summary": "Built in the early 18th century as the Hôtel d'Évreux just north of the Champs-Élysées gardens, the Élysée Palace has served as the official residence and workplace of the President of the French Republic since 1874. Its semicircular Cour d'Honneur, iconic stone steps, and classical facade open southward onto a sprawling private landscaped park of nearly two hectares.",
+      "anecdote": "Before becoming the seat of the Republic, the palace belonged successively to Madame de Pompadour, Joachim Murat, Napoleon I—who signed his second abdication here in 1815—and his nephew Louis-Napoléon Bonaparte."
+    },
+    "place-republique": {
+      "name": "Place de la République",
+      "shortName": "Place de la République",
+      "district": "3rd / 10th / 11th arr. • Grands Boulevards",
+      "era": "1854 – 1883 • Haussmann & Morice Brothers",
+      "summary": "A major crossroads of eastern Paris where seven grand Haussmannian boulevards converge, Place de la République has formed Paris's largest pedestrian esplanade since its 2013 redesign. At its heart stands the 1883 Monument to the Republic by Léopold and Charles Morice, featuring a 9.5-meter bronze statue of Marianne atop a 15-meter stone pedestal.",
+      "anecdote": "Seated around the base are three allegorical figures of the French motto—Liberty, Equality, Fraternity—while at their feet a bronze lion symbolically guards a ballot box representing universal suffrage."
+    },
+    "tuileries-orangerie": {
+      "name": "Jardin des Tuileries & Musée de l'Orangerie",
+      "shortName": "Tuileries & Orangerie",
+      "district": "1st arr. • Between Louvre & Concorde",
+      "era": "1564 / 1664 • Le Nôtre & Monet's Water Lilies",
+      "summary": "The oldest and largest public garden in central Paris at 25.5 hectares, the Jardin des Tuileries unfolds in classic French formal perspectives designed by André Le Nôtre between the Louvre Palace and Place de la Concorde. At its western edge overlooking the Seine, the Second Empire conservatory houses the Musée de l'Orangerie and its two skylight-bathed oval galleries.",
+      "anecdote": "Designed to Claude Monet's exact specifications, the Orangerie's two oval rooms display an unbroken 360-degree cycle of eight monumental Water Lilies panels—spanning more than 100 meters of canvas—gifted to France in the wake of the 1918 Armistice."
+    },
+    "trocadero": {
+      "name": "Palais de Chaillot & Trocadéro Esplanade",
+      "shortName": "Trocadéro & Chaillot",
+      "district": "16th arr. • Chaillot Hill",
+      "era": "1937 • Art Deco (Carlu, Boileau & Azéma)",
+      "summary": "Built for the 1937 International Exposition atop Chaillot Hill, the Palais de Chaillot sweeps outward in two grand curved white-stone wings framing the renowned Human Rights Esplanade. Below cascade the Trocadéro Gardens and the Warsaw Basin with its sixteen powerful water cannons, creating the world's most celebrated panoramic lookout over the Eiffel Tower.",
+      "anecdote": "It was inside the Palais de Chaillot that the United Nations General Assembly adopted the Universal Declaration of Human Rights on December 10, 1948—and today its pavilions house the Museum of Mankind, the National Maritime Museum, and the Cité de l'Architecture."
+    },
+    "place-nation": {
+      "name": "Place de la Nation & Triumph of the Republic",
+      "shortName": "Place de la Nation",
+      "district": "11th / 12th arr. • Eastern Paris",
+      "era": "1660 / 1899 • Ledoux & Jules Dalou",
+      "summary": "A grand circular plaza radiating twelve avenues across eastern Paris—a working-class counterpart to Place de l'Étoile—Place de la Nation centers around a broad garden dominated by Jules Dalou's monumental bronze sculpture The Triumph of the Republic. On its eastern edge stand the two towering Doric columns of the Barrière du Trône, designed by Claude-Nicolas Ledoux.",
+      "anecdote": "Originally named Place du Trône after Louis XIV received Paris's homage here following his 1660 marriage, it was renamed Place de la Nation in 1880 on the very first Bastille Day—and each of Ledoux's 28-meter columns is topped by a French king: Philip Augustus and Saint Louis!"
+    },
+    "place-chatelet": {
+      "name": "Place du Châtelet & Palm Fountain",
+      "shortName": "Place du Châtelet",
+      "district": "1st / 4th arr. • Quai de la Mégisserie",
+      "era": "1808 – 1862 • Davioud & Twin Theaters",
+      "summary": "A historic Right Bank crossroads where Pont au Change meets Boulevard de Sébastopol, Place du Châtelet is symmetrically framed by two monumental theaters designed by Gabriel Davioud under Haussmann: the Théâtre du Châtelet and the Théâtre de la Ville. At its center rises the 22-meter Egyptian-revival Palm Fountain, or Fountain of Victory, crowned by a gilded figure of Fame.",
+      "anecdote": "In 1858, to center the fountain precisely inside Haussmann's newly enlarged square, engineers slid the entire monument 12 meters westward in one piece along greased rails—without dismantling a single stone!"
+    },
+    "palais-brongniart": {
+      "name": "Palais Brongniart (Former Paris Stock Exchange)",
+      "shortName": "Palais Brongniart",
+      "district": "2nd arr. • Place de la Bourse",
+      "era": "1808 – 1826 • Neoclassical (A.-T. Brongniart)",
+      "summary": "Commissioned by Napoleon I from architect Alexandre-Théodore Brongniart to give French finance a 'temple of commerce,' this imposing neoclassical rectangle is surrounded by 64 ten-meter Corinthian columns set atop a broad podium. For over 160 years, its grand glass-roofed nave echoed with the famous open-outcry shouts of stockbrokers.",
+      "anecdote": "The French stock-market term 'la corbeille'—the basket—comes directly from the circular velvet-trimmed railing at the center of the nave where brokers traded shares by voice until full computerization in 1987!"
+    },
+    "denfert-catacombes": {
+      "name": "Place Denfert-Rochereau & Paris Catacombs",
+      "shortName": "Denfert & Catacombs",
+      "district": "14th arr. • Barrière d'Enfer",
+      "era": "1785 – 1880 • Ledoux, Ossuary & Bartholdi",
+      "summary": "Once the Barrière d'Enfer tollgate, framed by Claude-Nicolas Ledoux's twin 1787 neoclassical pavilions with sculpted friezes, Place Denfert-Rochereau is guarded at its center by Auguste Bartholdi's monumental embossed-copper Lion of Belfort. Right beside it opens the entrance to the famous Paris Catacombs, a subterranean labyrinth of former limestone quarries lying 20 meters beneath the city streets.",
+      "anecdote": "In the late 18th century, when Paris's overflowing cemeteries—such as Les Innocents near Les Halles—became a public health crisis, the bones of roughly six million Parisians were transferred by night into these underground galleries. Beneath this very square, Colonel Rol-Tanguy also set up his secret command post during the Liberation of Paris in August 1944!"
+    },
+    "canal-saint-martin": {
+      "name": "Canal Saint-Martin & Rotonde de la Villette",
+      "shortName": "Canal Saint-Martin",
+      "district": "10th / 19th arr. • Quais de Valmy & Jemmapes",
+      "era": "1788 / 1825 • Ledoux & Napoleonic Locks",
+      "summary": "Ordered by Napoleon Bonaparte to supply Paris with fresh drinking water and ease barge traffic between the Bassin de la Villette and the Seine, the Canal Saint-Martin winds for 4.5 kilometers past plane trees, nine working locks, and arched iron footbridges. At its northern outlet on Place de la Bataille-de-Stalingrad stands the elegant Rotonde de la Villette, built by Claude-Nicolas Ledoux in 1788.",
+      "anecdote": "Immortalized in Marcel Carné's classic 1938 film Hôtel du Nord and its famous line 'Atmosphère! Atmosphère!', the canal vanishes underground beneath Boulevard Richard-Lenoir and the July Column through nearly two kilometers of vaulted tunnels."
+    },
+    "pere-lachaise": {
+      "name": "Père-Lachaise Cemetery",
+      "shortName": "Père-Lachaise",
+      "district": "20th arr. • Ménilmontant Hill",
+      "era": "1804 • Garden Cemetery (A.-T. Brongniart)",
+      "summary": "Paris's largest green space inside the city limits—covering 44 hectares with over 5,000 trees—Père-Lachaise was designed in 1804 by Alexandre-Théodore Brongniart as a rolling Romantic landscape park dotted with Gothic chapels, mausoleums, and sculptures. Today, it is the most visited necropolis in the world.",
+      "anecdote": "Initially shunned by Parisians who thought it too far from the city center, the cemetery only took off in 1817 when the city staged a high-profile transfer of the remains of Molière, La Fontaine, and Héloïse and Abélard! Today Chopin, Oscar Wilde, Édith Piaf, Jim Morrison, Balzac, and Delacroix all rest here as well."
+    },
+    "jardin-des-plantes": {
+      "name": "Jardin des Plantes & Gallery of Evolution",
+      "shortName": "Jardin des Plantes",
+      "district": "5th arr. • Natural History Museum",
+      "era": "1635 / 1889 • Royal Garden, Buffon & Jules André",
+      "summary": "Founded in 1635 as the Royal Garden of Medicinal Plants under Louis XIII and expanded by the naturalist Buffon, the 24-hectare Jardin des Plantes unites sweeping botanical avenues, Art Deco greenhouses, one of the oldest zoos in the world, and the historic galleries of the National Museum of Natural History. At its western end rises the monumental 1889 Grande Galerie de l'Évolution.",
+      "anecdote": "In the garden's maze grows a Cedar of Lebanon planted in 1734 by botanist Bernard de Jussieu, who legend says carried the seedling back from England tucked inside his hat! Inside the iron-framed nave of the Gallery of Evolution marches a breathtaking procession of nearly 7,000 preserved specimens."
+    },
+    "parc-monceau": {
+      "name": "Parc Monceau",
+      "shortName": "Parc Monceau",
+      "district": "8th arr. • Boulevard de Courcelles",
+      "era": "1778 / 1861 • Carmontelle, Ledoux & Alphand",
+      "summary": "Created in the late 18th century by painter Carmontelle as a 'land of illusions' for the Duke of Chartres, Parc Monceau is one of Paris's most refined and romantic gardens. Bordered by Second Empire mansions, a neoclassical rotunda by Ledoux, and monumental gilded iron gates, it hides whimsical architectural follies—most famously the Naumachie, an oval pool framed by an antique Corinthian colonnade.",
+      "anecdote": "Above Parc Monceau on October 22, 1797, history's very first parachute jump took place: André-Jacques Garnerin leaped from a hot-air balloon nearly 1,000 meters up before an astonished crowd!"
+    },
+    "gare-du-nord": {
+      "name": "Gare du Nord",
+      "shortName": "Gare du Nord",
+      "district": "10th arr. • Rue de Dunkerque",
+      "era": "1861 – 1865 • Jacques-Ignace Hittorff",
+      "summary": "Europe's busiest railway station—welcoming over 220 million passengers a year as the gateway for Eurostar and Thalys—Gare du Nord pairs a majestic stone facade by Jacques-Ignace Hittorff with a soaring 38-meter-high train shed of iron, cast iron, and glass. Nine sweeping arched bays and twenty-three allegorical statues honor the major cities linked by the northern rail network.",
+      "anecdote": "The nine statues crowning the central pediment represent Paris surrounded by the great international capitals served as early as the 19th century—London, Brussels, Amsterdam, Vienna, Berlin, Cologne, Frankfurt, and Warsaw—each carved by leading sculptors of the Second Empire."
+    },
+    "sorbonne": {
+      "name": "The Sorbonne & Chapel of Sainte-Ursule",
+      "shortName": "The Sorbonne",
+      "district": "5th arr. • Latin Quarter",
+      "era": "1257 / 1642 • Collège de Sorbon & Richelieu",
+      "summary": "The historic and intellectual heart of the Latin Quarter, founded in 1257 by Robert de Sorbon, owes its iconic Baroque silhouette to Cardinal de Richelieu, who commissioned architect Jacques Lemercier to build the Chapel of Sainte-Ursule between 1635 and 1642. Recognizable from afar by its octagonal drum, ribbed slate dome, and gilded lantern, it overlooks Place de la Sorbonne toward Boulevard Saint-Michel.",
+      "anecdote": "The Chapel of Sainte-Ursule houses Cardinal de Richelieu's sumptuous white-marble tomb sculpted by François Girardon, while the neighboring Grand Amphitheater features Puvis de Chavannes's immense mural The Sacred Grove."
+    },
+    "saint-germain-des-pres": {
+      "name": "Abbey of Saint-Germain-des-Prés",
+      "shortName": "Saint-Germain-des-Prés",
+      "district": "6th arr. • Boulevard Saint-Germain",
+      "era": "6th – 12th c. • Oldest Church in Paris",
+      "summary": "Founded in the 6th century by Merovingian King Childebert I, Saint-Germain-des-Prés is the oldest major church still standing in Paris. Its sturdy 11th-century Romanesque bell-porch tower, topped with a slender slate spire, watches over the literary and artistic crossroads of the Left Bank, right across from the legendary terraces of Café de Flore and Les Deux Magots.",
+      "anecdote": "Long the burial place of Merovingian kings before Saint-Denis, the abbey today holds the tomb of philosopher René Descartes—and its beautifully restored Romanesque nave has recently regained the midnight-blue vaults studded with golden stars painted by Hippolyte Flandrin!"
+    },
+    "bnf-mitterrand": {
+      "name": "BnF François-Mitterrand (National Library)",
+      "shortName": "BnF Mitterrand",
+      "district": "13th arr. • Quai François-Mauriac",
+      "era": "1989 – 1995 • Dominique Perrault (4 Book Towers)",
+      "summary": "The contemporary Left Bank site of the National Library of France, designed by Dominique Perrault in the 13th arrondissement. Four 79-meter towers of glass and timber—shaped like L-angled open books—frame a vast ipê-wood esplanade hollowed out at its center by a surprising sunken forest garden of Scots pines.",
+      "anecdote": "The four towers bear the symbolic names Tower of Times, Tower of Laws, Tower of Numbers, and Tower of Letters—preserving over 14 million books and documents in their vaults, alongside Vincenzo Coronelli's spectacular four-meter-wide globes crafted for Louis XIV!"
+    },
+    "opera-bastille": {
+      "name": "Opéra Bastille",
+      "shortName": "Opéra Bastille",
+      "district": "12th arr. • Place de la Bastille",
+      "era": "1984 – 1989 • Carlos Ott",
+      "summary": "Inaugurated on July 13, 1989, for the bicentennial of the French Revolution across from the July Column, Opéra Bastille is one of Europe's largest and most technologically advanced opera houses, seating 2,745 spectators in its main auditorium. Designed by Uruguayan-Canadian architect Carlos Ott, this monumental contemporary vessel pairs curved transparent glass facades and blue Lanhélin granite with a soaring entrance arch and wide stone steps opening onto the square.",
+      "anecdote": "Its colossal backstage—nine times the volume of the visible stage!—uses giant motorized stage wagons to swap the entire scenery of two different operas in just minutes, allowing performances to alternate every night."
+    },
+    "institut-monde-arabe": {
+      "name": "Arab World Institute (Institut du Monde Arabe)",
+      "shortName": "Arab World Institute",
+      "district": "5th arr. • Quai Saint-Bernard",
+      "era": "1981 – 1987 • Jean Nouvel & Architecture-Studio",
+      "summary": "A landmark early masterpiece by Jean Nouvel on the Left Bank facing the eastern tip of the Île Saint-Louis, the Arab World Institute creates a dialogue between Eastern artistic tradition and Western high technology. While its curved northern wing follows the bend of the Seine, its expansive southern facade presents a geometric glass screen inspired by traditional mashrabiya latticework.",
+      "anecdote": "The southern facade features 240 panels containing roughly 30,000 metallic diaphragms modeled on camera apertures, engineered to open and close with the sunlight—and the free ninth-floor panoramic terrace offers one of the finest views of Notre-Dame in all of Paris!"
+    },
+    "bir-hakeim": {
+      "name": "Pont de Bir-Hakeim & Statue of Liberty",
+      "shortName": "Bir-Hakeim & Liberty",
+      "district": "15th / 16th arr. • Île aux Cygnes",
+      "era": "1889 / 1905 • Metro Line 6 Viaduct & Bartholdi",
+      "summary": "Celebrated worldwide for its dramatic two-tier steel colonnade—carrying traffic below and an elevated Line 6 Metro viaduct above a sheltered pedestrian walkway—the Pont de Bir-Hakeim crosses the Seine over the northern tip of the Île aux Cygnes. This 890-meter tree-lined island promenade leads southwest to Paris's own 11.5-meter replica of the Statue of Liberty near the Pont de Grenelle.",
+      "anecdote": "Presented in 1889 by American citizens living in Paris for the centennial of the French Revolution, the Île aux Cygnes Statue of Liberty was cast by Auguste Bartholdi at one-quarter scale and gazes straight west—directly toward her giant sister in New York!"
+    },
+    "maison-radio": {
+      "name": "Maison de la Radio et de la Musique",
+      "shortName": "Maison de la Radio",
+      "district": "16th arr. • Avenue du Président-Kennedy",
+      "era": "1952 – 1963 • Henry Bernard ('Round House')",
+      "summary": "Affectionately nicknamed the 'Round House,' this iconic postwar landmark designed by Henry Bernard curves along the Right Bank across from the Île aux Cygnes as a 500-meter-circumference ring of aluminum and stone. Rising from the heart of the circle is a 68-meter prismatic tower housing the sound archives of Radio France.",
+      "anecdote": "Inaugurated in 1963 by General de Gaulle, Maison de la Radio has since 2014 featured a 1,461-seat vineyard-style symphony hall in pale wood—complete with a monumental 5,320-pipe organ—and has been heated from the start by deep geothermal energy drawn from 550 meters beneath Paris!"
+    },
+    "geode-villette": {
+      "name": "La Géode, Parc de la Villette & Philharmonie",
+      "shortName": "La Géode & Villette",
+      "district": "19th arr. • Porte de la Villette",
+      "era": "1985 – 2015 • Fainsilber, Tschumi & Jean Nouvel",
+      "summary": "Paris's largest cultural park, spanning 55 hectares across former slaughterhouse grounds redesigned by Bernard Tschumi and punctuated by 26 bright-red 'Follies,' Parc de la Villette brings together the City of Science and Industry, the gleaming 36-meter mirrored sphere of La Géode, and—to the southeast—the futuristic faceted aluminum silhouette of Jean Nouvel's 2015 Philharmonie de Paris.",
+      "anecdote": "La Géode's geodesic shell is clad in 6,433 mirror-polished stainless-steel triangles fitted to millimeter precision—reflecting the sky and park without distortion—and encloses a giant 1,000-square-meter hemispherical screen!"
+    },
+    "observatoire-paris": {
+      "name": "The Paris Observatory",
+      "shortName": "Paris Observatory",
+      "district": "14th arr. • Avenue de l'Observatoire",
+      "era": "1667 – 1672 • Claude Perrault & Paris Meridian",
+      "summary": "Founded in 1667 by Louis XIV and Colbert to designs by Claude Perrault—architect of the Louvre Colonnade—the Paris Observatory is the oldest astronomical observatory in the world still in operation. Its four facades align with mathematical precision to the four cardinal points, while its green-copper Arago Dome crowns Avenue de l'Observatoire in direct alignment with the Luxembourg Palace.",
+      "anecdote": "Running across the floor of the second-floor Cassini Room is a brass strip marking the famous Paris Meridian—the global prime meridian for over two centuries before Greenwich—and it was right here that Urbain Le Verrier discovered the planet Neptune by pure mathematical calculation in 1846!"
+    },
+    "arenes-lutece": {
+      "name": "Arènes de Lutèce",
+      "shortName": "Arènes de Lutèce",
+      "district": "5th arr. • Rue Monge (Latin Quarter)",
+      "era": "1st century AD • Gallo-Roman Amphitheater",
+      "summary": "A remarkable survival of ancient Paris tucked inside a quiet block of the 5th arrondissement, the Arènes de Lutèce—alongside the Cluny Baths—are one of only two monumental Gallo-Roman ruins still visible in the city. This first-century amphitheater-theater combined a broad elliptical arena for gladiatorial combat with a 41-meter stage wall dedicated to theatrical performances.",
+      "anecdote": "Buried and forgotten for centuries, the arena was only rediscovered in 1869 during the cutting of Rue Monge—and owed its survival against a planned streetcar depot to an impassioned campaign by Victor Hugo in 1883! In antiquity, it could seat up to 17,000 spectators."
+    },
+    "galeries-lafayette": {
+      "name": "Galeries Lafayette Haussmann",
+      "shortName": "Galeries Lafayette",
+      "district": "9th arr. • Boulevard Haussmann",
+      "era": "1912 • Art Nouveau (Ferdinand Chanut & Jacques Grüber)",
+      "summary": "A jewel among Paris's grand department stores opened in October 1912 just behind the Palais Garnier, the historic Galeries Lafayette Haussmann building wraps five tiers of sweeping gilded wrought-iron balconies—crafted by Louis Majorelle—around its central atrium. Crowning the space 43 meters overhead is a breathtaking Neo-Byzantine Art Nouveau stained-glass dome designed by master glassmaker Jacques Grüber.",
+      "anecdote": "Its free rooftop terrace on the top floor offers one of the most famous open-air views of the Palais Garnier's green dome and the Eiffel Tower—and in 1919, daredevil aviator Jules Védrines pulled off the astonishing feat of landing his biplane right on its narrow roof!"
+    },
+    "place-des-victoires": {
+      "name": "Place des Victoires",
+      "shortName": "Place des Victoires",
+      "district": "1st / 2nd arr. • Bourse / Palais-Royal District",
+      "era": "1685 – 1686 • Royal Square (Jules Hardouin-Mansart)",
+      "summary": "Paris's first circular royal square, designed in 1685 by Jules Hardouin-Mansart to celebrate the military triumphs of Louis XIV, Place des Victoires forms a harmonious ring of dressed-stone classical facades accented by Ionic pilasters and ground-floor arcades. At its center rises the imposing 1822 bronze equestrian statue of Louis XIV cast as a Roman emperor by François-Joseph Bosio.",
+      "anecdote": "A remarkable feat of balance for its era, Bosio's rearing horse rests solely on its two hind legs and its tail touching the pedestal, supporting the entire 12-meter-tall bronze monument!"
+    },
+    "place-dauphine": {
+      "name": "Place Dauphine & Square du Vert-Galant",
+      "shortName": "Place Dauphine",
+      "district": "1st arr. • Tip of Île de la Cité",
+      "era": "1607 – 1612 • Henry IV & Île de la Cité",
+      "summary": "The second royal square commissioned by Henry IV right after Place des Vosges—and named for the Dauphin, future King Louis XIII—Place Dauphine forms a tranquil chestnut-shaded triangle at the western tip of the Île de la Cité. Immediately below it, behind the statue of Henry IV, the romantic Square du Vert-Galant juts out into the Seine like the prow of a ship.",
+      "anecdote": "Surrealist writer André Breton called Place Dauphine 'one of the most deeply secluded spots in existence,' while actors Simone Signoret and Yves Montand lived together for many years at number 15, right above the local pétanque players."
+    }
+  },
+  "presets": {
+    "coeur-historique": {
+      "title": "Historic Heart & Île de la Cité",
+      "badge": "Half-day",
+      "tagline": "From the Louvre to the stained glass of Sainte-Chapelle and Notre-Dame via the Pont-Neuf."
+    },
+    "axe-royal": {
+      "title": "Royal Axis & Grandeur",
+      "badge": "Half-day",
+      "tagline": "The grand vista from the Arc de Triomphe to the Tuileries via Pont Alexandre-III."
+    },
+    "rive-gauche": {
+      "title": "Left Bank & Latin Quarter",
+      "badge": "Half-day",
+      "tagline": "From Saint-Germain-des-Prés to the Panthéon and Arènes de Lutèce through the Luxembourg Gardens."
+    },
+    "montmartre-opera": {
+      "title": "Montmartre & Grands Boulevards",
+      "badge": "Half-day",
+      "tagline": "From the stained-glass dome of Galeries Lafayette and Palais Garnier up to the summit of Sacré-Cœur."
+    },
+    "marais-bastille": {
+      "title": "Marais, Bastille & Modern Paris",
+      "badge": "Half-day",
+      "tagline": "From Centre Pompidou and Place des Vosges to Opéra Bastille and the Arab World Institute."
+    },
+    "grand-classique": {
+      "title": "The Grand Paris Classic",
+      "badge": "Full day",
+      "tagline": "The capital's ultimate icons, from the Trocadéro and Eiffel Tower all the way to the Panthéon."
+    }
+  },
+  "lunchSpots": {
+    "bouillon-pigalle": {
+      "name": "Bouillon Pigalle",
+      "district": "18th arr. • Place Pigalle",
+      "specialty": "Traditional bouillon dining • Deviled eggs & beef bourguignon"
+    },
+    "le-consulat": {
+      "name": "Le Consulat",
+      "district": "18th arr. • Butte Montmartre",
+      "specialty": "Historic Montmartre bistro • French onion soup & duck confit"
+    },
+    "cafe-de-la-paix": {
+      "name": "Café de la Paix",
+      "district": "9th arr. • Place de l'Opéra",
+      "specialty": "Grand Second Empire brasserie facing the Palais Garnier"
+    },
+    "bouillon-chartier": {
+      "name": "Bouillon Chartier",
+      "district": "9th arr. • Grands Boulevards",
+      "specialty": "Historic 1896 dining hall • Speedy service & classic Parisian fare"
+    },
+    "le-nemours": {
+      "name": "Le Nemours",
+      "district": "1st arr. • Place Colette / Palais-Royal",
+      "specialty": "Iconic terrace beneath the colonnades of the Palais-Royal"
+    },
+    "pied-de-cochon": {
+      "name": "Au Pied de Cochon",
+      "district": "1st arr. • Les Halles / Saint-Eustache",
+      "specialty": "Iconic Les Halles brasserie serving since 1947"
+    },
+    "vieux-paris-arcole": {
+      "name": "Au Vieux Paris d'Arcole",
+      "district": "4th arr. • Île de la Cité",
+      "specialty": "Half-timbered wisteria-draped house steps from Notre-Dame"
+    },
+    "benoit-paris": {
+      "name": "Benoit Paris",
+      "district": "4th arr. • Hôtel de Ville / Châtelet",
+      "specialty": "Century-old Parisian bistro • Classic bourgeois cuisine"
+    },
+    "chez-janou": {
+      "name": "Chez Janou",
+      "district": "3rd arr. • Marais / Place des Vosges",
+      "specialty": "Cult Provençal bistro & endless ladlefuls of chocolate mousse"
+    },
+    "brasserie-bofinger": {
+      "name": "Brasserie Bofinger",
+      "district": "4th arr. • Bastille",
+      "specialty": "1864 Art Nouveau dome & Alsatian specialties"
+    },
+    "le-procope": {
+      "name": "Le Procope",
+      "district": "6th arr. • Odéon / Saint-Germain",
+      "specialty": "Oldest café-restaurant in Paris, founded in 1686"
+    },
+    "cafe-de-flore": {
+      "name": "Café de Flore",
+      "district": "6th arr. • Saint-Germain-des-Prés",
+      "specialty": "Legendary literary terrace on Boulevard Saint-Germain"
+    },
+    "brasserie-balzar": {
+      "name": "Brasserie Balzar",
+      "district": "5th arr. • Sorbonne / Panthéon",
+      "specialty": "Traditional Latin Quarter brasserie"
+    },
+    "cafe-campana": {
+      "name": "Café Campana",
+      "district": "7th arr. • Musée d'Orsay",
+      "specialty": "Brasserie set beneath the giant clock of the Musée d'Orsay"
+    },
+    "mini-palais": {
+      "name": "Le Mini Palais",
+      "district": "8th arr. • Grand Palais",
+      "specialty": "Colonnaded terrace overlooking Avenue Winston-Churchill"
+    },
+    "cafe-constant": {
+      "name": "Bistro de la Rue Cler",
+      "district": "7th arr. • Eiffel Tower / Gros-Caillou",
+      "specialty": "Lively pedestrian market street minutes from the Eiffel Tower"
+    },
+    "carette-trocadero": {
+      "name": "Carette Trocadéro",
+      "district": "16th arr. • Place du Trocadéro",
+      "specialty": "Classic Parisian tea salon & lunch spot facing the Eiffel Tower"
+    },
+    "la-coupole": {
+      "name": "La Coupole",
+      "district": "14th arr. • Montparnasse",
+      "specialty": "Legendary grand Art Deco brasserie from 1927"
+    }
+  },
+  "tours": {
+    "saint-eustache": {
+      "intro": {
+        "title": "History of Saint-Eustache — 360° Tour",
+        "era": "1532 – 1788 • 250 years of history",
+        "location": "Panoramic flyover • Les Halles quarter, Paris",
+        "history": "Welcome to the Church of Saint-Eustache, a monumental jewel in the historic heart of Paris. Founded as early as the 13th century near Les Halles, construction on the present church began in 1532 during the reign of Francis I and was completed more than a century later, in 1637. Its proportions rival those of a cathedral: 105 meters long, 43 meters wide, with vaults soaring to 33.5 meters.",
+        "anecdote": "During this 360-degree panoramic tour, look closely at its extraordinary architectural blend: a Flamboyant Gothic skeleton—Latin cross floor plan, double side aisles, and flying buttresses—dressed in Renaissance ornamentation, and completed in the 18th century with a Classical facade whose South Tower remains unfinished.",
+        "voiceover": "Welcome to the guided tour of Saint-Eustache, in the heart of Paris's Les Halles district. During this 360-degree panoramic flyover, let's trace the fascinating story of its construction together. Originally a simple 13th-century chapel dedicated to the Roman martyr Saint Eustace, the present edifice was founded in 1532 under the reign of Francis the First, to give Paris's most populous parish a church worthy of a cathedral. Construction stretched over more than a century, until 1637. Its architectural character is unique in France: its 105-meter Latin cross plan, double side aisles, grand flying buttresses, and vaults rising to 33.5 meters still belong to Flamboyant Gothic, yet all of its decoration already celebrates the Renaissance. In the 18th century, architect Jean Hardouin-Mansart de Jouy rebuilt its western facade in a monumental Classical style, leaving the South Tower unfinished on the eve of the Revolution. Now let's discover the seven unmissable masterpieces of Saint-Eustache together."
+      },
+      "pois": {
+        "facade-occidentale": {
+          "shortTitle": "Western Facade",
+          "title": "The Asymmetrical Western Facade",
+          "era": "1754 – 1788 • Classicism",
+          "location": "West Forecourt • Rue du Jour",
+          "history": "Designed in the 18th century by architect Jean Hardouin-Mansart de Jouy to replace a crumbling Renaissance front, this monumental facade contrasts sharply with the rest of the building through its pure Classical style: two superimposed orders—Doric on the ground level, Ionic above—crowned by a bold triangular pediment.",
+          "anecdote": "Look at the two towers: only the North Tower on the left was ever finished. The South Tower on the right remained truncated at balustrade height when funding ran out just before the French Revolution—an asymmetry that has become Saint-Eustache's visual signature!"
+        },
+        "grande-nef": {
+          "shortTitle": "Great Nave (33.5 m)",
+          "title": "The Great Nave and Its Cathedral Proportions",
+          "era": "1532 – 1637 • Gothic & Renaissance",
+          "location": "Central vessel • Interior",
+          "history": "Measuring 105 meters long and 43 meters wide, Saint-Eustache rivals Europe's grandest cathedrals. It achieves a synthesis unique in Paris: its Latin cross plan with double side aisles, flying buttresses, and rib vaults soaring to 33.46 meters are Gothic, while its clustered piers, Corinthian pilasters, and pendant keystones celebrate the Renaissance.",
+          "anecdote": "Its vaults actually rise higher than those of Notre-Dame de Paris—33.46 meters compared to 32.5 meters! It was also in this nave that Molière, Cardinal Richelieu, and Madame de Pompadour were baptised, and where Louis XIV took his First Communion."
+        },
+        "grand-orgue": {
+          "shortTitle": "Great Organ (8,000 pipes)",
+          "title": "The Monumental Great Organ",
+          "era": "1854 / 1989 • Baltard Case & Van den Heuvel",
+          "location": "West Gallery • Above the main portal",
+          "history": "Standing on its Renaissance gallery above the main entrance, the monumental case designed by Victor Baltard has housed an extraordinary symphonic instrument since 1989, built by Dutch organ maker Jan van den Heuvel: 8,000 pipes, 101 stops, and 5 manuals, making it one of the most powerful organs in France.",
+          "anecdote": "Saint-Eustache is a true cathedral of music: Hector Berlioz premiered his Te Deum here in 1855, Franz Liszt conducted his Gran Mass here in 1866, and the funeral of Mozart's mother was held here in 1778."
+        },
+        "chapelle-vierge": {
+          "shortTitle": "Chapel of the Virgin",
+          "title": "The Chapel of the Virgin",
+          "era": "1748 / 1804 • Jean-Baptiste Pigalle",
+          "location": "Axial chapel • Far end of the East apse",
+          "history": "Set at the far eastern end beyond the ambulatory, the Neoclassical axial chapel was inaugurated by Pope Pius VII in December 1804. Adorned with Marian frescoes by Thomas Couture along its side walls, its grand Corinthian altarpiece with a gilded glory frames Jean-Baptiste Pigalle's celebrated white-marble Virgin and Child.",
+          "anecdote": "Commissioned in 1748 for the church of Saint-Louis des Invalides, Pigalle's sculpture was deemed too tender and too human for a military sanctuary before being rescued during the Revolution and installed here in 1804."
+        },
+        "tombeau-colbert": {
+          "shortTitle": "Tomb of Colbert",
+          "title": "The Tomb of Colbert",
+          "era": "1685 – 1687 • Le Brun & Coysevox",
+          "location": "North-East Ambulatory",
+          "history": "A devoted parishioner of Saint-Eustache, Jean-Baptiste Colbert, Louis XIV's famous Controller-General of Finances, rests in this Baroque funerary monument designed by First Painter to the King Charles Le Brun and sculpted in marble by Antoine Coysevox and Jean-Baptiste Tuby.",
+          "anecdote": "Kneeling in prayer atop a black marble sarcophagus, Colbert is flanked by two allegorical virtues: Fidelity by Coysevox and Abundance by Tuby. The monument was dismantled during the Revolution and painstakingly reassembled here in 1818."
+        },
+        "keith-haring": {
+          "shortTitle": "Keith Haring Triptych",
+          "title": "The Keith Haring Triptych",
+          "era": "1990 • Contemporary Art",
+          "location": "Chapel of Saint-Vincent-de-Paul • North aisle",
+          "history": "Installed in a side chapel off the North aisle, \"The Life of Christ\" from 1990 is a monumental triptych in patinated bronze coated with white gold by American artist Keith Haring. It embodies Saint-Eustache's living tradition of dialogue with contemporary art.",
+          "anecdote": "Completed just weeks before Keith Haring's death in February 1990, this triptych stands as his final major work—echoing the vibrant, populist, and artistic spirit of Les Halles."
+        },
+        "transept-sud-meridien": {
+          "shortTitle": "South Transept & Sundial",
+          "title": "South Transept, Sundial & Choir Stained Glass",
+          "era": "17th century • Philippe de Champaigne",
+          "location": "South Transept Arm • Facing Nelson Mandela Garden",
+          "history": "Opening toward the Jardin Nelson-Mandela, the South Transept impresses with its Flamboyant rose window and its meridian sundial facing the southern Parisian sky. To the East, the tall choir clerestory windows, crafted from 1631 onwards after cartoons by Philippe de Champaigne, bathe the sanctuary in radiant polychrome light.",
+          "anecdote": "Drag the sun slider between 12:00 pm and 3:00 pm in the top bar: you will watch the midday light strike the South facade and cast sweeping shadows across the forecourt and Les Halles gardens!"
+        }
+      },
+      "finale": "Our guided tour of the Church of Saint-Eustache ends here. Feel free to explore Paris at your own pace, switch monuments in the top bar, or adjust the path of the sun."
+    },
+    "tour-eiffel": {
+      "intro": {
+        "title": "History of the Eiffel Tower — 360° Tour",
+        "era": "1887 – 1889 • Industrial Revolution",
+        "location": "Panoramic flyover • Champ-de-Mars, Paris",
+        "history": "Welcome to the Iron Lady! Conceived by engineers Maurice Koechlin and Émile Nouguier in Gustave Eiffel's workshops to celebrate the centenary of the French Revolution at the 1889 Exposition Universelle, the Eiffel Tower was built in a record-breaking 2 years, 2 months, and 5 days.",
+        "anecdote": "Held together by 2.5 million rivets, its 18,038 pieces of puddled wrought iron weigh 7,300 tonnes. Initially loathed by artists such as Maupassant and Zola, it became the most visited paid monument on Earth and today rises to 330 meters.",
+        "voiceover": "Welcome to the Eiffel Tower, the unmistakable symbol of Paris. During this 360-degree panoramic tour, let's dive into the story of its astonishing construction. Imagined for the 1889 World's Fair, the Tower was erected in just twenty-six months by Gustave Eiffel's teams, using eighteen thousand and thirty-eight pieces of wrought iron and two and a half million rivets. Criticised at first by a petition of prominent artists, it was originally slated to be dismantled twenty years later. It was its scientific value—especially wireless telegraphy experiments at the summit—that saved it for good. Today, rising 330 meters tall between the Trocadéro and the Champ-de-Mars, let's explore its seven unmissable landmarks together."
+      },
+      "pois": {
+        "eiffel-parvis-piliers": {
+          "shortTitle": "Forecourt & 4 Pillars",
+          "title": "The Forecourt and the 4 Great Pillars",
+          "era": "1887 • Foundations & Latticework",
+          "location": "Beneath the Tower • 125 m span",
+          "history": "Each pillar rests on four ashlar masonry piers topped with cast-iron anchor shoes. Linked beneath the 1st floor by four sweeping inclined lattice arches, they frame a monumental 125-meter-wide forecourt and the gilded bust of Gustave Eiffel.",
+          "anecdote": "During assembly, Gustave Eiffel had hydraulic jacks fitted inside the shoes of all four pillars so engineers could adjust the beams to within a millimeter where they met at the 1st floor!"
+        },
+        "eiffel-premier-etage": {
+          "shortTitle": "1st Floor & 72 Scientists",
+          "title": "The 1st Floor, Glass Floor & 72 Scientists",
+          "era": "57.6 meters • Gilded frieze",
+          "location": "Lower panoramic gallery",
+          "history": "Suspended 57.6 meters above the ground, this vast 71-meter square platform—supported by brackets and 56 wrought-iron arcades—offers a thrilling downward view through its famous glass floor, while housing Madame Brasserie and sleek contemporary tilted pavilions.",
+          "anecdote": "Just beneath the 1st-floor cornice runs the complete frieze of the 72 scientists—18 distinct names on each face: Gustave Eiffel had the names of France's greatest minds inscribed in gold letters, including Lavoisier, Ampère, Pasteur, Foucault, and Laplace."
+        },
+        "eiffel-ascenseurs": {
+          "shortTitle": "1889 Lifts",
+          "title": "The Historic Inclined Lifts",
+          "era": "1889 • Hydraulic engineering",
+          "location": "East, West & North Pillars",
+          "history": "To climb the curving pillars without a central shaft, engineers had to invent lifts capable of changing angle mid-journey! These glazed double-decker cabins ride on articulated bogies so their floors stay perfectly level all the way from the ground to the 2nd floor.",
+          "anecdote": "The original hydraulic machinery in the East and West pillars still operates on the exact principle devised in 1889: watch closely as the tilted carriage gently pivots beneath the cabin during the ascent!"
+        },
+        "eiffel-deuxieme-etage": {
+          "shortTitle": "2nd Floor (115.7 m)",
+          "title": "The 2nd Floor & Le Jules Verne",
+          "era": "115.7 meters • Paris Panorama",
+          "location": "Double gallery of the 2nd level",
+          "history": "Perched at 115.7 meters with its twin stacked decks and belt of openwork arcades, the 2nd floor offers the quintessential vantage point over all of Paris—right where the four sweeping legs merge into the slender vertical surge of the central shaft.",
+          "anecdote": "This level is home to the celebrated Michelin-starred restaurant Le Jules Verne, and it is from this elevation that the 1st and 2nd floors visually fuse into the tower's soaring upper spire."
+        },
+        "eiffel-sommet": {
+          "shortTitle": "Summit (276 – 330 m)",
+          "title": "The Summit & Gustave Eiffel's Office",
+          "era": "276 to 330 meters • Beacon & Radio",
+          "location": "Crown of the Eiffel Tower",
+          "history": "Supported by a curved-bracket capital at 276 meters, the Summit houses Gustave Eiffel's glass-walled office, the Champagne Bar, the octagonal Beaux-Arts campanile, the rotating Fresnel marine beacon, and the lattice mast topping out at exactly 330 meters.",
+          "anecdote": "Slide the sun control to 9:00 pm: the Tower ignites in golden light, thousands of star-like bulbs sparkle into the Parisian night, and its twin searchlight beams sweep across the city for miles!"
+        },
+        "eiffel-champ-de-mars": {
+          "shortTitle": "Champ-de-Mars",
+          "title": "The Champ-de-Mars & École Militaire",
+          "era": "1765 / 1889 • Grand perspective",
+          "location": "South-East Esplanade",
+          "history": "Originally laid out as a parade ground for the École Militaire in the 18th century by Ange-Jacques Gabriel, the Champ-de-Mars hosted five Paris World's Fairs between 1867 and 1937. Today its sweeping lawns form the great green promenade at the foot of the Iron Lady.",
+          "anecdote": "On July 14, 1790, more than 300,000 Parisians gathered here to celebrate the Fête de la Fédération around the Altar of the Fatherland."
+        },
+        "eiffel-trocadero-iena": {
+          "shortTitle": "Pont d'Iéna & Trocadéro",
+          "title": "The Pont d'Iéna & The Trocadéro",
+          "era": "1814 / 1937 • Palais de Chaillot",
+          "location": "Right Bank • Warsaw Basin",
+          "history": "Aligned precisely on the Eiffel Tower's axis, the five-arched Pont d'Iéna—adorned with Imperial Eagles and four monumental Horsemen—spans the Seine toward the Trocadéro Gardens, the sixteen water cannons of the Warsaw Basin, and the colonnades of the 1937 Palais de Chaillot.",
+          "anecdote": "The Esplanade of Human Rights, lined with gilded statues at the top of the Trocadéro steps, is the most famous viewpoint on Earth for taking in the entire silhouette of the Eiffel Tower in a single glance."
+        }
+      },
+      "finale": "Our guided tour of the Eiffel Tower ends here. Feel free to explore Paris at your own pace, switch monuments in the top bar, or adjust the path of the sun."
+    },
+    "arc-de-triomphe": {
+      "intro": {
+        "title": "History of the Arc de Triomphe — 360° Tour",
+        "era": "1806 – 1836 • Imperial Neoclassicism",
+        "location": "Place Charles-de-Gaulle (Étoile), Paris",
+        "history": "Commissioned by Napoleon I the very day after his victory at Austerlitz in 1806 and designed by architect Jean Chalgrin, the Arc de Triomphe de l'Étoile draws inspiration from Rome's Arch of Titus while magnifying its scale to heroic proportions: 49.5 meters tall, 44.8 meters wide, and 22.2 meters deep. Completed under King Louis-Philippe in 1836, it crowns Chaillot Hill at the center of a twelve-avenue star.",
+        "anecdote": "Since November 11, 1923, an Eternal Flame has been rekindled every evening at 6:30 pm over the Tomb of the Unknown Soldier buried beneath the Great Vault.",
+        "voiceover": "Welcome to Place Charles-de-Gaulle, standing before the Arc de Triomphe de l'Étoile. During this 360-degree panoramic tour, let's trace the epic story of this nearly 50-meter monument. Commissioned by Napoleon the First in 1806 to glorify the Grande Armée after Austerlitz, the project was entrusted to Jean Chalgrin and only finished thirty years later, in 1836. At the base of its four monumental piers stand towering high-relief sculptures, including François Rude's celebrated La Marseillaise. Beneath its grand coffered vault, the Unknown Soldier has rested since 1920 beside the Eternal Flame, while the limestone walls preserve the engraved names of 660 generals of the Revolution and the Empire. Let's discover the eight essential highlights of the Arch together, from its panoramic rooftop terrace down to the Champs-Élysées."
+      },
+      "pois": {
+        "arc-facade-champs": {
+          "shortTitle": "Champs-Élysées Facade",
+          "title": "The East Facade & the Historical Axis",
+          "era": "1806 – 1836 • Jean Chalgrin",
+          "location": "East Forecourt • Louvre Perspective",
+          "history": "Aligned with pinpoint precision along the Tuileries Garden, the Concorde Obelisk, and the Champs-Élysées, the eastern facade projects commanding Neoclassical symmetry around a Great Vault rising 29.19 meters high and spanning 14.62 meters wide.",
+          "anecdote": "The Arc de Triomphe stands nearly twice as tall as Rome's Arch of Constantine, from which Chalgrin drew his proportional inspiration."
+        },
+        "arc-marseillaise": {
+          "shortTitle": "La Marseillaise (Rude)",
+          "title": "\"The Departure of the Volunteers of 1792\" (La Marseillaise)",
+          "era": "1833 – 1836 • François Rude",
+          "location": "South-East Pier (right side facing Champs-Élysées)",
+          "history": "A masterpiece of Romantic sculpture carved by François Rude, this towering high relief—nearly 12 meters high—depicts the volunteers of 1792 answering the call to defend France's borders, urged onward by the winged genius of Liberty letting out a fierce battle cry overhead.",
+          "anecdote": "Immediately upon its unveiling, Parisians nicknamed the sculpture \"La Marseillaise,\" so powerfully does the winged figure seem to belt out the French national anthem."
+        },
+        "arc-soldat-inconnu": {
+          "shortTitle": "Unknown Soldier & Flame",
+          "title": "Tomb of the Unknown Soldier & Eternal Flame",
+          "era": "November 11, 1920 / 1923",
+          "location": "Beneath the Great Vault",
+          "history": "Solemnly interred beneath the vault on January 28, 1921 after being transferred from the Citadel of Verdun, the Unknown Soldier honours the millions of First World War combatants who fell without ever being identified.",
+          "anecdote": "First lit on November 11, 1923 by André Maginot, the Flame of Remembrance burns from the mouth of an inverted bronze cannon ringed by chiseled swords—and has never gone out since."
+        },
+        "arc-grande-voute": {
+          "shortTitle": "Vaults & 660 Generals",
+          "title": "The Coffered Great Vault & 660 Generals",
+          "era": "1836 • Military Pantheon",
+          "location": "Interior vault crossing",
+          "history": "The undersides of the main and side vaults are carved with octagonal coffers housing sculpted rosettes. Along the limestone inner walls, 660 names of military commanders from the Revolutionary and Napoleonic Wars are engraved, grouped by cardinal direction according to the theater of their campaigns.",
+          "anecdote": "Look closely at the stone and you will spot certain names underlined with a crisp stroke: these mark the generals who died on the battlefield, such as Lannes, Desaix, Kléber, Marceau, and Hoche."
+        },
+        "arc-frise-boucliers": {
+          "shortTitle": "Frieze & 30 Shields",
+          "title": "Grand Entablature Frieze & 30 Shields",
+          "era": "Crown • 36 to 49 m",
+          "location": "Entablature & Attic storey",
+          "history": "At 37 meters above the street, a continuous 130-meter frieze wraps entirely around the monument, depicting the Departure and Return of the Armies. Above the modillion cornice, the attic carries 30 circular shields inscribed with France's great Republican and Imperial victories.",
+          "anecdote": "Each main facade bears exactly 11 shields—and 4 on each narrow side—making 30 battle shields crowning the Neoclassical silhouette."
+        },
+        "arc-terrasse-50m": {
+          "shortTitle": "Panoramic Terrace (50 m)",
+          "title": "The 50 m Panoramic Terrace — All of Paris in 360°",
+          "era": "Elevation 67.5 m • Belvedere",
+          "location": "Accessible rooftop of the Arc de Triomphe",
+          "history": "Reached after climbing the 284 steps of the interior spiral staircase, the rooftop terrace offers arguably the finest urban vista in Paris: the razor-straight geometry of the Historical Axis and the twelve avenues radiating outward like a compass rose.",
+          "anecdote": "Click \"Explore here\" to teleport straight onto the roof of the Arc de Triomphe in street-level mode, stroll along the stone balustrade, and take in the Eiffel Tower and the Champs-Élysées!"
+        },
+        "arc-place-etoile": {
+          "shortTitle": "Étoile & 12 Avenues",
+          "title": "Place de l'Étoile, 12 Avenues & Marshals' Mansions",
+          "era": "1854 • Haussmann & Hittorff",
+          "location": "Place Charles-de-Gaulle",
+          "history": "Redesigned in 1854 by Baron Haussmann and architect Jacques Hittorff, the square gathers twelve grand avenues radiating in a perfect star at 30-degree intervals, ringed by a harmonious crown of uniform private townhouses known as the Hôtels des Maréchaux.",
+          "anecdote": "Despite twelve bustling lanes merging onto the cobbled roundabout, a special traffic rule for Place de l'Étoile still grants priority to the right for vehicles entering the circle!"
+        },
+        "arc-champs-elysees": {
+          "shortTitle": "Champs-Élysées & Concorde",
+          "title": "Avenue des Champs-Élysées, Fouquet's & Concorde",
+          "era": "1667 – 1994 • Le Nôtre, Hittorff & Wilmotte",
+          "location": "From Étoile to Concorde (2,122 m)",
+          "history": "Celebrated as \"the most beautiful avenue in the world,\" this thoroughfare extends Le Nôtre's perspective for over two kilometers: the upper avenue lined with Haussmannian palaces and icons like Publicis, Le Fouquet's, Louis Vuitton, and Ladurée; the six-fountain Rond-Point; the gardens framing the Grand and Petit Palais; and finally Place de la Concorde with the Luxor Obelisk.",
+          "anecdote": "In 1994, Bernard Huet and Jean-Michel Wilmotte redesigned the wide pedestrian promenades in pink granite and planted a double row of crisp, box-pruned plane trees all the way up toward the Arch."
+        }
+      },
+      "finale": "Our guided tour of the Arc de Triomphe de l'Étoile ends here. Feel free to explore Paris at your own pace, switch monuments in the top bar, or adjust the path of the sun."
+    },
+    "palais-garnier": {
+      "intro": {
+        "title": "History of the Palais Garnier — 360° Tour",
+        "era": "1861 – 1875 • Second Empire (Charles Garnier)",
+        "location": "Place de l'Opéra • 9th arrondissement, Paris",
+        "history": "The crowning masterpiece of Second Empire eclecticism, the Palais Garnier was designed by Charles Garnier after winning the grand competition launched by Napoleon III in 1861 as part of Haussmann's transformation of Paris. Measuring 173 meters long and 125 meters wide, it opened on January 5, 1875.",
+        "anecdote": "When Empress Eugénie asked Charles Garnier what this exuberant style was—neither Greek nor Louis XVI—the 35-year-old architect replied without blinking: \"It is Napoleon III, Madame!\"",
+        "voiceover": "Welcome to the Palais Garnier, home of the Paris National Opera. During this 360-degree panoramic tour, let's step into the extraordinary saga of this palace dedicated to the lyric arts. In 1861, Charles Garnier—then a nearly unknown 35-year-old architect—defeated the greatest masters of his day to win the imperial competition called by Napoleon the Third. Construction lasted fourteen years, delayed by a subterranean water table that inspired the legend of The Phantom of the Opera, then by the Franco-Prussian War of 1870 and the fall of the Empire. Inaugurated in dazzling splendour in January 1875 facing the brand-new Place de l'Opéra, this temple of polychrome marble, gold, and crimson velvet unfolds across seven legendary spaces, from Carpeaux's sculpted facade to the Grand Staircase and Marc Chagall's painted ceiling."
+      },
+      "pois": {
+        "garnier-facade-loggia": {
+          "shortTitle": "Facade & The Dance",
+          "title": "Second Empire Facade, Loggia & Carpeaux's \"The Dance\"",
+          "era": "1865 – 1872 • Polychromy & Sculpture",
+          "location": "South Forecourt • Place Charles-Garnier",
+          "history": "Charles Garnier orchestrated the main facade like a musical score: seven ground-level arches flanked by four dramatic allegorical groups, including Jean-Baptiste Carpeaux's \"La Danse\"; above, the loggia marches across sixteen paired rose-marble Corinthian columns, gilded composer medallions, and the frieze reading \"Académie Nationale de Musique.\"",
+          "anecdote": "Deemed outrageously sensual when unveiled in 1869, Carpeaux's \"The Dance\" was splattered with black ink one night by an outraged passer-by: the original sculpture is now preserved in the Musée d'Orsay, replaced on the facade by an exact cast."
+        },
+        "garnier-coupole-apollon": {
+          "shortTitle": "Dome & Apollo",
+          "title": "The Verdigris Copper Dome & Apollo with the Golden Lyre",
+          "era": "1867 – 1869 • Gilded bronze by Aimé Millet",
+          "location": "Rooftop • 63 meters high",
+          "history": "From outside, the Palais Garnier's roofline broadcasts the layout of every space within: the ribbed dome of verdigris-patinated copper caps the circular auditorium, while behind it rises the colossal stage-house gable, soaring to 63 meters beneath Aimé Millet's gilded group \"Apollo, Poetry and Music.\"",
+          "anecdote": "At the corners and across the facade, winged gilded bronzes and Eugène Lequesne's twin Pegasi gleam against the Parisian sky, originally coated in fine gold leaf to withstand the elements."
+        },
+        "garnier-grand-escalier": {
+          "shortTitle": "Grand Staircase",
+          "title": "The Grand Staircase in Polychrome Marble",
+          "era": "1866 – 1875 • Theatrical masterpiece",
+          "location": "Entrance Nave • Interior (30 m ceiling)",
+          "history": "For Charles Garnier, the theatre began long before the curtain rose: beneath this 30-meter nave, guests ascended a sweeping central flight of white marble toward Marcello's sculpture of the Pythia before the stairs split into twin ramps leading up to the balconies—where society came both to see and to be seen.",
+          "anecdote": "The staircase brings together over thirty varieties of marble from across France and Europe: antique red onyx balustrades, white Seravezza steps, violet breccia and Pyrenees Sarancolin columns, all illuminated by Carrier-Belleuse's bronze torch-bearing figures."
+        },
+        "garnier-grand-foyer": {
+          "shortTitle": "Gilded Grand Foyer",
+          "title": "The Gilded Grand Foyer — \"Versailles at the Opera\"",
+          "era": "1875 • Paul Baudry & Gilded Galleries",
+          "location": "1st Principal Floor (+10.5 m) • 54 m Gallery",
+          "history": "Stretching 54 meters long and rising 18 meters high above the vestibule, the Grand Foyer served as high society's dazzling promenade during intermissions. Inspired by Renaissance château galleries and the Hall of Mirrors at Versailles, it unfolds beneath ten crystal chandeliers, twenty Corinthian columns, and towering gilt mirrors opposite the loggia windows.",
+          "anecdote": "Painter Paul Baudry completed his grand ceiling canvases celebrating the History of Music in 1875 after ten years of work—though the gilded panelling was so luminous that it drew as many eyes as the stage itself."
+        },
+        "garnier-grande-salle-chagall": {
+          "shortTitle": "Auditorium & Chagall",
+          "title": "The Red & Gold Auditorium, Great Chandelier & Chagall Ceiling",
+          "era": "1875 & 1964 • 1,979-seat Italian horseshoe",
+          "location": "Interior Dome • Orchestra & Dress Circle",
+          "history": "Built as a classic Italian horseshoe auditorium, the main hall pairs imperial crimson velvet exclusively with the gold leaf of four tiers of boxes and a theatrical trompe-l'œil stage curtain. Overhead hangs the famous Great Chandelier of crystal and gilt bronze, weighing nearly eight tonnes.",
+          "anecdote": "In 1964, at the request of Culture Minister André Malraux, 77-year-old Marc Chagall painted a modern ceiling suspended beneath the original dome: 220 square meters of vibrant colour paying tribute to Mozart, Wagner, Ravel, and Stravinsky around the chandelier."
+        },
+        "garnier-pavillon-empereur": {
+          "shortTitle": "Emperor's Pavilion",
+          "title": "The Emperor's Pavilion & The Phantom of the Opera Myth",
+          "era": "1868 • Security architecture & Legend",
+          "location": "West Facade • Rue Scribe & Double Ramp",
+          "history": "On the western flank along Rue Scribe, Charles Garnier built a monumental rotunda fronted by a covered double carriage ramp, designed so Napoleon III and Empress Eugénie's carriages could drive straight up to the imperial box without the rulers ever stepping onto the street.",
+          "anecdote": "The Emperor never used the ramp: the Empire fell in 1870 before construction finished! Meanwhile, the vast concrete water tank excavated beneath the stage to hold back the underground water table inspired Gaston Leroux's famous 1910 novel, \"The Phantom of the Opera.\""
+        },
+        "garnier-place-opera": {
+          "shortTitle": "Place de l'Opéra",
+          "title": "Place de l'Opéra, Café de la Paix & Louvre Vista",
+          "era": "1860 – 1900 • Haussmannian urbanism",
+          "location": "Seven-Street Junction • Opéra Metro",
+          "history": "Baron Haussmann carved out a grand urban stage around the new Opera where seven major thoroughfares converge—including Boulevard des Capucines and the wide Avenue de l'Opéra, deliberately left treeless so nothing would block the view of Garnier's facade from the Louvre. On the western corner sits the legendary Café de la Paix, opened in 1862.",
+          "anecdote": "In the middle of the junction stand the carved stone balustrades of the Opéra Metro entrances by Jean-Baptiste Cassien-Bernard—one of the earliest and most intricate hubs of the Paris Métro, where three lines already crossed between 1904 and 1910."
+        }
+      },
+      "finale": "Our guided tour of the Palais Garnier ends here. Feel free to explore Paris at your own pace, switch monuments in the top bar, or adjust the path of the sun."
+    },
+    "notre-dame": {
+      "intro": {
+        "title": "History of Notre-Dame de Paris — 360° Tour",
+        "era": "1163 – 1345 & 2024 • Gothic & Viollet-le-Duc",
+        "location": "Île de la Cité • 4th arrondissement, Paris",
+        "history": "Set in the heart of the Île de la Cité from 1163 under Bishop Maurice de Sully, Notre-Dame embodies the pinnacle of French Gothic architecture, restored by Viollet-le-Duc in the 19th century and triumphantly reopened in December 2024.",
+        "anecdote": "Rescued during the devastating fire of April 2019, its oak timber roof and 96-meter spire were rebuilt in just five years by more than two thousand master craftspeople.",
+        "voiceover": "Welcome to the Île de la Cité before Notre-Dame de Paris, the spiritual heart and Kilometre Zero of France. During this 360-degree tour, let's admire a masterpiece begun in 1163: its 69-meter twin towers, soaring flying buttresses, and Viollet-le-Duc's spire rebuilt to 96 meters. Then let's step inside to discover the newly luminous blonde-stone nave, the great rose windows, and the sanctuary."
+      },
+      "pois": {
+        "nd-facade-portails": {
+          "shortTitle": "Facade & Portals",
+          "title": "The Western Facade, Three Portals & Gallery of Kings",
+          "era": "1200 – 1250 • Gothic statuary",
+          "location": "Forecourt • West side",
+          "history": "The facade is structured around three sculpted portals—the Last Judgment, the Virgin, and Saint Anne—crowned by the 28 Kings of Judah and the West Rose window spanning nearly 10 meters across.",
+          "anecdote": "Beheaded in 1793 by revolutionaries who mistook them for French monarchs, many of the original stone faces of the Kings were miraculously rediscovered buried in Paris in 1977."
+        },
+        "nd-tours-chimeres": {
+          "shortTitle": "Towers & Chimeras",
+          "title": "The 69 m Towers, Bourdon Emmanuel & Gallery of Chimeras",
+          "era": "1240 & 1850 • Belfries & Viollet-le-Duc",
+          "location": "North & South Towers • 69 m",
+          "history": "Linked by the openwork Gallery of Chimeras, the 69-meter twin towers shelter the cathedral's bells behind oak louvres, including the legendary 1681 great bourdon bell, Emmanuel.",
+          "anecdote": "Famous chimeras such as Le Stryge—the brooding, horned figure gazing out over the city—were sculpted by Viollet-le-Duc's workshop in the 19th century to watch over Paris from the balustrade."
+        },
+        "nd-fleche-charpente": {
+          "shortTitle": "96 m Spire & Apostles",
+          "title": "Viollet-le-Duc's 96 m Spire, Apostles & Golden Rooster",
+          "era": "1859 & 2024 • Timber & Lead",
+          "location": "Transept Crossing • Paris skyline",
+          "history": "Rising 96 meters above the lead roof of \"The Forest,\" the octagonal spire gathers statues of the twelve Apostles and four Evangelists cast in verdigris-patinated copper.",
+          "anecdote": "The statue of Saint Thomas wears the face of Viollet-le-Duc himself turning back to admire his own spire, which was crowned at the end of 2023 with a new gilded phoenix-shaped weathercock."
+        },
+        "nd-grande-nef": {
+          "shortTitle": "Great Nave (33 m)",
+          "title": "The Restored Gothic Nave & 33 m Vaults",
+          "era": "1180 – 1225 & 2024 • Cleaned blonde limestone",
+          "location": "Interior • Central Great Nave",
+          "history": "Thoroughly cleaned during the 2024 restoration, the warm blonde limestone glows once more beneath the sexpartite vaults at 33 meters, carried by rhythmic columns and upper tribune galleries.",
+          "anecdote": "Along the nave, double side aisles echo each other in harmony beneath contemporary bronze chandeliers illuminating the reborn interior."
+        },
+        "nd-roses-vitraux": {
+          "shortTitle": "Great Rose Windows",
+          "title": "The Transept Crossing & 13th-Century Rose Windows",
+          "era": "c. 1250 – 1265 • Jean de Chelles",
+          "location": "Interior • Crossing & Transepts",
+          "history": "Measuring 13.1 meters across, the North and South rose windows rank among the largest in Europe, bathing the crossing and the new liturgical altar in shimmering sapphire, ruby, and gold.",
+          "anecdote": "Spared by the 2019 fire, the North Rose still preserves the vast majority of its original medieval stained glass."
+        },
+        "nd-choeur-pieta": {
+          "shortTitle": "Choir, Pietà & Organ",
+          "title": "The Choir, Vow of Louis XIII Pietà & Great Organ",
+          "era": "17th – 19th century • Coustou & Cavaillé-Coll",
+          "location": "Interior • Sanctuary & West Gallery",
+          "history": "Framed by carved wooden choir stalls and a sculpted screen, the sanctuary showcases Nicolas Coustou's Pietà flanked by statues of Louis XIII and Louis XIV, looking down the nave toward the Great Organ.",
+          "anecdote": "Dismantled and cleaned pipe by pipe after the fire, the eight thousand pipes of the Cavaillé-Coll organ now resonate once more toward the gilded Glory of the high altar."
+        },
+        "nd-chevet-parvis": {
+          "shortTitle": "Apse & Kilometre Zero",
+          "title": "Apse Flying Buttresses, Square Jean-XXIII & Point Zéro",
+          "era": "1320 • Flying buttresses by Jean Ravy",
+          "location": "East Tip • Île de la Cité & Seine",
+          "history": "Viewed from Square Jean-XXIII and the riverbanks, Jean Ravy's sweeping single-span flying buttresses—reaching around 15 meters across—prop up the entire Gothic apse effortlessly above the Seine.",
+          "anecdote": "Out on the forecourt before the portals, look down for the bronze compass star of Point Zéro, the official spot from which all road distances across France are measured."
+        }
+      },
+      "finale": "Our guided tour of Notre-Dame Cathedral ends here. Feel free to explore Paris at your own pace, switch monuments in the top bar, or adjust the path of the sun."
+    },
+    "sacre-coeur": {
+      "intro": {
+        "title": "History of the Sacré-Cœur de Montmartre — 360° Tour",
+        "era": "1875 – 1914 • Paul Abadie • Romano-Byzantine",
+        "location": "Butte Montmartre (130 m) • 18th arrondissement, Paris",
+        "history": "Raised atop the Montmartre hilltop to designs by Paul Abadie, the Basilica of the Sacré-Cœur lifts five ovoid domes crafted from Château-Landon white travertine—a stone that actually grows whiter when washed by rain.",
+        "anecdote": "To anchor the massive church atop a hill riddled with old gypsum quarries, eighty-three foundation shafts had to be sunk thirty-three meters deep into the earth.",
+        "voiceover": "Welcome to the crest of Montmartre Hill, before the Basilica of the Sacré-Cœur, whose luminous white silhouette watches over all of Paris. During this 360-degree tour, let's admire its Romano-Byzantine architecture: the triple portico topped by Joan of Arc and Saint Louis, the five ovoid domes peaking at 83 meters, and the towering bell tower housing La Savoyarde. Then let's explore its vast golden mosaic inside, Square Louise-Michel, the funicular, and the Place du Tertre."
+      },
+      "pois": {
+        "sc-parvis-portique": {
+          "shortTitle": "Forecourt & Portico",
+          "title": "Forecourt, Triple Portico & Joan of Arc and Saint Louis",
+          "era": "1875 – 1914 • Château-Landon travertine",
+          "location": "South Facade • Sacré-Cœur Forecourt",
+          "history": "Approached via a broad flight of stone steps, the South facade opens through three tall round-arched bays crowned by bronze equestrian statues of Joan of Arc and Saint Louis beneath a statue of Christ on the gable.",
+          "anecdote": "Château-Landon travertine secretes calcite on contact with rainwater, keeping the basilica gleaming white even in the heart of a bustling metropolis."
+        },
+        "sc-dome-lanternon": {
+          "shortTitle": "Great Dome (83 m)",
+          "title": "The 83 m Ovoid Great Dome & Panoramic Belvedere",
+          "era": "1899 • 2nd highest point in Paris after the Eiffel Tower",
+          "location": "Dome Lantern • 69 to 83 m",
+          "history": "Set on a colonnaded drum pierced by twenty paired windows, the ovoid main dome rises 83 meters above the forecourt, surrounded by four satellite domes inspired by Saint-Front Cathedral in Périgueux.",
+          "anecdote": "From its upper lantern, standing 200 meters above sea level, the view sweeps across the capital for nearly fifty kilometers on a clear day."
+        },
+        "sc-campanile-savoyarde": {
+          "shortTitle": "Bell Tower & Savoyarde",
+          "title": "The 84 m Bell Tower & \"La Savoyarde\" Bell",
+          "era": "1895 – 1912 • Largest bell in France (19 tonnes)",
+          "location": "North Apse • Openwork belfry",
+          "history": "Rising behind the seven apsidal chapels at the rear, the 84-meter square bell tower houses behind its tall open arches the colossal bronze bell known as La Savoyarde.",
+          "anecdote": "Donated by the dioceses of Savoy and weighing nearly nineteen tonnes, it required a team of twenty-eight horses to haul it up the steep slopes of Montmartre in 1895."
+        },
+        "sc-interieur-mosaique": {
+          "shortTitle": "Golden Mosaic (475 m²)",
+          "title": "The Great Golden Mosaic of Christ in Majesty (475 m²)",
+          "era": "1900 – 1922 • Luc-Olivier Merson & Mauméjean",
+          "location": "Interior • Choir Vault",
+          "history": "Ranked among the largest mosaics in the world at 475 square meters of gold leaf and vitreous enamel, the choir vault depicts Christ dressed in white, arms outstretched around his Sacred Heart.",
+          "anecdote": "Before the altar beneath its gilded canopy, continuous Eucharistic adoration has been maintained day and night without a single interruption since August 1, 1885."
+        },
+        "sc-orgue-sanctuaire": {
+          "shortTitle": "Inner Dome & Great Organ",
+          "title": "The 55 m Inner Dome & Cavaillé-Coll Great Organ",
+          "era": "1898 • Aristide Cavaillé-Coll • 4 manuals",
+          "location": "Interior • Crossing & South Gallery",
+          "history": "Opposite the choir mosaic, the South gallery carries Aristide Cavaillé-Coll's monumental symphonic great organ, celebrated as one of the richest and most expressive in France.",
+          "anecdote": "Originally built for the Château d'Ilbarritz in Biarritz, the instrument was purchased and installed here in 1919 inside a custom-carved Neo-Byzantine case."
+        },
+        "sc-square-funiculaire": {
+          "shortTitle": "Gardens & Funicular",
+          "title": "Square Louise-Michel, Grand Steps & Funicular",
+          "era": "1900 – 1991 • Terraces, Fountains & Funicular",
+          "location": "South Slope • Place Saint-Pierre",
+          "history": "Stepping down in landscaped terraces toward Place Saint-Pierre and its vintage carousel, Square Louise-Michel arranges sweeping double staircases, cascading fountains, and green lawns alongside the Montmartre funicular.",
+          "anecdote": "Opened in 1900 and modernised in 1991, the funicular climbs 36 vertical meters in just ninety seconds—right beside the 222 steps of Rue Foyatier."
+        },
+        "sc-place-tertre": {
+          "shortTitle": "Place du Tertre",
+          "title": "Place du Tertre, Saint-Pierre & Montmartre Village",
+          "era": "12th – 19th century • Artists & Bistros",
+          "location": "West Summit • Montmartre Village",
+          "history": "Just steps from the basilica, the 12th-century church of Saint-Pierre de Montmartre watches over Place du Tertre—the bohemian heart of the old hilltop village, lively with portrait painters, easels, and sidewalk bistros.",
+          "anecdote": "At the dawn of the 20th century, Picasso, Modigliani, Utrillo, and Toulouse-Lautrec turned these winding cobbled lanes into the world's great laboratory of modern art."
+        }
+      },
+      "finale": "Our guided tour of the Basilica of the Sacré-Cœur de Montmartre ends here. Feel free to explore Paris at your own pace, switch monuments in the top bar, or adjust the path of the sun."
+    },
+    "pantheon": {
+      "intro": {
+        "title": "History of the Panthéon — 360° Tour",
+        "era": "1758 – 1790 • Neoclassicism (Soufflot)",
+        "location": "Montagne Sainte-Geneviève • 5th arrondissement",
+        "history": "Commissioned in 1744 by Louis XV to thank Saint Genevieve for his recovery from illness, the Panthéon was designed by Jacques-Germain Soufflot to unite the airy lightness of Gothic vaults with the purity of Greek colonnades. Transformed into a secular republican temple in 1791, it has honoured the nation's greatest figures for over two centuries.",
+        "anecdote": "Its towering 83-meter dome conceals a triumph of engineering: three nested stone domes stacked one inside the other—and in 1851, it suspended the famous 67-meter pendulum with which Léon Foucault proved the rotation of the Earth!",
+        "voiceover": "Welcome to the top of Montagne Sainte-Geneviève, standing before the Panthéon of Paris. Commissioned by Louis the Fifteenth from architect Jacques-Germain Soufflot, this grand Neoclassical Greek-cross edifice crowns the Latin Quarter with its colonnaded dome rising to 83 meters. Converted into a civic necropolis during the French Revolution, its pediment bears the immortal motto: To Great Men, the Grateful Homeland. From its Corinthian portico to the triple interior dome and Foucault's celebrated Pendulum, let's explore its seven essential landmarks together."
+      },
+      "pois": {
+        "pantheon-portique-fronton": {
+          "shortTitle": "Portico & Pediment",
+          "title": "The Corinthian Portico & David d'Angers's Pediment",
+          "era": "1758 – 1837 • Soufflot & David d'Angers",
+          "location": "West Facade • Rue Soufflot Axis",
+          "history": "Inspired by the Pantheon in Rome, the monumental portico arrays 22 fluted Corinthian columns standing 19 meters tall beneath the gilded inscription \"Aux Grands Hommes la Patrie reconnaissante\" and the triangular pediment sculpted by David d'Angers in 1837.",
+          "anecdote": "At the centre of the pediment, the figure of the Homeland distributes laurel wreaths between Liberty and History, flanked in high relief by Voltaire, Rousseau, Bonaparte, Cuvier, Monge, and Bichat."
+        },
+        "pantheon-nef-foucault": {
+          "shortTitle": "Foucault's Pendulum",
+          "title": "The Great Nave & Foucault's Pendulum",
+          "era": "1851 • Demonstration of the Earth's rotation",
+          "location": "Interior • Crossing beneath the Dome",
+          "history": "At the heart of the vast Greek cross—bordered by freestanding Corinthian colonnades and paved in polychrome marble—swings the famous Foucault Pendulum: a 28-kilogram brass sphere suspended on a 67-meter cable from the crown of the dome.",
+          "anecdote": "In March 1851, Léon Foucault invited Parisians with the famous line: \"You are invited to come and see the Earth turn.\" Though the plane of the swing appears to drift by 11 degrees per hour, it is actually Paris turning beneath the pendulum!"
+        },
+        "pantheon-triple-coupole": {
+          "shortTitle": "Triple Dome",
+          "title": "The Triple Dome & Apotheosis of Saint Genevieve",
+          "era": "1780 & 1824 • Soufflot & Antoine-Jean Gros",
+          "location": "Interior • Oculus & Celestial Fresco (66 m)",
+          "history": "Gazing straight up beneath the crossing reveals Soufflot's stroke of genius: the coffered lower dome is pierced by a wide circular oculus opening onto a second dome painted by Antoine-Jean Gros, bathed in mysterious overhead light.",
+          "anecdote": "This three-shell construction marries a monumental 83-meter exterior silhouette with a bright, harmonious, and structurally balanced interior space."
+        },
+        "pantheon-convention-crypte": {
+          "shortTitle": "Choir, Frescoes & Crypt",
+          "title": "The National Convention, Frescoes & Crypt",
+          "era": "1874 – 1924 • Puvis de Chavannes & Sicard",
+          "location": "Interior • East Choir & Crypt Entrance",
+          "history": "The eastern choir houses François-Léon Sicard's imposing white-marble sculpture \"La Convention Nationale\" from 1924, beneath Ernest Hébert's golden mosaic, while the nave walls depict the life of Saint Genevieve painted by Puvis de Chavannes.",
+          "anecdote": "Just behind the choir, steps descend into the Crypt where more than 80 illustrious figures rest: Voltaire, Rousseau, Victor Hugo, Émile Zola, Marie and Pierre Curie, Jean Moulin, Simone Veil, Joséphine Baker, and Missak Manouchian."
+        },
+        "pantheon-dome-colonnade": {
+          "shortTitle": "Dome & 32 Columns",
+          "title": "The 83 m Dome & Peripteral Colonnade",
+          "era": "1776 – 1790 • Rondelet & Lead Cupola",
+          "location": "Drum Summit • 83 meters",
+          "history": "Drawing on Bramante's Tempietto in Rome and St Paul's Cathedral in London, the Panthéon's drum is encircled by a dramatic ring of 32 freestanding Corinthian columns, topped by a 16-ribbed patinated lead dome and lantern reaching 83 meters.",
+          "anecdote": "During the major restoration completed in recent years, the stone framework and lead sheeting of the dome were returned to their original lustre alongside the historic pendulum mechanism."
+        },
+        "pantheon-belvedere-paris": {
+          "shortTitle": "Dome Belvedere",
+          "title": "The Panoramic Colonnade Over Paris",
+          "era": "51.5 meters • Rue Soufflot Vista",
+          "location": "Upper Drum Gallery",
+          "history": "From the circular gallery 51.5 meters above Montagne Sainte-Geneviève, the arrow-straight axis of Rue Soufflot shoots toward the Luxembourg Gardens, the golden dome of Les Invalides, the Montparnasse Tower, and the Eiffel Tower on the horizon.",
+          "anecdote": "Boosted by the hill's natural elevation of 61 meters above sea level, this belvedere commands one of the finest 360-degree panoramas over the Left Bank, Notre-Dame, and Montmartre."
+        },
+        "pantheon-place-quartier-latin": {
+          "shortTitle": "Square & Latin Quarter",
+          "title": "Place du Panthéon, Sainte-Geneviève & Saint-Étienne-du-Mont",
+          "era": "12th – 19th century • University heartland",
+          "location": "Monumental Square Ensemble",
+          "history": "Surrounding the Panthéon is an extraordinary architectural ensemble: Soufflot's twin curved facades for the Law Faculty and 5th arrondissement Town Hall, Henri Labrouste's 1850 Sainte-Geneviève Library, the Gothic-Renaissance church of Saint-Étienne-du-Mont, and the Clovis Tower of Lycée Henri-IV.",
+          "anecdote": "The facade of the Sainte-Geneviève Library is engraved with the names of 810 great scholars and writers from Antiquity to the 19th century—standing face-to-face with France's temple of Great Men!"
+        }
+      },
+      "finale": "Our guided tour of the Panthéon ends here. Feel free to explore Paris at your own pace, switch monuments in the top bar, or adjust the path of the sun."
+    },
+    "louvre": {
+      "intro": {
+        "title": "Prologue • The Louvre Palace & Its Pyramid",
+        "era": "1190 – 1989 • Eight centuries of history",
+        "location": "1st arrondissement • Between the Seine and Rue de Rivoli",
+        "history": "Built as a medieval fortress by King Philip Augustus in 1190, transformed into a royal residence from Francis I to Louis XIV, and opened as a universal museum in 1793, the Louvre is the largest palace-museum in the world. Its three sweeping wings—Sully, Richelieu, and Denon—embrace the Cour Napoléon, anchored since 1989 by architect Ieoh Ming Pei's glass-and-steel Pyramid.",
+        "anecdote": "The Louvre Palace spans more than 73,000 square meters of exhibition galleries: spending just 30 seconds at each of the 35,000 works on public display would take over 100 full days!"
+      },
+      "pois": {
+        "louvre-pyramide": {
+          "shortTitle": "Great Pyramid (I. M. Pei)",
+          "title": "The Great Glass Pyramid (I. M. Pei)",
+          "era": "1989 • Ultra-clear glass & stainless steel",
+          "location": "Center of the Cour Napoléon",
+          "history": "Unveiled in 1989 as the centerpiece of the Grand Louvre project, Ieoh Ming Pei's Pyramid rises 21.64 meters from a 35.4-meter square base. Its diamond-patterned web of stainless steel and tensioned cables holds 603 rhombuses and 70 triangles of ultra-clear glass, framed by three smaller pyramids and seven triangular reflecting pools.",
+          "anecdote": "Its exact slope of 51 degrees 50 minutes matches the geometry of the Great Pyramid of Khufu in Egypt to the degree—and its steel rigging was tensioned like a racing yacht by maritime specialists Navtec!"
+        },
+        "louvre-hall-napoleon": {
+          "shortTitle": "Hall Napoléon & Staircase",
+          "title": "The Hall Napoléon & Helical Staircase",
+          "era": "1989 • Beneath the Pyramid",
+          "location": "Under the Great Pyramid",
+          "history": "Beneath the crystalline canopy of the Pyramid opens the sunlit Hall Napoléon in blonde Chassagne limestone. Serving as the subterranean crossroads linking the museum's three wings—Denon, Richelieu, and Sully—it revolves around a dramatic self-supporting helical staircase coiled around an open, central-piston cylindrical lift.",
+          "anecdote": "I. M. Pei insisted on a Burgundy limestone so exact in hue that the Chassagne quarry had to be specially reopened so the Hall would blend seamlessly with the historic Cour Napoléon facades!"
+        },
+        "louvre-cour-napoleon": {
+          "shortTitle": "Cour Napoléon & Louis XIV",
+          "title": "The Cour Napoléon & Equestrian Louis XIV",
+          "era": "1852 – 1857 • Second Empire (Visconti & Lefuel)",
+          "location": "West Courtyard & Richelieu / Denon Wings",
+          "history": "Completed under Napoleon III by architects Louis Visconti and Hector Lefuel, the Cour Napoléon finally united the old Louvre with the Tuileries Palace. Its richly sculpted facades line up statues of 86 illustrious French figures, while a lead copy of Bernini's equestrian statue of Louis XIV marks the starting point of Paris's Historical Axis.",
+          "anecdote": "Check the alignment from Louis XIV's horse: the statue was deliberately angled 6 degrees to the right so it sights straight through the Arc du Carrousel, the Concorde Obelisk, the Champs-Élysées, the Arc de Triomphe, and all the way to the Grande Arche at La Défense!"
+        },
+        "louvre-pavillon-horloge": {
+          "shortTitle": "Pavillon de l'Horloge & Cour Carrée",
+          "title": "Pavillon de l'Horloge & Cour Carrée",
+          "era": "1546 – 1660 • Renaissance (Lescot & Lemercier)",
+          "location": "Sully Wing • Historic heart of the palace",
+          "history": "Erected by Jacques Lemercier under Louis XIII, the Pavillon de l'Horloge—also called Pavillon Sully—forms the solemn hinge between the Cour Napoléon and the Cour Carrée. Its grand three-arched passage opens onto Paris's most harmonious Renaissance and Classical courtyard, four times the size of the original medieval castle.",
+          "anecdote": "On the upper storey, eight monumental caryatids sculpted by Jacques Sarrazin support the pediment and towering quadrangular Angers-slate dome—a masterpiece that shaped French royal architecture for generations."
+        },
+        "louvre-colonnade-perrault": {
+          "shortTitle": "Perrault's Colonnade",
+          "title": "The Colonnade of Perrault",
+          "era": "1667 – 1674 • French Classicism (Louis XIV)",
+          "location": "East Facade • Facing Saint-Germain-l'Auxerrois",
+          "history": "Commissioned by Louis XIV and Colbert after Bernini's Baroque proposal was rejected, the 173-meter East Colonnade stands as the supreme manifesto of French Classicism. Twenty-eight pairs of fluted Corinthian columns stand proud before a deeply shadowed gallery, crowned by a triangular pediment and continuous Italian-style balustrade.",
+          "anecdote": "The dry moats excavated in 1964 on the orders of André Malraux finally uncovered the true 7-meter rusticated base Claude Perrault had designed—kept buried for nearly three centuries!"
+        },
+        "louvre-joconde": {
+          "shortTitle": "Salle des États • Mona Lisa",
+          "title": "Salle des États: The Mona Lisa & Veronese",
+          "era": "1503 – 1563 • Renaissance Masterpieces",
+          "location": "Interior • Denon Wing (1st floor)",
+          "history": "At the beating heart of the Denon Wing, the Salle des États holds the most famous painting on Earth: Leonardo da Vinci's portrait of Lisa Gherardini—the Mona Lisa—painted between 1503 and 1519 and acquired by King Francis I. Directly opposite hangs the Louvre's largest canvas: Veronese's monumental Wedding at Cana, spanning 67 square meters.",
+          "anecdote": "Stolen in 1911 by an Italian glazier who hid it in Florence for two years, the Mona Lisa is now protected behind anti-reflective armoured glass, climate-controlled year-round at 20 degrees Celsius and 50 percent humidity!"
+        },
+        "louvre-samothrace-venus": {
+          "shortTitle": "Winged Victory & Venus",
+          "title": "The Winged Victory of Samothrace & Venus de Milo",
+          "era": "2nd century BC • Greek Antiquities",
+          "location": "Interior • Daru Staircase & Denon Gallery",
+          "history": "Poised on the prow of a Rhodian warship at the top of the Daru Staircase, the Winged Victory of Samothrace—carved around 190 BC—seems to cleave the sea wind in billowing Parian marble. At the far end of the gallery, the Venus de Milo embodies the timeless ideal of Hellenistic sculpture.",
+          "anecdote": "Unearthed shattered into more than a hundred fragments on the Greek island of Samothrace in 1863, the Winged Victory was not reunited with her right hand until fresh excavations in 1950!"
+        },
+        "louvre-flore-marsan": {
+          "shortTitle": "Flore, Marsan & Carrousel",
+          "title": "Pavillons de Flore & de Marsan • Historical Axis",
+          "era": "16th – 19th century • Opening to the Tuileries",
+          "location": "West Facade & Carrousel Gardens",
+          "history": "Flanking the monumental opening toward the Arc de Triomphe du Carrousel and the Tuileries Garden, the Pavillon de Flore beside the Seine and the Pavillon de Marsan along Rue de Rivoli mark the ends of the former wings that linked the Louvre to the Tuileries Palace before it burned down during the 1871 Commune.",
+          "anecdote": "Ever since the Tuileries Palace vanished, the Historical Axis sightline has stretched unobstructed in a dead-straight line for more than eight kilometers—from the Pavillon de l'Horloge all the way to La Défense!"
+        }
+      },
+      "finale": "Our guided tour of the Louvre Museum ends here. Feel free to explore Paris at your own pace, switch monuments in the top bar, or adjust the path of the sun."
+    },
+    "grand-palais": {
+      "intro": {
+        "title": "History of the Grand Palais — 360° Tour",
+        "era": "1897 – 1900 • Paris Exposition Universelle",
+        "location": "Panoramic flyover • Avenue Winston-Churchill, 8th arr.",
+        "history": "Built in barely three years by four architects—Henri Deglane, Albert Louvet, Albert Thomas, and Charles Girault—for the 1900 Exposition Universelle, the Grand Palais was dedicated \"by the Republic to the glory of French art\" on the site of the former Palais de l'Industrie.",
+        "anecdote": "A brilliant fusion of Beaux-Arts grandeur and industrial daring, its 13,500-square-meter reseda-green glass-and-steel nave used 8,500 tonnes of steel—more than the Eiffel Tower! Thoroughly restored for the Paris 2024 Olympic Games, it now shines once more in its original splendour.",
+        "voiceover": "Welcome to the Grand Palais des Champs-Élysées, the crowning jewel of the 1900 World's Fair. Stretching 240 meters opposite the Petit Palais along the grand axis of the Pont Alexandre III and Les Invalides, it pairs a stately Classical limestone facade with the largest glass-roofed nave in Europe. Completely restored for the Paris 2024 Olympic Games, let's discover its seven exterior and interior masterpieces together."
+      },
+      "pois": {
+        "gp-facade-churchill": {
+          "shortTitle": "Facade & East Peristyle",
+          "title": "The Great Facade & Winston Churchill Peristyle",
+          "era": "1897 – 1900 • Henri Deglane (Beaux-Arts)",
+          "location": "East Facade • Avenue Winston-Churchill",
+          "history": "Unfolding across 240 meters along Avenue Winston-Churchill opposite the Petit Palais, Henri Deglane's main facade centres on a triple triumphal portico with paired Corinthian columns flanked by two monumental Ionic colonnades.",
+          "anecdote": "Together with the Petit Palais and the Pont Alexandre III, the Grand Palais forms one of Paris's most breathtaking urban ensembles, framing an unbroken vista from the Champs-Élysées straight to the gilded dome of Les Invalides."
+        },
+        "gp-quadriges": {
+          "shortTitle": "Récipon's Quadrigas",
+          "title": "Georges Récipon's Bronze Quadrigas",
+          "era": "1900 • Repoussé copper & bronze sculpture",
+          "location": "North-East & South-East Corners • Pavilion Roofs",
+          "history": "Facing the Seine, \"Harmony Triumphing over Discord\"; facing the Champs-Élysées, \"Immortality Outstripping Time.\" Sculpted by Georges Récipon, these twin ancient chariots drawn by four rearing horses leap dramatically into space from the corner pavilions.",
+          "anecdote": "Standing nearly 10 meters tall and weighing over 12 tonnes apiece, both quadrigas were hammered in repoussé copper over an iron frame so they wouldn't overload the stone cornices—their verdigris-and-gold patina conversing directly with the glass roof."
+        },
+        "gp-verriere": {
+          "shortTitle": "The Great Glass Roof (45 m)",
+          "title": "The Great Glass Roof & Reseda-Green Dome",
+          "era": "1898 – 1900 • 8,500 tonnes of steel & 13,500 m² of glass",
+          "location": "Monumental Roof • Nave Crossing",
+          "history": "An industrial cathedral of light concealed behind Classical stone facades, the Great Glass Roof spans 13,500 square meters in a single sweep without a single intermediate pillar, cresting at 45 meters beneath its central dome and tricolour flag.",
+          "anecdote": "During the major restorations of 2001–2005 and 2021–2024, microscopic paint analysis uncovered its authentic 1900 colour: the celebrated \"reseda green,\" a luminous grey-green tint designed to melt softly into the Parisian sky."
+        },
+        "gp-nef": {
+          "shortTitle": "The Great Nave (Interior)",
+          "title": "The Great Nave: Cathedral of Iron & Light",
+          "era": "1900 & 2024 Restoration • 200 m long",
+          "location": "Interior • Ground floor of the Nave",
+          "history": "Measuring 200 meters long and 45 meters high beneath its dome, with riveted Art Nouveau steel balconies circling overhead, the Great Nave has hosted Paris's historic Motor and Aviation Shows, Monumenta installations, Art Basel Paris, and the 2024 Olympic fencing and taekwondo finals.",
+          "anecdote": "During the First World War, this majestic hall was converted into a military hospital and rehabilitation centre for wounded soldiers, before serving briefly as a giant sculpture workshop!"
+        },
+        "gp-escalier-honneur": {
+          "shortTitle": "Grand Staircase",
+          "title": "The Art Nouveau Grand Staircase",
+          "era": "1900 • Albert Louvet & Charles Girault",
+          "location": "Interior • West Crossing of the Nave",
+          "history": "Facing the Winston Churchill entrance, the Grand Staircase blends the poise of pale marble with the organic curves of Art Nouveau in reseda-green steel and gilt bronze, leading up to the upper galleries and the Salon d'Honneur.",
+          "anecdote": "It was from the top of this monumental staircase that fencers and taekwondo athletes at the Paris 2024 Olympic Games made their theatrical entrance to the roar of 8,000 spectators!"
+        },
+        "gp-frise-mosaique": {
+          "shortTitle": "Colonnade & Mosaic Frieze",
+          "title": "The Ionic Colonnade & Golden Mosaic Frieze",
+          "era": "1900 • Édouard Fournier & Joseph Blanc",
+          "location": "East Peristyle • Covered gallery",
+          "history": "Tucked behind the 36 monumental Ionic columns of the East facade stretches Paris's longest polychrome mosaic frieze—75 meters celebrating the great artistic civilizations from Ancient Egypt to the modern era.",
+          "anecdote": "Composed of millions of glazed stoneware tesserae and gold-leaf Venetian enamels, the frieze catches the low rays of the morning sun and floods the entire peristyle with golden shimmer."
+        },
+        "gp-palais-decouverte": {
+          "shortTitle": "Palais de la Découverte",
+          "title": "The West Wing: Palais de la Découverte (Palais d'Antin)",
+          "era": "1900 / 1937 • Albert Thomas & Jean Perrin",
+          "location": "West Facade • Avenue Franklin-D.-Roosevelt",
+          "history": "Built by Albert Thomas along Avenue Franklin-D.-Roosevelt, the West wing—known as the Palais d'Antin—was entrusted in 1937 to Nobel physics laureate Jean Perrin to establish the beloved Palais de la Découverte science museum and its planetarium beneath the glazed rotunda.",
+          "anecdote": "Its slightly offset footprint follows the exact oblique angle of Avenue du Général-Eisenhower, giving the Grand Palais its distinctive \"H / T\" shape when viewed from the skies above Paris."
+        }
+      },
+      "finale": "Our guided tour of the Grand Palais ends here. Feel free to explore Paris at your own pace, switch monuments in the top bar, or adjust the path of the sun."
+    },
+    "pompidou": {
+      "intro": {
+        "title": "History of the Centre Georges-Pompidou — 360° Tour",
+        "era": "1971 – 1977 • Renzo Piano & Richard Rogers",
+        "location": "Panoramic flyover • Plateau Beaubourg, 4th arr.",
+        "history": "Inaugurated in 1977 at the initiative of President Georges Pompidou, the national centre for art and culture conceived by Renzo Piano and Richard Rogers revolutionised world architecture by literally turning the building inside out: its entire steel skeleton and mechanical systems are banished to the exterior.",
+        "anecdote": "By pushing columns, escalators, and ducts onto the facades, Beaubourg frees up six vast uninterrupted floor plates of 7,500 square meters each without a single load-bearing interior pillar—housing Europe's premier modern art museum (MNAM) and the Public Information Library!",
+        "voiceover": "Welcome to the Centre Georges-Pompidou, a global icon of high-tech architecture inaugurated in 1977 in the heart of Paris. Designed by Renzo Piano and Richard Rogers, this manifesto of steel, glass, and primary colours proudly displays its mechanical innards along Rue du Renard while lifting its famous glass Caterpillar escalators across the Piazza Beaubourg. Let's explore its seven essential exterior and interior highlights together."
+      },
+      "pois": {
+        "pompidou-piazza-chenille": {
+          "shortTitle": "Piazza & The Caterpillar",
+          "title": "The Piazza Beaubourg & Panoramic Caterpillar",
+          "era": "1977 • West Facade & Suspended Escalators",
+          "location": "West Facade • Place Georges-Pompidou",
+          "history": "A vast, gently sloping urban amphitheatre dedicated to pedestrians and street performers, the Piazza Beaubourg faces the famous \"Caterpillar\"—\"La Chenille\"—a long glass tube accented in red that carries visitors in a zigzag climb all the way to the top of the building.",
+          "anecdote": "Renzo Piano and Richard Rogers deliberately left the western half of the competition plot open to create this lively public square as a natural extension of the Forum inside."
+        },
+        "pompidou-gerberettes": {
+          "shortTitle": "Exoskeleton & Gerberettes",
+          "title": "The White Steel Exoskeleton & Gerberettes",
+          "era": "1974 – 1976 • 15,000 tonnes of steel (Krupp / Ove Arup)",
+          "location": "Perimeter Structure • 13 bays of 12.8 m",
+          "history": "Fourteen white portico frames spanning 48 meters rest upon 168 \"gerberettes\"—massive 10-tonne cast-steel rocker beams that transfer structural loads outward to external tension rods, leaving the interior floors completely column-free.",
+          "anecdote": "Engineered alongside the legendary Peter Rice of Ove Arup, the gerberettes take their name from German engineer Heinrich Gerber and were cast in single colossal pieces like parts of an ocean liner!"
+        },
+        "pompidou-tubes-renard": {
+          "shortTitle": "Pipe Facade (East)",
+          "title": "The Technical Facade: Rue du Renard Colour Code",
+          "era": "1977 • Blue, Green, Yellow & Red",
+          "location": "East Facade • Rue du Renard",
+          "history": "Along Rue du Renard, every utility network wears its designated code colour: blue for air conditioning and ventilation, green for water and plumbing, yellow for electrical conduits, and red for vertical circulation and lifts.",
+          "anecdote": "When it opened in 1977, this facade—derided as an \"oil refinery in the middle of the Marais\"—sparked outrage before becoming one of the most visited and admired landmarks in the world!"
+        },
+        "pompidou-stravinsky-brancusi": {
+          "shortTitle": "Stravinsky Fountain (IRCAM)",
+          "title": "The Stravinsky Fountain (Niki de Saint Phalle & Jean Tinguely)",
+          "era": "1983 • Place Igor-Stravinsky (by IRCAM & Saint-Merri)",
+          "location": "Place Igor-Stravinsky • South of Centre Pompidou",
+          "history": "On Place Igor-Stravinsky beside IRCAM and the church of Saint-Merri, this 580-square-meter black basin opened in 1983 brings together sixteen kinetic automata and brightly painted sculptures by Jean Tinguely and Niki de Saint Phalle—including The Firebird, The Lips, The Mermaid, The Treble Clef, The Serpent, and spinning black mechanical wheels.",
+          "anecdote": "Each sculpture echoes a work by composer Igor Stravinsky—The Firebird, The Rite of Spring, Ragtime—while beneath the square lie the subterranean acoustic studios of IRCAM, founded by Pierre Boulez!"
+        },
+        "pompidou-forum": {
+          "shortTitle": "The Forum (Ground Floor)",
+          "title": "The Forum: Grand Industrial Hall Open to the City",
+          "era": "1977 • 14-meter double-height space",
+          "location": "Interior • Ground floor of the Centre",
+          "history": "The lively hub of the Centre Pompidou, the Forum opens along the entire glazed West facade in a dramatic 14-meter double-height volume, revealing the huge white lattice trusses and coloured ducts overhead.",
+          "anecdote": "Conceived as a covered street flowing seamlessly in from the Piazza, the Forum welcomes more than three million free visitors a year across its bookshop, cinema, exhibitions, and ticket hall."
+        },
+        "pompidou-mnam": {
+          "shortTitle": "MNAM Gallery (Kandinsky / Mondrian)",
+          "title": "National Museum of Modern Art: Kandinsky, Mondrian & Brancusi",
+          "era": "20th century • Europe's leading modern art collection",
+          "location": "Interior • 4th floor (Permanent Collection)",
+          "history": "The 4th and 5th floors hold the richest collection of modern and contemporary art in Europe: more than 140,000 works where Wassily Kandinsky's \"Yellow-Red-Blue\" from 1925 converses with Piet Mondrian, Constantin Brancusi, Henri Matisse, and Pablo Picasso.",
+          "anecdote": "Because there are no load-bearing interior walls whatsoever, the white gallery partitions of the MNAM are completely modular—allowing curators to reinvent the room layout for every new hang!"
+        },
+        "pompidou-terrasse": {
+          "shortTitle": "Terrace & Funnels (6th Floor)",
+          "title": "Panoramic Terrace, Le Georges & Roof Funnels",
+          "era": "1977 – 2000 • Summit at 42–51 m",
+          "location": "6th floor & Roof • Views across all of Paris",
+          "history": "At the top of the Caterpillar, the 6th floor unveils one of Paris's finest panoramas—stretching from Notre-Dame to the Eiffel Tower and Sacré-Cœur—framed by the brushed-aluminium pods of Le Georges restaurant and the iconic curved blue-and-white roof chimneys.",
+          "anecdote": "The eight giant curved air-intake cowls crowning the roof are far from decorative: they continuously draw in and condition fresh air to protect the masterpieces of the national collection below!"
+        }
+      },
+      "finale": "Our guided tour of the Centre Pompidou ends here. Feel free to explore Paris at your own pace, switch monuments in the top bar, or adjust the path of the sun."
+    },
+    "orsay": {
+      "intro": {
+        "title": "History of the Musée d'Orsay — 360° Tour",
+        "era": "1898 – 1900 (Victor Laloux) • 1986 (Gae Aulenti)",
+        "location": "Panoramic flyover • Quai Anatole-France, 7th arr.",
+        "history": "Inaugurated for the 1900 Exposition Universelle by architect Victor Laloux, the Gare d'Orsay was the world's very first electrified railway terminus. Rescued from demolition in the 1970s and transformed into a museum in 1986 by Gae Aulenti, this Beaux-Arts palace now houses the finest Impressionist and Post-Impressionist collection on Earth.",
+        "anecdote": "To harmonize with the Louvre directly across the Seine, Victor Laloux concealed the station's colossal 12,000-tonne iron-and-steel skeleton behind a sumptuous limestone facade—containing more structural metal than the Eiffel Tower!",
+        "voiceover": "Welcome to the Musée d'Orsay, a Beaux-Arts gem poised opposite the Tuileries Garden and the Louvre along the Left Bank of the Seine. Originally a grand railway station built for the 1900 World's Fair, its spectacular 138-meter glass-vaulted nave today shelters masterpieces by Van Gogh, Renoir, Monet, Degas, and Rodin. Let's explore its seven essential highlights together, from the Forecourt of the Continents up to the celebrated translucent clock on the 5th floor."
+      },
+      "pois": {
+        "orsay-facade-seine": {
+          "shortTitle": "Seine Facade & Clocks",
+          "title": "The Beaux-Arts Riverfront Facade & Monumental Clocks",
+          "era": "1898 – 1900 • Victor Laloux",
+          "location": "North Facade • Quai Anatole-France",
+          "history": "Stretching 176 meters across from the Louvre, the Seine facade sets a majestic rhythm of seven towering arched glass bays framed by Corinthian pilasters and flanked by twin mansard pavilions sporting the famous gilded station clocks.",
+          "anecdote": "Look just beneath the cornice: the large medallions carved above the arches still commemorate the historic destinations of the Paris-Orléans railway—Orléans, Tours, Bordeaux, Nantes, and Toulouse!"
+        },
+        "orsay-parvis-statues": {
+          "shortTitle": "Forecourt, Canopy & Continents",
+          "title": "Bellechasse Forecourt, 1900 Canopy & Bronze Statues",
+          "era": "1878 (World's Fair) • 1900 (Canopy)",
+          "location": "West Forecourt • Esplanade Valéry-Giscard-d'Estaing",
+          "history": "Before the graceful 1900 wrought-iron and glass entrance canopy, the esplanade brings together the six bronze allegories of the Continents alongside a trio of animal sculptures—Jacquemart's Rhinoceros, Rouillard's Horse, and Frémiet's Young Elephant.",
+          "anecdote": "These nine monumental bronzes did not originally belong to the Gare d'Orsay: they were cast for the grand cascade of the old Trocadéro Palace at the 1878 World's Fair!"
+        },
+        "orsay-verriere": {
+          "shortTitle": "1900 Great Glass Vault",
+          "title": "The Great Metal Barrel-Vault Roof (35,000 m² of glass)",
+          "era": "1900 • 12,000 tonnes of ironwork",
+          "location": "Roof • Spanning the Great Nave",
+          "history": "Running 128 meters long with a 38-meter span and rising 33 meters to its crown, Orsay's vast barrel vault bathes the former train hall in natural overhead light ideal for admiring 19th-century sculpture.",
+          "anecdote": "Twelve thousand tonnes of metal went into building this station—nearly twice the weight of the iron framework of the Eiffel Tower, at 7,300 tonnes, constructed just eleven years earlier!"
+        },
+        "orsay-grande-nef": {
+          "shortTitle": "The Great Nave (Interior)",
+          "title": "The Great Nave & Central Sculpture Walk",
+          "era": "1900 / 1986 • Architecture by Gae Aulenti",
+          "location": "Interior • Ground floor of the Nave (138 m)",
+          "history": "On the exact footprint of the sixteen former railway tracks, Italian architect Gae Aulenti sculpted a stately museum promenade in 1986 using Burgundy limestone, flanked by side galleries and populated with monumental marbles and bronzes by Carpeaux, Rodin, and Rude.",
+          "anecdote": "Every day, more than 10,000 visitors stroll down this light-filled nave—one of the most breathtaking interior museum spaces in the world!"
+        },
+        "orsay-horloge-nef": {
+          "shortTitle": "Great Gilded Clock (Nave)",
+          "title": "The Great Gilded Clock of the Nave (7.4 m diameter)",
+          "era": "1900 • Beaux-Arts decor by Victor Laloux",
+          "location": "Interior • Far East end of the Great Nave",
+          "history": "Mounted nearly eighteen meters above the monumental eastern staircase, the sumptuous gilded nave clock once guided travellers departing for south-western France; its radiant sunburst cartouche remains the museum's unmistakable emblem.",
+          "anecdote": "At the top of its giant dial, Roman numerals and wrought-iron hands still keep exact Paris time over the heart of the nave!"
+        },
+        "orsay-galerie-horloge": {
+          "shortTitle": "5th Floor: Clock on the Seine",
+          "title": "The Translucent Clock Room — View of the Seine & Tuileries",
+          "era": "1900 / 1986 • 5th floor (North-West Pavilion)",
+          "location": "Interior • 5th floor, Impressionist Gallery",
+          "history": "Up on the 5th floor, the famous translucent glass clock of the North-West Pavilion frames one of the most photographed views in Paris: its backlit Roman numerals silhouette the Seine, the Tuileries Garden, the Louvre, and even the Sacré-Cœur in the distance!",
+          "anecdote": "This north-lit gallery forms the heart of the Impressionist collection, surrounded by iconic canvases by Vincent van Gogh, Auguste Renoir, and Claude Monet."
+        },
+        "orsay-impressionnistes": {
+          "shortTitle": "Masterpieces (Van Gogh / Renoir)",
+          "title": "Impressionist Gallery: Van Gogh, Renoir & Monet",
+          "era": "1873 – 1889 • Impressionism & Post-Impressionism",
+          "location": "Interior • 5th floor, Masterpiece Galleries",
+          "history": "The 5th-floor walls gather supreme icons of art history: Vincent van Gogh's \"Starry Night Over the Rhône\" from 1888 and his 1889 \"Self-Portrait\" converse with Renoir's \"Bal du moulin de la Galette\" from 1876 and Claude Monet's \"Poppies\" from 1873.",
+          "anecdote": "When Monet, Renoir, Degas, and Pissarro first exhibited outside the official Salon in 1874, a mocking critic coined the label \"Impressionism\"—today the most beloved collection at the Musée d'Orsay!"
+        }
+      },
+      "finale": "Our guided tour of the Musée d'Orsay ends here. Feel free to explore Paris at your own pace, switch monuments in the top bar, or adjust the path of the sun."
+    }
+  }
+}

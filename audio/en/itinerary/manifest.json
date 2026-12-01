@@ -1,0 +1,542 @@
+{
+  "voiceName": "Everly",
+  "voiceId": "vjFyp2BcCyTlUmYb",
+  "language": "en",
+  "generatedAt": "2026-12-01T06:21:37+00:00",
+  "tracks": {
+    "stop/saint-eustache": {
+      "file": "audio/en/itinerary/stops/saint-eustache.mp3",
+      "duration": 17.3,
+      "chars": 254,
+      "hash": "dca61c0fad16306a"
+    },
+    "stop/tour-eiffel": {
+      "file": "audio/en/itinerary/stops/tour-eiffel.mp3",
+      "duration": 14.49,
+      "chars": 179,
+      "hash": "7c3986d11e9047ad"
+    },
+    "stop/arc-de-triomphe": {
+      "file": "audio/en/itinerary/stops/arc-de-triomphe.mp3",
+      "duration": 19.1,
+      "chars": 271,
+      "hash": "afeb68ff834314e3"
+    },
+    "stop/palais-garnier": {
+      "file": "audio/en/itinerary/stops/palais-garnier.mp3",
+      "duration": 13.58,
+      "chars": 192,
+      "hash": "95333d2c0670e7be"
+    },
+    "stop/notre-dame": {
+      "file": "audio/en/itinerary/stops/notre-dame.mp3",
+      "duration": 23.03,
+      "chars": 305,
+      "hash": "661f64be68763845"
+    },
+    "stop/sacre-coeur": {
+      "file": "audio/en/itinerary/stops/sacre-coeur.mp3",
+      "duration": 23.23,
+      "chars": 303,
+      "hash": "c8b5975f1caa09dc"
+    },
+    "stop/pantheon": {
+      "file": "audio/en/itinerary/stops/pantheon.mp3",
+      "duration": 17.97,
+      "chars": 236,
+      "hash": "a98184ef4ff93b1d"
+    },
+    "stop/sainte-chapelle": {
+      "file": "audio/en/itinerary/stops/sainte-chapelle.mp3",
+      "duration": 16.31,
+      "chars": 220,
+      "hash": "c601cdf8a894a0cb"
+    },
+    "stop/invalides": {
+      "file": "audio/en/itinerary/stops/invalides.mp3",
+      "duration": 11.43,
+      "chars": 159,
+      "hash": "fbeb318344d7e93b"
+    },
+    "stop/petit-palais": {
+      "file": "audio/en/itinerary/stops/petit-palais.mp3",
+      "duration": 12.19,
+      "chars": 170,
+      "hash": "566556fbce6fbee2"
+    },
+    "stop/conciergerie": {
+      "file": "audio/en/itinerary/stops/conciergerie.mp3",
+      "duration": 17.86,
+      "chars": 270,
+      "hash": "1842521b221a7b1e"
+    },
+    "stop/palais-luxembourg": {
+      "file": "audio/en/itinerary/stops/palais-luxembourg.mp3",
+      "duration": 15.57,
+      "chars": 203,
+      "hash": "4919e049d226683f"
+    },
+    "stop/pont-alexandre-iii": {
+      "file": "audio/en/itinerary/stops/pont-alexandre-iii.mp3",
+      "duration": 12.3,
+      "chars": 173,
+      "hash": "2fd3d01ef98943f1"
+    },
+    "stop/place-concorde": {
+      "file": "audio/en/itinerary/stops/place-concorde.mp3",
+      "duration": 12.77,
+      "chars": 180,
+      "hash": "66cfcb167de8f6c1"
+    },
+    "stop/palais-royal": {
+      "file": "audio/en/itinerary/stops/palais-royal.mp3",
+      "duration": 17.37,
+      "chars": 253,
+      "hash": "2d54d012363dd1c0"
+    },
+    "stop/bourse-commerce": {
+      "file": "audio/en/itinerary/stops/bourse-commerce.mp3",
+      "duration": 13.29,
+      "chars": 208,
+      "hash": "b886805881dd479a"
+    },
+    "stop/hotel-de-ville": {
+      "file": "audio/en/itinerary/stops/hotel-de-ville.mp3",
+      "duration": 19.71,
+      "chars": 253,
+      "hash": "9fdfefb9242370e4"
+    },
+    "stop/place-des-vosges": {
+      "file": "audio/en/itinerary/stops/place-des-vosges.mp3",
+      "duration": 11.95,
+      "chars": 141,
+      "hash": "6de7f57e1fb2a683"
+    },
+    "stop/madeleine": {
+      "file": "audio/en/itinerary/stops/madeleine.mp3",
+      "duration": 13.13,
+      "chars": 195,
+      "hash": "7164c3d802555a6b"
+    },
+    "stop/saint-sulpice": {
+      "file": "audio/en/itinerary/stops/saint-sulpice.mp3",
+      "duration": 20.45,
+      "chars": 277,
+      "hash": "9eefe387fb22c9e9"
+    },
+    "stop/pont-neuf": {
+      "file": "audio/en/itinerary/stops/pont-neuf.mp3",
+      "duration": 16.1,
+      "chars": 217,
+      "hash": "3e6d66ec190a1372"
+    },
+    "stop/tour-saint-jacques": {
+      "file": "audio/en/itinerary/stops/tour-saint-jacques.mp3",
+      "duration": 13.75,
+      "chars": 187,
+      "hash": "5d5d1e4c811a8ae3"
+    },
+    "stop/institut-de-france": {
+      "file": "audio/en/itinerary/stops/institut-de-france.mp3",
+      "duration": 12.68,
+      "chars": 194,
+      "hash": "7fa5a26a8cb61622"
+    },
+    "stop/colonne-vendome": {
+      "file": "audio/en/itinerary/stops/colonne-vendome.mp3",
+      "duration": 12.74,
+      "chars": 184,
+      "hash": "e2822522164d67e5"
+    },
+    "stop/colonne-juillet": {
+      "file": "audio/en/itinerary/stops/colonne-juillet.mp3",
+      "duration": 18.51,
+      "chars": 245,
+      "hash": "d8c918372682f4b2"
+    },
+    "stop/louvre": {
+      "file": "audio/en/itinerary/stops/louvre.mp3",
+      "duration": 23.76,
+      "chars": 262,
+      "hash": "a469424e6824141e"
+    },
+    "stop/orsay": {
+      "file": "audio/en/itinerary/stops/orsay.mp3",
+      "duration": 21.83,
+      "chars": 297,
+      "hash": "87adea367ea4a536"
+    },
+    "stop/grand-palais": {
+      "file": "audio/en/itinerary/stops/grand-palais.mp3",
+      "duration": 29.48,
+      "chars": 376,
+      "hash": "9a8d4fdbdc0f2520"
+    },
+    "stop/pompidou": {
+      "file": "audio/en/itinerary/stops/pompidou.mp3",
+      "duration": 22.71,
+      "chars": 305,
+      "hash": "2f5ad1232fb54a40"
+    },
+    "stop/fondation-lv": {
+      "file": "audio/en/itinerary/stops/fondation-lv.mp3",
+      "duration": 12.35,
+      "chars": 165,
+      "hash": "b07d61169280659e"
+    },
+    "stop/palais-bourbon": {
+      "file": "audio/en/itinerary/stops/palais-bourbon.mp3",
+      "duration": 10.82,
+      "chars": 158,
+      "hash": "8aec1b88a27b7d8b"
+    },
+    "stop/arc-carrousel": {
+      "file": "audio/en/itinerary/stops/arc-carrousel.mp3",
+      "duration": 17.62,
+      "chars": 228,
+      "hash": "6e38a26ddefb1718"
+    },
+    "stop/moulin-rouge": {
+      "file": "audio/en/itinerary/stops/moulin-rouge.mp3",
+      "duration": 15.1,
+      "chars": 206,
+      "hash": "bab8da0fe83180cd"
+    },
+    "stop/tour-montparnasse": {
+      "file": "audio/en/itinerary/stops/tour-montparnasse.mp3",
+      "duration": 13.37,
+      "chars": 184,
+      "hash": "5b9bce37f33f374b"
+    },
+    "stop/gare-de-lyon": {
+      "file": "audio/en/itinerary/stops/gare-de-lyon.mp3",
+      "duration": 21.71,
+      "chars": 310,
+      "hash": "7613f09749c03534"
+    },
+    "stop/grande-mosquee": {
+      "file": "audio/en/itinerary/stops/grande-mosquee.mp3",
+      "duration": 12.73,
+      "chars": 211,
+      "hash": "f227939df58b47d6"
+    },
+    "stop/buttes-chaumont": {
+      "file": "audio/en/itinerary/stops/buttes-chaumont.mp3",
+      "duration": 18.77,
+      "chars": 235,
+      "hash": "bd218bf5a4548127"
+    },
+    "stop/palais-elysee": {
+      "file": "audio/en/itinerary/stops/palais-elysee.mp3",
+      "duration": 15.19,
+      "chars": 235,
+      "hash": "5a071a9c83e6a1b0"
+    },
+    "stop/place-republique": {
+      "file": "audio/en/itinerary/stops/place-republique.mp3",
+      "duration": 14.13,
+      "chars": 207,
+      "hash": "e6ee314f7d2e4a44"
+    },
+    "stop/tuileries-orangerie": {
+      "file": "audio/en/itinerary/stops/tuileries-orangerie.mp3",
+      "duration": 21.76,
+      "chars": 268,
+      "hash": "5f880659843faeb2"
+    },
+    "stop/trocadero": {
+      "file": "audio/en/itinerary/stops/trocadero.mp3",
+      "duration": 15.63,
+      "chars": 228,
+      "hash": "0f24e14a98ba3c72"
+    },
+    "stop/place-nation": {
+      "file": "audio/en/itinerary/stops/place-nation.mp3",
+      "duration": 21.51,
+      "chars": 300,
+      "hash": "94a7c9ee79c78914"
+    },
+    "stop/place-chatelet": {
+      "file": "audio/en/itinerary/stops/place-chatelet.mp3",
+      "duration": 19.84,
+      "chars": 288,
+      "hash": "f2c7c82948189c85"
+    },
+    "stop/palais-brongniart": {
+      "file": "audio/en/itinerary/stops/palais-brongniart.mp3",
+      "duration": 20.08,
+      "chars": 278,
+      "hash": "939bd4381fa1979c"
+    },
+    "stop/denfert-catacombes": {
+      "file": "audio/en/itinerary/stops/denfert-catacombes.mp3",
+      "duration": 24.79,
+      "chars": 286,
+      "hash": "f4d7fd1ddd8bfe74"
+    },
+    "stop/canal-saint-martin": {
+      "file": "audio/en/itinerary/stops/canal-saint-martin.mp3",
+      "duration": 20.7,
+      "chars": 305,
+      "hash": "789023e9d27ff2e3"
+    },
+    "stop/pere-lachaise": {
+      "file": "audio/en/itinerary/stops/pere-lachaise.mp3",
+      "duration": 22.48,
+      "chars": 280,
+      "hash": "8c667126238d764d"
+    },
+    "stop/jardin-des-plantes": {
+      "file": "audio/en/itinerary/stops/jardin-des-plantes.mp3",
+      "duration": 26.17,
+      "chars": 354,
+      "hash": "126bc99c203feba7"
+    },
+    "stop/parc-monceau": {
+      "file": "audio/en/itinerary/stops/parc-monceau.mp3",
+      "duration": 12.46,
+      "chars": 186,
+      "hash": "8e21001cdae9eaf0"
+    },
+    "stop/gare-du-nord": {
+      "file": "audio/en/itinerary/stops/gare-du-nord.mp3",
+      "duration": 19.49,
+      "chars": 273,
+      "hash": "aef8bf1e24bac694"
+    },
+    "stop/sorbonne": {
+      "file": "audio/en/itinerary/stops/sorbonne.mp3",
+      "duration": 25.88,
+      "chars": 302,
+      "hash": "fd3e8b189213c367"
+    },
+    "stop/saint-germain-des-pres": {
+      "file": "audio/en/itinerary/stops/saint-germain-des-pres.mp3",
+      "duration": 13.02,
+      "chars": 168,
+      "hash": "cd928baba2c286c4"
+    },
+    "stop/bnf-mitterrand": {
+      "file": "audio/en/itinerary/stops/bnf-mitterrand.mp3",
+      "duration": 12.03,
+      "chars": 169,
+      "hash": "64ea9038c1a20ce5"
+    },
+    "stop/opera-bastille": {
+      "file": "audio/en/itinerary/stops/opera-bastille.mp3",
+      "duration": 21.58,
+      "chars": 259,
+      "hash": "e79de8a8768a0c58"
+    },
+    "stop/institut-monde-arabe": {
+      "file": "audio/en/itinerary/stops/institut-monde-arabe.mp3",
+      "duration": 20.54,
+      "chars": 263,
+      "hash": "1a19a5273ac69e34"
+    },
+    "stop/bir-hakeim": {
+      "file": "audio/en/itinerary/stops/bir-hakeim.mp3",
+      "duration": 19.56,
+      "chars": 289,
+      "hash": "10cfead693e2614b"
+    },
+    "stop/maison-radio": {
+      "file": "audio/en/itinerary/stops/maison-radio.mp3",
+      "duration": 16.63,
+      "chars": 251,
+      "hash": "b742b514113d6554"
+    },
+    "stop/geode-villette": {
+      "file": "audio/en/itinerary/stops/geode-villette.mp3",
+      "duration": 33.88,
+      "chars": 441,
+      "hash": "fb85c64557f7400e"
+    },
+    "stop/observatoire-paris": {
+      "file": "audio/en/itinerary/stops/observatoire-paris.mp3",
+      "duration": 18.76,
+      "chars": 223,
+      "hash": "134e8adecee53a63"
+    },
+    "stop/arenes-lutece": {
+      "file": "audio/en/itinerary/stops/arenes-lutece.mp3",
+      "duration": 17.1,
+      "chars": 236,
+      "hash": "37851282bacb8f3b"
+    },
+    "stop/galeries-lafayette": {
+      "file": "audio/en/itinerary/stops/galeries-lafayette.mp3",
+      "duration": 21.44,
+      "chars": 296,
+      "hash": "97c20e5f08e0b5f5"
+    },
+    "stop/place-des-victoires": {
+      "file": "audio/en/itinerary/stops/place-des-victoires.mp3",
+      "duration": 21.39,
+      "chars": 282,
+      "hash": "e257c0840def69db"
+    },
+    "stop/place-dauphine": {
+      "file": "audio/en/itinerary/stops/place-dauphine.mp3",
+      "duration": 17.94,
+      "chars": 270,
+      "hash": "bd1b4f760c5ec850"
+    },
+    "lunch/bouillon-pigalle": {
+      "file": "audio/en/itinerary/lunch/bouillon-pigalle.mp3",
+      "duration": 10.89,
+      "chars": 134,
+      "hash": "6799f388bfe42ca3"
+    },
+    "lunch/le-consulat": {
+      "file": "audio/en/itinerary/lunch/le-consulat.mp3",
+      "duration": 9.71,
+      "chars": 131,
+      "hash": "b9040763c08e38ba"
+    },
+    "lunch/cafe-de-la-paix": {
+      "file": "audio/en/itinerary/lunch/cafe-de-la-paix.mp3",
+      "duration": 9.11,
+      "chars": 128,
+      "hash": "80d48ead724384d4"
+    },
+    "lunch/bouillon-chartier": {
+      "file": "audio/en/itinerary/lunch/bouillon-chartier.mp3",
+      "duration": 12.67,
+      "chars": 143,
+      "hash": "8c4765f3a8a756b2"
+    },
+    "lunch/le-nemours": {
+      "file": "audio/en/itinerary/lunch/le-nemours.mp3",
+      "duration": 9.99,
+      "chars": 137,
+      "hash": "f88afe1dc3ae3c96"
+    },
+    "lunch/pied-de-cochon": {
+      "file": "audio/en/itinerary/lunch/pied-de-cochon.mp3",
+      "duration": 10.59,
+      "chars": 132,
+      "hash": "8c7970444e0f5b81"
+    },
+    "lunch/vieux-paris-arcole": {
+      "file": "audio/en/itinerary/lunch/vieux-paris-arcole.mp3",
+      "duration": 10.71,
+      "chars": 136,
+      "hash": "b30b5d138706fb1d"
+    },
+    "lunch/benoit-paris": {
+      "file": "audio/en/itinerary/lunch/benoit-paris.mp3",
+      "duration": 12.17,
+      "chars": 133,
+      "hash": "dde58de816c07d81"
+    },
+    "lunch/chez-janou": {
+      "file": "audio/en/itinerary/lunch/chez-janou.mp3",
+      "duration": 11.53,
+      "chars": 140,
+      "hash": "424ce89b99e92185"
+    },
+    "lunch/brasserie-bofinger": {
+      "file": "audio/en/itinerary/lunch/brasserie-bofinger.mp3",
+      "duration": 12.51,
+      "chars": 114,
+      "hash": "eb88d40e80c2a726"
+    },
+    "lunch/le-procope": {
+      "file": "audio/en/itinerary/lunch/le-procope.mp3",
+      "duration": 11.72,
+      "chars": 121,
+      "hash": "601fe4b06b834a57"
+    },
+    "lunch/cafe-de-flore": {
+      "file": "audio/en/itinerary/lunch/cafe-de-flore.mp3",
+      "duration": 9.43,
+      "chars": 130,
+      "hash": "be4b3621a49cd808"
+    },
+    "lunch/brasserie-balzar": {
+      "file": "audio/en/itinerary/lunch/brasserie-balzar.mp3",
+      "duration": 9.41,
+      "chars": 112,
+      "hash": "2466fd6cc4b8d237"
+    },
+    "lunch/cafe-campana": {
+      "file": "audio/en/itinerary/lunch/cafe-campana.mp3",
+      "duration": 10.0,
+      "chars": 125,
+      "hash": "ad75dcefd02ed733"
+    },
+    "lunch/mini-palais": {
+      "file": "audio/en/itinerary/lunch/mini-palais.mp3",
+      "duration": 8.72,
+      "chars": 123,
+      "hash": "920290d7f8a5c2b2"
+    },
+    "lunch/cafe-constant": {
+      "file": "audio/en/itinerary/lunch/cafe-constant.mp3",
+      "duration": 9.94,
+      "chars": 151,
+      "hash": "a486049170b8d54c"
+    },
+    "lunch/carette-trocadero": {
+      "file": "audio/en/itinerary/lunch/carette-trocadero.mp3",
+      "duration": 11.46,
+      "chars": 143,
+      "hash": "1b530e9db32f3f44"
+    },
+    "lunch/la-coupole": {
+      "file": "audio/en/itinerary/lunch/la-coupole.mp3",
+      "duration": 10.31,
+      "chars": 109,
+      "hash": "8f938c4f0d5fd8cf"
+    },
+    "transition/walk-0": {
+      "file": "audio/en/itinerary/transitions/walk-0.mp3",
+      "duration": 4.53,
+      "chars": 80,
+      "hash": "189a7e79acc265e0"
+    },
+    "transition/walk-1": {
+      "file": "audio/en/itinerary/transitions/walk-1.mp3",
+      "duration": 4.62,
+      "chars": 75,
+      "hash": "c22c9a5cb0ce8c61"
+    },
+    "transition/walk-2": {
+      "file": "audio/en/itinerary/transitions/walk-2.mp3",
+      "duration": 5.12,
+      "chars": 84,
+      "hash": "62e60b774f662027"
+    },
+    "transition/walk-3": {
+      "file": "audio/en/itinerary/transitions/walk-3.mp3",
+      "duration": 4.91,
+      "chars": 86,
+      "hash": "eceaee3cdc64e289"
+    },
+    "transition/walk-4": {
+      "file": "audio/en/itinerary/transitions/walk-4.mp3",
+      "duration": 4.79,
+      "chars": 86,
+      "hash": "8f4339580108ac41"
+    },
+    "transition/walk-5": {
+      "file": "audio/en/itinerary/transitions/walk-5.mp3",
+      "duration": 4.77,
+      "chars": 71,
+      "hash": "5743fb7826808b70"
+    },
+    "transition/bridge-0": {
+      "file": "audio/en/itinerary/transitions/bridge-0.mp3",
+      "duration": 5.31,
+      "chars": 81,
+      "hash": "7ce2706298376844"
+    },
+    "transition/bridge-1": {
+      "file": "audio/en/itinerary/transitions/bridge-1.mp3",
+      "duration": 5.58,
+      "chars": 89,
+      "hash": "841e6924da3e51b8"
+    }
+  }
+}

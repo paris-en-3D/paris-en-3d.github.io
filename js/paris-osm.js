@@ -379,13 +379,35 @@ export function buildOsmBuildingsGroup(buffer, { matHaussLOD, matZincLOD }) {
     // tout en ancrant profondément les fondations dans les pentes (Montmartre, Sainte-Geneviève)
     let minElev = Infinity;
     let maxElev = -Infinity;
+    let sumX = 0;
+    let sumZ = 0;
+    let sampleCount = 0;
     const sampleStep = Math.max(1, vertCount >> 3);
     for (let k = 0; k < vertCount; k += sampleStep) {
       const px = vertsQ[(vertCursor + k) * 2] * 0.5;
       const pz = vertsQ[(vertCursor + k) * 2 + 1] * 0.5;
+      sumX += px;
+      sumZ += pz;
+      sampleCount++;
       const e = getParisElevation(px, pz);
       if (e < minElev) minElev = e;
       if (e > maxElev) maxElev = e;
+    }
+
+    // Masquer les 2 colonnes de la Barrière du Trône extrudées en tours génériques par OSM
+    // (elles sont remplacées par leurs 2 vraies colonnes doriques + guérites Ledoux dans paris-world.js)
+    if (sampleCount > 0 && hBody >= 24) {
+      const bcx = sumX / sampleCount;
+      const bcz = sumZ / sampleCount;
+      if (
+        Math.hypot(bcx - 3913.8, bcz - 1674.8) < 10 ||
+        Math.hypot(bcx - 3908.3, bcz - 1715.0) < 10
+      ) {
+        ringCursor += ringCount;
+        vertCursor += vertCount;
+        triCursor += triCount;
+        continue;
+      }
     }
     const baseElev = minElev === Infinity ? 0 : (minElev + maxElev) * 0.5;
     const sink = minElev > 3.2 ? 6.5 : 0.7;
@@ -725,7 +747,7 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
         totalBridgeLen += Math.hypot(raw[i].x - raw[i - 1].x, raw[i].z - raw[i - 1].z);
       }
     }
-    const maxArch = isBridge ? Math.min(2.05, Math.max(0.55, totalBridgeLen * 0.020)) : 0;
+    const maxArch = isBridge ? Math.min(4.5, Math.max(1.3, totalBridgeLen * 0.038)) : 0;
 
     // Calcul des normales moyennées avec compensation d'onglet maîtrisée (miter <= 1,16× + pastille arrondie aux virages)
     const nPts = raw.length;
@@ -820,8 +842,12 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
     bucket.vc += nPts * 2;
 
     // Tablier 3D en pierre + trottoirs + doubles parapets sur toute l'arche du pont OSM (arrêtés proprement au bord du quai !)
-    if (bridgeFrames && matBridgeStone) {
-      const deckThick = 0.92;
+    // Exception : le Pont de Bir-Hakeim possède sa propre architecture métallique HD à 2 étages (bir-hakeim.js),
+    // on conserve donc ses 2 chaussées bitumées OSM continues sans émettre les parapets pierre génériques qui couperaient la promenade centrale.
+    const midBridgeFrame = bridgeFrames && bridgeFrames.length ? bridgeFrames[bridgeFrames.length >> 1] : null;
+    const isBirHakeimBridge = midBridgeFrame && Math.hypot(midBridgeFrame.x + 4200, midBridgeFrame.z - 857) < 42;
+    if (bridgeFrames && matBridgeStone && !isBirHakeimBridge) {
+      const deckThick = 0.78;
       const parapetH = rcls === 4 ? 0.88 : 1.02;
       const iStart = bridgeFrames.length >= 4 ? 1 : 0;
       const iEnd = bridgeFrames.length >= 4 ? bridgeFrames.length - 2 : bridgeFrames.length - 1;

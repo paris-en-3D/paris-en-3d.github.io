@@ -1,7 +1,7 @@
 {
   "voiceName": "Laurent",
   "voiceId": "k2OV0aefDPCq8foI",
-  "generatedAt": "2026-11-20T14:06:11+00:00",
+  "generatedAt": "2026-12-01T05:43:50+00:00",
   "tracks": {
     "saint-eustache/intro": {
       "file": "audio/laurent/saint-eustache/intro.mp3",
@@ -55,13 +55,13 @@
     },
     "tour-eiffel/eiffel-parvis-piliers": {
       "file": "audio/laurent/tour-eiffel/eiffel-parvis-piliers.mp3",
-      "duration": 28.16,
-      "sha1": "3154fd93ac32b1727d74ee361f3b474a01d3c32c"
+      "duration": 30.21,
+      "sha1": "b238a90a4a56c85e4360d960a6afe1a62c67972a"
     },
     "tour-eiffel/eiffel-premier-etage": {
       "file": "audio/laurent/tour-eiffel/eiffel-premier-etage.mp3",
-      "duration": 31.0,
-      "sha1": "3b5a0a9b685b84430fd7c2f5bd34a44fe2cf6825"
+      "duration": 38.94,
+      "sha1": "5507301391acd2b95ec77296a021c5115a68344c"
     },
     "tour-eiffel/eiffel-ascenseurs": {
       "file": "audio/laurent/tour-eiffel/eiffel-ascenseurs.mp3",
@@ -70,13 +70,13 @@
     },
     "tour-eiffel/eiffel-deuxieme-etage": {
       "file": "audio/laurent/tour-eiffel/eiffel-deuxieme-etage.mp3",
-      "duration": 29.25,
-      "sha1": "6964c1b47a71f119c82573dc28a261acbc3b11f7"
+      "duration": 30.02,
+      "sha1": "fc93afd83fad5eafc010b1879c8c4026c011680c"
     },
     "tour-eiffel/eiffel-sommet": {
       "file": "audio/laurent/tour-eiffel/eiffel-sommet.mp3",
-      "duration": 30.78,
-      "sha1": "5ce55617e5197d0820fd9081943721ae2ca4a4f7"
+      "duration": 33.25,
+      "sha1": "3156f37e9e24e6acb6907ce0bbb2376a64482dba"
     },
     "tour-eiffel/eiffel-champ-de-mars": {
       "file": "audio/laurent/tour-eiffel/eiffel-champ-de-mars.mp3",
@@ -85,8 +85,8 @@
     },
     "tour-eiffel/eiffel-trocadero-iena": {
       "file": "audio/laurent/tour-eiffel/eiffel-trocadero-iena.mp3",
-      "duration": 29.7,
-      "sha1": "d9acbc5c8c826784b91f0f5e31dd275cdbe4dbe2"
+      "duration": 31.6,
+      "sha1": "96d630635a451ab6dd57ef317374f6b3f500e3fa"
     },
     "tour-eiffel/finale": {
       "file": "audio/laurent/tour-eiffel/finale.mp3",
@@ -242,6 +242,271 @@
       "file": "audio/laurent/sacre-coeur/sc-parvis-portique.mp3",
       "duration": 23.75,
       "sha1": "3322c078d5de5c73250d6b00c5c85729a2bcf343"
+    },
+    "sacre-coeur/sc-dome-lanternon": {
+      "file": "audio/laurent/sacre-coeur/sc-dome-lanternon.mp3",
+      "duration": 26.08,
+      "sha1": "4ebee1b0f521960de806215b26e141de7916e52f"
+    },
+    "sacre-coeur/sc-campanile-savoyarde": {
+      "file": "audio/laurent/sacre-coeur/sc-campanile-savoyarde.mp3",
+      "duration": 26.04,
+      "sha1": "fae99b6f58142f7c6b118ee11ecb19eacbf41f1b"
+    },
+    "sacre-coeur/sc-interieur-mosaique": {
+      "file": "audio/laurent/sacre-coeur/sc-interieur-mosaique.mp3",
+      "duration": 25.92,
+      "sha1": "e12b519ee7d4e2d347f624790104b8874b505362"
+    },
+    "sacre-coeur/sc-orgue-sanctuaire": {
+      "file": "audio/laurent/sacre-coeur/sc-orgue-sanctuaire.mp3",
+      "duration": 26.22,
+      "sha1": "94c4e444b5c571e899370da98e2b4a3cc12cff7b"
+    },
+    "sacre-coeur/sc-square-funiculaire": {
+      "file": "audio/laurent/sacre-coeur/sc-square-funiculaire.mp3",
+      "duration": 28.19,
+      "sha1": "9fbaae818caef6cbbdd74fbb72174844d5b02425"
+    },
+    "sacre-coeur/sc-place-tertre": {
+      "file": "audio/laurent/sacre-coeur/sc-place-tertre.mp3",
+      "duration": 26.6,
+      "sha1": "4f44d190c183e8fb0fef8942e59d37b6ddeef0d4"
+    },
+    "sacre-coeur/finale": {
+      "file": "audio/laurent/sacre-coeur/finale.mp3",
+      "duration": 11.84,
+      "sha1": "d955e720c250c7ba6121eea6375375b3d2437799"
+    },
+    "pantheon/intro": {
+      "file": "audio/laurent/pantheon/intro.mp3",
+      "duration": 34.22,
+      "sha1": "c8b1a5f3af403e94276dd19d238232da29d3f887"
+    },
+    "pantheon/pantheon-portique-fronton": {
+      "file": "audio/laurent/pantheon/pantheon-portique-fronton.mp3",
+      "duration": 33.81,
+      "sha1": "a12c15628329fc269692bdcd8b061c902816e45a"
+    },
+    "pantheon/pantheon-nef-foucault": {
+      "file": "audio/laurent/pantheon/pantheon-nef-foucault.mp3",
+      "duration": 32.33,
+      "sha1": "8ef072356dd869542800d36206533445e70f79ec"
+    },
+    "pantheon/pantheon-triple-coupole": {
+      "file": "audio/laurent/pantheon/pantheon-triple-coupole.mp3",
+      "duration": 29.74,
+      "sha1": "7973cb29d5aae2394745071b648f4b1ccf99353c"
+    },
+    "pantheon/pantheon-convention-crypte": {
+      "file": "audio/laurent/pantheon/pantheon-convention-crypte.mp3",
+      "duration": 36.05,
+      "sha1": "16ec589198bafcb82290ee557463dbd99e48170b"
+    },
+    "pantheon/pantheon-dome-colonnade": {
+      "file": "audio/laurent/pantheon/pantheon-dome-colonnade.mp3",
+      "duration": 31.5,
+      "sha1": "f35e4a5a119e3b50c64b208481002618c966209c"
+    },
+    "pantheon/pantheon-belvedere-paris": {
+      "file": "audio/laurent/pantheon/pantheon-belvedere-paris.mp3",
+      "duration": 30.84,
+      "sha1": "0e4754d829c67f745dd8086c77698e384ad73112"
+    },
+    "pantheon/pantheon-place-quartier-latin": {
+      "file": "audio/laurent/pantheon/pantheon-place-quartier-latin.mp3",
+      "duration": 34.57,
+      "sha1": "fc3042b119a26e447d7f5b52f047b9a845d8f3f3"
+    },
+    "pantheon/finale": {
+      "file": "audio/laurent/pantheon/finale.mp3",
+      "duration": 9.11,
+      "sha1": "f69e4915bfb9cb70da387e2434f5835387410dc9"
+    },
+    "louvre/intro": {
+      "file": "audio/laurent/louvre/intro.mp3",
+      "duration": 38.71,
+      "sha1": "e7438a9c7e96b66acde609c3658a3720c055691f"
+    },
+    "louvre/louvre-pyramide": {
+      "file": "audio/laurent/louvre/louvre-pyramide.mp3",
+      "duration": 41.97,
+      "sha1": "0e6daaef72b2dee32ca7d50d22f1652d7ddf5b59"
+    },
+    "louvre/louvre-hall-napoleon": {
+      "file": "audio/laurent/louvre/louvre-hall-napoleon.mp3",
+      "duration": 35.67,
+      "sha1": "aa1627e39202baa865bb4a3e8e6e3bb1ea381d49"
+    },
+    "louvre/louvre-cour-napoleon": {
+      "file": "audio/laurent/louvre/louvre-cour-napoleon.mp3",
+      "duration": 41.93,
+      "sha1": "c688265d84eee9a0955e08f8c230481decae4b59"
+    },
+    "louvre/louvre-pavillon-horloge": {
+      "file": "audio/laurent/louvre/louvre-pavillon-horloge.mp3",
+      "duration": 34.77,
+      "sha1": "1aa017b6ce0b220387e2a06451cbf756c18decd7"
+    },
+    "louvre/louvre-colonnade-perrault": {
+      "file": "audio/laurent/louvre/louvre-colonnade-perrault.mp3",
+      "duration": 33.82,
+      "sha1": "9a87074b6204a02a88b561598f020d43f8d1421b"
+    },
+    "louvre/louvre-joconde": {
+      "file": "audio/laurent/louvre/louvre-joconde.mp3",
+      "duration": 37.4,
+      "sha1": "25cc1ebb1d763725888a2c15a58f25e3016fe7a8"
+    },
+    "louvre/louvre-samothrace-venus": {
+      "file": "audio/laurent/louvre/louvre-samothrace-venus.mp3",
+      "duration": 32.91,
+      "sha1": "50238941b8d8491d58f60db3f2c9c80e5e9ca982"
+    },
+    "louvre/louvre-flore-marsan": {
+      "file": "audio/laurent/louvre/louvre-flore-marsan.mp3",
+      "duration": 36.24,
+      "sha1": "b3481baa18f4725db2e6c55794dd7a59b26b344b"
+    },
+    "louvre/finale": {
+      "file": "audio/laurent/louvre/finale.mp3",
+      "duration": 9.8,
+      "sha1": "17c356b6ce406d748b9b2b0fc400642de7d18b38"
+    },
+    "grand-palais/intro": {
+      "file": "audio/laurent/grand-palais/intro.mp3",
+      "duration": 25.74,
+      "sha1": "f1f3c10e05caff1be158834b6ac7b015be9dafcc"
+    },
+    "grand-palais/gp-facade-churchill": {
+      "file": "audio/laurent/grand-palais/gp-facade-churchill.mp3",
+      "duration": 31.62,
+      "sha1": "ce23def741a87c3d322a07a6bc060a49e706ed50"
+    },
+    "grand-palais/gp-quadriges": {
+      "file": "audio/laurent/grand-palais/gp-quadriges.mp3",
+      "duration": 31.96,
+      "sha1": "b4b3fd6fa09936052784b7f05793c779df7686fb"
+    },
+    "grand-palais/gp-verriere": {
+      "file": "audio/laurent/grand-palais/gp-verriere.mp3",
+      "duration": 38.15,
+      "sha1": "0b0c01eff8f2cd7532d0fca526c2531c6f1d7fe0"
+    },
+    "grand-palais/gp-nef": {
+      "file": "audio/laurent/grand-palais/gp-nef.mp3",
+      "duration": 34.09,
+      "sha1": "da2053d009445897247ddafa3c772b0a99dfa977"
+    },
+    "grand-palais/gp-escalier-honneur": {
+      "file": "audio/laurent/grand-palais/gp-escalier-honneur.mp3",
+      "duration": 27.47,
+      "sha1": "5a4a37d72e917d5cb9397d0ff4c82bbcfd3bbc6c"
+    },
+    "grand-palais/gp-frise-mosaique": {
+      "file": "audio/laurent/grand-palais/gp-frise-mosaique.mp3",
+      "duration": 29.84,
+      "sha1": "1586e2704c1a4382fc77dd2b9fdecedc2051550a"
+    },
+    "grand-palais/gp-palais-decouverte": {
+      "file": "audio/laurent/grand-palais/gp-palais-decouverte.mp3",
+      "duration": 31.85,
+      "sha1": "6bfba16ff12e7f86c53c075c5767eb3c63a54dd4"
+    },
+    "grand-palais/finale": {
+      "file": "audio/laurent/grand-palais/finale.mp3",
+      "duration": 9.68,
+      "sha1": "823215df71e8deebb0e7cc41ef2e46ca72edb3bf"
+    },
+    "pompidou/intro": {
+      "file": "audio/laurent/pompidou/intro.mp3",
+      "duration": 26.27,
+      "sha1": "b2f4257ef54e2cd588dd5da9d46588f1da958318"
+    },
+    "pompidou/pompidou-piazza-chenille": {
+      "file": "audio/laurent/pompidou/pompidou-piazza-chenille.mp3",
+      "duration": 30.02,
+      "sha1": "cd75ec64a7a77d5c1140782e95f8a94400c209be"
+    },
+    "pompidou/pompidou-gerberettes": {
+      "file": "audio/laurent/pompidou/pompidou-gerberettes.mp3",
+      "duration": 31.01,
+      "sha1": "b17043c74ac85bdb397c303a709ccbf05a776fef"
+    },
+    "pompidou/pompidou-tubes-renard": {
+      "file": "audio/laurent/pompidou/pompidou-tubes-renard.mp3",
+      "duration": 29.0,
+      "sha1": "4b2fd638b6983c8dd8a78473fb0f7ee594425347"
+    },
+    "pompidou/pompidou-stravinsky-brancusi": {
+      "file": "audio/laurent/pompidou/pompidou-stravinsky-brancusi.mp3",
+      "duration": 40.77,
+      "sha1": "f095d2939d06d73b280813487c0d9aad02be6b46"
+    },
+    "pompidou/pompidou-forum": {
+      "file": "audio/laurent/pompidou/pompidou-forum.mp3",
+      "duration": 28.01,
+      "sha1": "11a8f0564260a56682cd8a6fccdf32d53c488339"
+    },
+    "pompidou/pompidou-mnam": {
+      "file": "audio/laurent/pompidou/pompidou-mnam.mp3",
+      "duration": 34.15,
+      "sha1": "36c8c3d9f94897f244a7a662640b86a40a57a618"
+    },
+    "pompidou/pompidou-terrasse": {
+      "file": "audio/laurent/pompidou/pompidou-terrasse.mp3",
+      "duration": 29.71,
+      "sha1": "3f55b09cfa2cb3926ff5a7012ec89a7d86b493fe"
+    },
+    "pompidou/finale": {
+      "file": "audio/laurent/pompidou/finale.mp3",
+      "duration": 9.98,
+      "sha1": "5ef1b0fac38eacc846cfc40f9740d161518f0a4c"
+    },
+    "orsay/intro": {
+      "file": "audio/laurent/orsay/intro.mp3",
+      "duration": 30.0,
+      "sha1": "01cd55983774b1f1fd8c0d77674db39515656b37"
+    },
+    "orsay/orsay-facade-seine": {
+      "file": "audio/laurent/orsay/orsay-facade-seine.mp3",
+      "duration": 27.0,
+      "sha1": "30fd39b9ecc569832e0c79032ab4e18bb7d9601a"
+    },
+    "orsay/orsay-parvis-statues": {
+      "file": "audio/laurent/orsay/orsay-parvis-statues.mp3",
+      "duration": 32.5,
+      "sha1": "c83b5fe3f263426943d3e0771b4647c9fafbdd38"
+    },
+    "orsay/orsay-verriere": {
+      "file": "audio/laurent/orsay/orsay-verriere.mp3",
+      "duration": 31.85,
+      "sha1": "9e613058b9964c02f0c18122cc4797af221b7bac"
+    },
+    "orsay/orsay-grande-nef": {
+      "file": "audio/laurent/orsay/orsay-grande-nef.mp3",
+      "duration": 29.95,
+      "sha1": "19baf4c7a607eff90e17d41633bf0c0ddbafbc8a"
+    },
+    "orsay/orsay-horloge-nef": {
+      "file": "audio/laurent/orsay/orsay-horloge-nef.mp3",
+      "duration": 26.35,
+      "sha1": "fb4331436dd14d1f9fb75af650102cc0b90e7193"
+    },
+    "orsay/orsay-galerie-horloge": {
+      "file": "audio/laurent/orsay/orsay-galerie-horloge.mp3",
+      "duration": 30.22,
+      "sha1": "bb5d4662f597567f78a2986c2e45723fbfe006fd"
+    },
+    "orsay/orsay-impressionnistes": {
+      "file": "audio/laurent/orsay/orsay-impressionnistes.mp3",
+      "duration": 39.71,
+      "sha1": "0a147f69b91f4afb4cf67606b4c4e6405f4f8d52"
+    },
+    "orsay/finale": {
+      "file": "audio/laurent/orsay/finale.mp3",
+      "duration": 9.68,
+      "sha1": "1b2a0c6ddd5baf9d61b16f02ca5f7e99fbf12cfe"
     }
   }
 }

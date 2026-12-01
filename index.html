@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Paris 3D — Explorateur Architectural à l’Échelle Réelle</title>
-  <meta name="description" content="Exploration 3D temps réel de Paris à l'échelle 1:1 : 9 monuments complets (Saint-Eustache, Tour Eiffel, Arc de Triomphe, Palais Garnier, Notre-Dame, Sacré-Cœur, Panthéon, Musée du Louvre, Grand Palais) et 54 lieux parisiens cliquables avec fiches et photos." />
+  <meta name="description" content="Exploration 3D temps réel de Paris à l'échelle 1:1 : 11 monuments complets (Saint-Eustache, Tour Eiffel, Arc de Triomphe, Palais Garnier, Notre-Dame, Sacré-Cœur, Panthéon, Musée du Louvre, Grand Palais, Centre Pompidou, Musée d'Orsay) et 52 lieux parisiens cliquables avec fiches et photos." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -32,12 +32,12 @@
   <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
     <div class="loading-card glass-panel">
       <div class="loading-crest" aria-hidden="true">✦</div>
-      <h1>Paris 3D Explorateur</h1>
-      <p class="loading-sub">Échelle réelle 1:1 • 9 visites 3D complètes &amp; 54 lieux parisiens cliquables</p>
+      <h1 data-i18n="loadingTitle">Paris 3D Explorateur</h1>
+      <p class="loading-sub" data-i18n="loadingSub">Échelle réelle 1:1 • 11 visites 3D complètes &amp; 52 lieux parisiens cliquables</p>
       <div class="loading-bar" aria-hidden="true">
         <div id="loading-progress" class="loading-bar-fill"></div>
       </div>
-      <p id="loading-status" class="loading-status">Génération de Paris, de la Seine et des monuments…</p>
+      <p id="loading-status" class="loading-status" data-i18n="loadingStatus">Génération de Paris, de la Seine et des monuments…</p>
     </div>
   </div>
 
@@ -60,7 +60,7 @@
       </button>
       <div class="brand-text">
         <h1 class="brand-title">Paris 3D</h1>
-        <span class="brand-subtitle">Échelle réelle 1:1</span>
+        <span class="brand-subtitle" data-i18n="brandSubtitle">Échelle réelle 1:1</span>
       </div>
     </div>
 
@@ -84,7 +84,7 @@
         type="button"
         id="btn-quick-hop"
         class="chip-btn"
-        title="Basculer entre les 9 monuments complets"
+        title="Basculer entre les 11 monuments complets"
       >
         <span>⇄ Tour Eiffel</span>
       </button>
@@ -101,7 +101,7 @@
           <circle cx="19" cy="6" r="2.5" />
           <path d="M7.5 18h4a4 4 0 0 0 0-8h-1a4 4 0 0 1 0-8h6" />
         </svg>
-        <span>Itinéraires</span>
+        <span data-i18n="btnItineraries">Itinéraires</span>
       </button>
     </div>
 
@@ -114,18 +114,18 @@
             <ellipse cx="12" cy="12" rx="9" ry="3.5" />
             <line x1="12" y1="3" x2="12" y2="21" />
           </svg>
-          <span>Drone</span>
+          <span data-i18n="modeDrone">Drone</span>
         </button>
         <button type="button" id="btn-mode-fps" class="seg-btn" aria-pressed="false" title="Mode visiteur au sol (Touche C)">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="5" r="2.5" />
             <path d="M9 21l1.5-6-2-2.5 2-4h3l2 4-2 2.5L15 21" />
           </svg>
-          <span>Piéton</span>
+          <span data-i18n="modeWalk">Piéton</span>
         </button>
       </div>
       <button type="button" id="btn-pointer-lock" class="chip-btn" hidden title="Verrouiller la souris pour regarder à 360° (Échap pour libérer)">
-        <span>Immersion</span>
+        <span data-i18n="btnImmersion">Immersion</span>
       </button>
     </div>
 
@@ -142,7 +142,7 @@
       </button>
       <div class="solar-slider-wrap">
         <div class="solar-meta">
-          <label for="sun-slider" class="solar-label">Soleil</label>
+          <label for="sun-slider" class="solar-label" data-i18n="sunLabel">Soleil</label>
           <output id="sun-time-display" for="sun-slider" class="solar-time">15h30</output>
           <span id="sun-phase-badge" class="solar-phase">Après-midi</span>
         </div>
@@ -161,17 +161,21 @@
     <!-- Sélecteur qualité graphique + Compteur temps réel FPS / Draw Calls -->
     <div class="hud-group perf-hud-group" role="group" aria-label="Qualité graphique et performances">
       <div class="segmented-control quality-control">
-        <button type="button" class="seg-btn quality-btn" data-quality="eco" aria-pressed="false" title="Mode Éco (PC portable sans GPU dédié)">Éco</button>
-        <button type="button" class="seg-btn quality-btn active" data-quality="balanced" aria-pressed="true" title="Mode Équilibré (fluide haute fidélité)">Équilibré</button>
-        <button type="button" class="seg-btn quality-btn" data-quality="ultra" aria-pressed="false" title="Mode Ultra (ombres 4K)">Ultra</button>
+        <button type="button" class="seg-btn quality-btn" data-quality="eco" aria-pressed="false" data-i18n="qualEco" title="Mode Éco (PC portable sans GPU dédié)">Éco</button>
+        <button type="button" class="seg-btn quality-btn active" data-quality="balanced" aria-pressed="true" data-i18n="qualBalanced" title="Mode Équilibré (fluide haute fidélité)">Équilibré</button>
+        <button type="button" class="seg-btn quality-btn" data-quality="ultra" aria-pressed="false" data-i18n="qualUltra" title="Mode Ultra (ombres 4K)">Ultra</button>
       </div>
       <output id="perf-readout" class="perf-pill" aria-live="off" aria-label="Images par seconde et appels de rendu">60 FPS • -- DC</output>
     </div>
 
-    <!-- Indicateur discret des commandes -->
-    <div class="hud-shortcuts" aria-label="Raccourcis clavier">
-      <span class="kbd-hint" id="hint-movement"><kbd>C</kbd> Caméra</span>
-      <button type="button" id="btn-toggle-markers" class="chip-btn active" aria-pressed="true" title="Afficher ou masquer les repères 3D">
+    <!-- Indicateur discret des commandes + Sélecteur de langue FR / EN -->
+    <div class="hud-shortcuts" aria-label="Raccourcis clavier et langue">
+      <div class="segmented-control lang-control" role="group" aria-label="Language / Langue">
+        <button type="button" class="seg-btn lang-btn active" data-lang="fr" aria-pressed="true" title="Français">FR</button>
+        <button type="button" class="seg-btn lang-btn" data-lang="en" aria-pressed="false" title="English">EN</button>
+      </div>
+      <span class="kbd-hint" id="hint-movement"><kbd>C</kbd> <span data-i18n="shortcutCamera">Caméra</span></span>
+      <button type="button" id="btn-toggle-markers" class="chip-btn active" aria-pressed="true" data-i18n="btnMarkers" title="Afficher ou masquer les repères 3D">
         Repères
       </button>
     </div>
@@ -181,8 +185,8 @@
   <section id="monuments-drawer" class="monuments-drawer glass-panel" hidden aria-label="Catalogue des monuments de Paris">
     <div class="monuments-drawer-header">
       <div>
-        <p class="eyebrow">Carte 1:1 de Paris • 63 lieux</p>
-        <h2>Monuments &amp; Lieux de Paris</h2>
+        <p class="eyebrow" data-i18n="monumentsEyebrow">Carte 1:1 de Paris • 63 lieux</p>
+        <h2 data-i18n="monumentsTitle">Monuments &amp; Lieux de Paris</h2>
       </div>
       <button type="button" id="btn-close-monuments" class="icon-btn close-btn" aria-label="Fermer la liste des monuments">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
@@ -197,6 +201,7 @@
         id="monuments-search"
         class="monuments-search-input"
         placeholder="Rechercher un monument, un pont, un arrondissement (ex. Invalides, 1er)…"
+        data-i18n-placeholder="monumentsSearchPlaceholder"
         aria-label="Rechercher un monument de Paris"
         autocomplete="off"
       />
@@ -208,13 +213,21 @@
   <aside id="tour-sidebar" class="tour-sidebar glass-panel" aria-label="Visite touristique guidée">
     <div class="sidebar-header">
       <div>
-        <p id="sidebar-eyebrow" class="eyebrow">Visite Guidée</p>
+        <p id="sidebar-eyebrow" class="eyebrow" data-i18n="sidebarEyebrow">Visite Guidée</p>
         <h2 id="sidebar-monument-title">Saint-Eustache</h2>
       </div>
-      <span id="tour-counter" class="tour-counter">0 / 7</span>
+      <div class="sidebar-header-actions">
+        <span id="tour-counter" class="tour-counter">0 / 7</span>
+        <button type="button" id="btn-close-sidebar" class="icon-btn sidebar-close-btn" title="Masquer la visite guidée" data-i18n-title="sidebarCloseTitle" aria-label="Masquer la visite guidée">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
     </div>
 
-    <p id="sidebar-intro" class="sidebar-intro">
+    <p id="sidebar-intro" class="sidebar-intro" data-i18n="sidebarIntro">
       Lance la visite audio guidée (tour 360° historique + les étapes clés), ou clique sur un repère doré.
     </p>
 
@@ -258,8 +271,8 @@
     <ol id="poi-list" class="poi-list"></ol>
 
     <div id="sidebar-footer" class="sidebar-footer">
-      <button type="button" id="btn-prev-poi" class="nav-btn">← Précédent</button>
-      <button type="button" id="btn-next-poi" class="nav-btn primary">Suivant →</button>
+      <button type="button" id="btn-prev-poi" class="nav-btn" data-i18n="btnPrev">← Précédent</button>
+      <button type="button" id="btn-next-poi" class="nav-btn primary" data-i18n="btnNext">Suivant →</button>
     </div>
   </aside>
 
@@ -306,15 +319,15 @@
     <div class="poi-card-body">
       <p id="poi-card-history" class="poi-history"></p>
       <div class="poi-anecdote">
-        <span class="anecdote-label">✦ Anecdote architecturale</span>
+        <span class="anecdote-label" data-i18n="anecdoteLabel">✦ Anecdote architecturale</span>
         <p id="poi-card-anecdote"></p>
       </div>
     </div>
 
     <div id="poi-card-actions" class="poi-card-actions">
-      <button type="button" id="card-prev-btn" class="nav-btn">← Précédent</button>
-      <button type="button" id="card-enter-fps-btn" class="chip-btn" title="Explorer cet endroit à pied">Explorer ici</button>
-      <button type="button" id="card-next-btn" class="nav-btn primary">Suivant →</button>
+      <button type="button" id="card-prev-btn" class="nav-btn" data-i18n="btnPrev">← Précédent</button>
+      <button type="button" id="card-enter-fps-btn" class="chip-btn" data-i18n="btnExploreHere" title="Explorer cet endroit à pied">Explorer ici</button>
+      <button type="button" id="card-next-btn" class="nav-btn primary" data-i18n="btnNext">Suivant →</button>
     </div>
   </dialog>
 
@@ -322,8 +335,8 @@
   <section id="itinerary-drawer" class="itinerary-drawer glass-panel" hidden aria-label="Planificateur d’itinéraires touristiques dans Paris">
     <div class="itinerary-header">
       <div>
-        <p class="eyebrow">Rues réelles OpenStreetMap • 63 lieux</p>
-        <h2>Planifier ma visite</h2>
+        <p class="eyebrow" data-i18n="itinEyebrow">Rues réelles OpenStreetMap • 63 lieux</p>
+        <h2 data-i18n="itinTitle">Planifier ma visite</h2>
       </div>
       <button type="button" id="btn-close-itinerary" class="icon-btn close-btn" aria-label="Fermer le planificateur d’itinéraires">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
@@ -335,10 +348,10 @@
 
     <!-- Onglets accessibles (Parcours clés en main / Sur mesure) -->
     <div class="itinerary-tablist" role="tablist" aria-label="Type de parcours">
-      <button type="button" role="tab" id="tab-itinerary-presets" class="itinerary-tab" aria-selected="true" tabindex="0">
+      <button type="button" role="tab" id="tab-itinerary-presets" class="itinerary-tab" aria-selected="true" tabindex="0" data-i18n="itinTabPresets">
         Parcours clés en main
       </button>
-      <button type="button" role="tab" id="tab-itinerary-custom" class="itinerary-tab" aria-selected="false" tabindex="-1">
+      <button type="button" role="tab" id="tab-itinerary-custom" class="itinerary-tab" aria-selected="false" tabindex="-1" data-i18n="itinTabCustom">
         Sur mesure (2–6 lieux)
       </button>
     </div>
@@ -347,7 +360,7 @@
       <!-- Onglet 1 : Parcours clés en main -->
       <div id="panel-itinerary-presets" role="tabpanel" aria-labelledby="tab-itinerary-presets">
         <div class="itinerary-panel-inner">
-          <p class="itinerary-intro">
+          <p class="itinerary-intro" data-i18n="itinIntro">
             Choisis un parcours demi-journée ou journée complète : Paris 3D trace le chemin piéton réel rue par rue.
           </p>
           <div id="itinerary-presets-list" class="preset-routes-list"></div>
@@ -359,8 +372,8 @@
         <div class="itinerary-panel-inner">
           <div class="itinerary-custom-bar">
             <div class="segmented-control" role="group" aria-label="Durée de visite souhaitée">
-              <button type="button" class="seg-btn itinerary-dur-btn active" data-duration="half" aria-pressed="true">Demi-journée (4h)</button>
-              <button type="button" class="seg-btn itinerary-dur-btn" data-duration="full" aria-pressed="false">Journée (8h)</button>
+              <button type="button" class="seg-btn itinerary-dur-btn active" data-duration="half" aria-pressed="true" data-i18n="itinDurHalf">Demi-journée (4h)</button>
+              <button type="button" class="seg-btn itinerary-dur-btn" data-duration="full" aria-pressed="false" data-i18n="itinDurFull">Journée (8h)</button>
             </div>
             <span id="itinerary-count-label" class="itinerary-count-pill">3 / 6 lieux choisis</span>
           </div>
@@ -369,7 +382,7 @@
 
           <label class="itinerary-opt-row">
             <input type="checkbox" id="itinerary-optimize-check" class="itinerary-checkbox" checked />
-            <span>Optimiser l’ordre automatiquement (sans aller-retour)</span>
+            <span data-i18n="itinOptimize">Optimiser l’ordre automatiquement (sans aller-retour)</span>
           </label>
 
           <div class="itinerary-picker-wrap">
@@ -378,13 +391,14 @@
               id="itinerary-search"
               class="monuments-search-input"
               placeholder="Ajouter un lieu (ex. Louvre, Montmartre, Marais, 5e)…"
+              data-i18n-placeholder="itinSearchPlaceholder"
               aria-label="Rechercher un lieu à ajouter à l’itinéraire"
               autocomplete="off"
             />
             <div id="itinerary-picker-list" class="itinerary-picker-list"></div>
           </div>
 
-          <button type="button" id="btn-itinerary-compute" class="nav-btn primary itinerary-compute-btn">
+          <button type="button" id="btn-itinerary-compute" class="nav-btn primary itinerary-compute-btn" data-i18n="itinComputeBtn">
             Tracer mon itinéraire sur les rues de Paris
           </button>
         </div>
@@ -395,17 +409,17 @@
         <div id="itinerary-summary-metrics" class="itinerary-summary-metrics"></div>
 
         <div id="itinerary-suggestions-box" class="itinerary-suggestions-box" hidden>
-          <p class="eyebrow">✦ Sur ton chemin (détour &lt; 4 min)</p>
+          <p class="eyebrow" data-i18n="itinSuggestionsEyebrow">✦ Sur ton chemin (détour &lt; 4 min)</p>
           <div id="itinerary-suggestions-list" class="itinerary-suggestions-list"></div>
         </div>
 
         <div class="itinerary-steps-header">
-          <p class="eyebrow">Feuille de route rue par rue</p>
+          <p class="eyebrow" data-i18n="itinRoadmapEyebrow">Feuille de route rue par rue</p>
           <div class="itinerary-steps-btns">
-            <button type="button" id="btn-itinerary-drawer-vis" class="chip-btn itinerary-mini-btn" aria-pressed="true" title="Masquer ou afficher le tracé 3D sur Paris">
+            <button type="button" id="btn-itinerary-drawer-vis" class="chip-btn itinerary-mini-btn" aria-pressed="true" data-i18n="itinHide" title="Masquer ou afficher le tracé 3D sur Paris">
               Masquer
             </button>
-            <button type="button" id="btn-itinerary-frame" class="chip-btn itinerary-mini-btn" title="Voir tout le parcours sur Paris">
+            <button type="button" id="btn-itinerary-frame" class="chip-btn itinerary-mini-btn" data-i18n="itinFrameAll" title="Voir tout le parcours sur Paris">
               Vue globale
             </button>
           </div>
@@ -414,16 +428,16 @@
 
         <div class="itinerary-actions-grid">
           <button type="button" id="btn-itinerary-preview" class="nav-btn primary itinerary-action-full">
-            <span>Prévisualiser ma journée en 3D</span>
+            <span data-i18n="itinPreviewStart">Prévisualiser ma journée en 3D</span>
           </button>
-          <a id="btn-itinerary-gmaps" class="nav-btn itinerary-gmaps-link" href="#" target="_blank" rel="noopener noreferrer">
+          <a id="btn-itinerary-gmaps" class="nav-btn itinerary-gmaps-link" href="#" target="_blank" rel="noopener noreferrer" data-i18n="itinGmaps">
             Google Maps (à pied) ↗
           </a>
-          <button type="button" id="btn-itinerary-share" class="nav-btn">
+          <button type="button" id="btn-itinerary-share" class="nav-btn" data-i18n="itinShare">
             Copier le lien
           </button>
         </div>
-        <button type="button" id="btn-itinerary-clear" class="itinerary-clear-link">
+        <button type="button" id="btn-itinerary-clear" class="itinerary-clear-link" data-i18n="itinClear">
           Effacer le tracé 3D
         </button>
       </div>
@@ -465,7 +479,7 @@
       </nav>
 
       <div class="preview-controls-group">
-        <button type="button" id="btn-itinerary-preview-pause" class="chip-btn preview-ctrl-btn">Pause</button>
+        <button type="button" id="btn-itinerary-preview-pause" class="chip-btn preview-ctrl-btn" data-i18n="itinPause">Pause</button>
         <button type="button" id="btn-itinerary-preview-speed" class="chip-btn preview-ctrl-btn preview-speed-btn" aria-label="Vitesse de lecture 1×" title="Changer la vitesse de survol">1×</button>
         <button type="button" id="btn-itinerary-preview-music" class="chip-btn preview-ctrl-btn active" aria-pressed="true" title="Couper ou activer la musique">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -473,16 +487,16 @@
             <circle cx="6" cy="18" r="3" />
             <circle cx="18" cy="16" r="3" />
           </svg>
-          <span>Musique</span>
+          <span data-i18n="itinMusic">Musique</span>
         </button>
         <button type="button" id="btn-itinerary-preview-voice" class="chip-btn preview-ctrl-btn active" aria-pressed="true" title="Couper ou activer la voix off">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
           </svg>
-          <span>Voix off</span>
+          <span data-i18n="itinVoice">Voix off</span>
         </button>
-        <button type="button" id="btn-itinerary-preview-stop" class="chip-btn preview-ctrl-btn preview-stop-btn" aria-label="Quitter la prévisualisation 3D">Quitter</button>
+        <button type="button" id="btn-itinerary-preview-stop" class="chip-btn preview-ctrl-btn preview-stop-btn" data-i18n="itinQuit" aria-label="Quitter la prévisualisation 3D">Quitter</button>
       </div>
     </div>
   </div>
