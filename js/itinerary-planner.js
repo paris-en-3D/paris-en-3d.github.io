@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { getParisElevation, gpsToMeters } from './paris-data.js';
 import { computePedestrianItinerary, findOnTheWaySuggestions, getStopWalkCoords } from './paris-routing.js';
+import { findBestMetroAlternative, METRO_LINE_COLORS } from './metro-layer.js';
 import {
   getLang,
   isEn,
@@ -2443,11 +2444,38 @@ export function createItineraryPlanner({
         const legDiv = document.createElement('div');
         legDiv.className = 'route-leg-connector';
 
-        const metroBadge = leg.suggestMetro
-          ? `<span class="leg-metro-badge" title="${isEn() ? 'Leg longer than 2.2 km' : 'Tronçon supérieur à 2,2 km'}">${escapeHtml(t('itinMetroBadge', { m: leg.metroMinutes }))}</span>`
+        const metroAlt = leg.walkMinutes >= 15
+          ? findBestMetroAlternative(leg.from.pos, leg.to.pos, leg.walkMinutes)
+          : null;
+        const metroBadge = !metroAlt && leg.suggestMetro
+          ? `<span class="leg-metro-badge" title="${isEn() ? 'Leg longer than 15 min walk' : 'Tronçon supérieur à 15 min à pied'}">${escapeHtml(t('itinMetroBadge', { m: leg.metroMinutes }))}</span>`
           : '';
         const bridgeBadge = leg.crossesBridge ? `<span class="leg-bridge-badge">${escapeHtml(t('itinBridgeBadge'))}</span>` : '';
         const streetsText = leg.streets.length > 0 ? leg.streets.slice(0, 7).join(' → ') : t('itinViaDefault');
+
+        let metroAltHtml = '';
+        if (metroAlt) {
+          const pill = (line) => {
+            const c = METRO_LINE_COLORS[line] || { bg: '#153466', fg: '#ffffff' };
+            return `<span class="metro-line-pill" style="background:${c.bg};color:${c.fg}">${escapeHtml(line)}</span>`;
+          };
+          const linesHtml = metroAlt.isDirect
+            ? pill(metroAlt.directLine)
+            : `${pill(metroAlt.depLine)}<span class="metro-alt-arrow">→</span>${pill(metroAlt.arrLine)}`;
+          const modeLabel = metroAlt.isDirect
+            ? (isEn() ? 'Direct metro' : 'Métro direct')
+            : (isEn() ? 'Metro (1 transfer)' : 'Métro (1 corresp.)');
+          metroAltHtml = `
+            <div class="leg-metro-alt">
+              <span class="metro-m-icon" aria-hidden="true">M</span>
+              <span class="leg-metro-alt-lines">${linesHtml}</span>
+              <span class="leg-metro-alt-text">
+                <strong>${escapeHtml(metroAlt.dep.name)} → ${escapeHtml(metroAlt.arr.name)}</strong>
+                <small>${escapeHtml(modeLabel)} • ~${metroAlt.totalMin} min</small>
+              </span>
+            </div>
+          `;
+        }
 
         legDiv.innerHTML = `
           <div class="leg-header-line">
@@ -2456,17 +2484,156 @@ export function createItineraryPlanner({
             ${bridgeBadge}
           </div>
           <p class="leg-streets-list">${escapeHtml(t('itinVia', { streets: streetsText }))}</p>
+          ${metroAltHtml}
         `;
         ui.itineraryStepsList.appendChild(legDiv);
       }
     });
 
-    // 4. Synchroniser le lien Google Maps
+    // 4. Synchroniser le lien Google Maps & le bouton Favori
     if (ui.btnItineraryGmaps) {
       const gmapsUrl = buildGoogleMapsWalkingUrl(r.stops);
       ui.btnItineraryGmaps.href = gmapsUrl || '#';
       ui.btnItineraryGmaps.setAttribute('aria-disabled', String(!gmapsUrl));
     }
+    syncFavoriteButtonUI();
+  }
+
+  // --- FAVORIS LOCAUX (localStorage, sans compte utilisateur) ---
+  const FAVORITES_STORAGE_KEY = 'paris3d_favorite_itineraries';
+
+  function loadFavorites() {
+    try {
+      const raw = window.localStorage.getItem(FAVORITES_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((f) => f && Array.isArray(f.stopIds) && f.stopIds.length >= 2) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveFavorites(list) {
+    try {
+      window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(list));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  function getRouteKey(stopsOrIds) {
+    if (!Array.isArray(stopsOrIds)) return '';
+    return stopsOrIds.map((s) => (typeof s === 'string' ? s : s.id)).join(',');
+  }
+
+  function isCurrentRouteFavorited() {
+    if (!state.activeRoute?.stops?.length) return false;
+    const key = getRouteKey(state.activeRoute.stops);
+    return loadFavorites().some((f) => getRouteKey(f.stopIds) === key);
+  }
+
+  function syncFavoriteButtonUI() {
+    if (!ui.btnItineraryFav) return;
+    const saved = isCurrentRouteFavorited();
+    ui.btnItineraryFav.classList.toggle('active', saved);
+    ui.btnItineraryFav.setAttribute('aria-pressed', String(saved));
+    ui.btnItineraryFav.textContent = saved ? t('itinFavSaved') : t('itinFavAdd');
+  }
+
+  function toggleCurrentFavorite() {
+    if (!state.activeRoute?.stops?.length) return;
+    const stopIds = state.activeRoute.stops.map((s) => s.id);
+    const key = getRouteKey(stopIds);
+    const list = loadFavorites();
+    const existingIdx = list.findIndex((f) => getRouteKey(f.stopIds) === key);
+
+    if (existingIdx >= 0) {
+      list.splice(existingIdx, 1);
+      saveFavorites(list);
+      syncFavoriteButtonUI();
+      renderFavoritesList();
+      announceStatus(t('itinFavRemovedStatus'));
+      return;
+    }
+
+    const preset = state.activePresetId ? PRESET_ITINERARIES.find((p) => p.id === state.activePresetId) : null;
+    list.unshift({
+      id: key,
+      presetId: preset ? preset.id : null,
+      stopIds,
+      startHour: state.startHour,
+      includeLunch: state.includeLunch,
+      durationMode: state.durationMode,
+      savedAt: Date.now(),
+    });
+    saveFavorites(list.slice(0, 12));
+    syncFavoriteButtonUI();
+    renderFavoritesList();
+    announceStatus(t('itinFavAddedStatus'));
+  }
+
+  function renderFavoritesList() {
+    if (!ui.itineraryFavoritesBox || !ui.itineraryFavoritesList) return;
+    const favs = loadFavorites();
+    if (favs.length === 0) {
+      ui.itineraryFavoritesBox.hidden = true;
+      ui.itineraryFavoritesList.innerHTML = '';
+      return;
+    }
+
+    ui.itineraryFavoritesBox.hidden = false;
+    ui.itineraryFavoritesList.innerHTML = '';
+    const activeKey = state.activeRoute?.stops ? getRouteKey(state.activeRoute.stops) : '';
+
+    favs.forEach((fav) => {
+      const favKey = getRouteKey(fav.stopIds);
+      const stopsMons = fav.stopIds.map((id) => monumentById.get(id)).filter(Boolean);
+      if (stopsMons.length < 2) return;
+
+      const preset = fav.presetId ? PRESET_ITINERARIES.find((p) => p.id === fav.presetId) : null;
+      const title = preset
+        ? getPresetText(preset).title
+        : `${getMonumentText(stopsMons[0]).shortName} → ${getMonumentText(stopsMons[stopsMons.length - 1]).shortName}`;
+      const stopsLine = stopsMons.map((m) => getMonumentText(m).shortName).join(' → ');
+      const metaLine = `${t('itinFavStopsCount', { n: stopsMons.length })} • ${lighting.formatHour(fav.startHour ?? 9.5)}`;
+
+      const row = document.createElement('div');
+      row.className = `favorite-route-row${activeKey === favKey ? ' active' : ''}`;
+      row.innerHTML = `
+        <button type="button" class="favorite-route-main">
+          <div class="favorite-route-top">
+            <span class="favorite-route-title">★ ${escapeHtml(title)}</span>
+            <span class="favorite-route-meta">${escapeHtml(metaLine)}</span>
+          </div>
+          <p class="favorite-route-stops">${escapeHtml(stopsLine)}</p>
+        </button>
+        <button type="button" class="favorite-remove-btn" aria-label="${isEn() ? 'Remove favorite' : 'Supprimer ce favori'}" title="${isEn() ? 'Remove favorite' : 'Supprimer ce favori'}">×</button>
+      `;
+
+      row.querySelector('.favorite-route-main').addEventListener('click', () => {
+        state.activePresetId = fav.presetId || null;
+        state.startHour = Number.isFinite(fav.startHour) ? fav.startHour : 9.5;
+        state.includeLunch = fav.includeLunch !== false;
+        state.durationMode = fav.durationMode || 'half';
+        state.includedSuggestionIds.clear();
+        renderPresetsList();
+        syncDurationButtons();
+        computeAndDisplayRoute(fav.stopIds, { optimize: false, frameCamera: true, syncHash: true }).then(() => {
+          renderFavoritesList();
+          ui.itineraryResultBox?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      row.querySelector('.favorite-remove-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const next = loadFavorites().filter((f) => getRouteKey(f.stopIds) !== favKey);
+        saveFavorites(next);
+        syncFavoriteButtonUI();
+        renderFavoritesList();
+        announceStatus(t('itinFavRemovedStatus'));
+      });
+
+      ui.itineraryFavoritesList.appendChild(row);
+    });
   }
 
   // --- OUVERTURE / FERMETURE DU TIROIR ---
@@ -2493,6 +2660,7 @@ export function createItineraryPlanner({
       if (!keepTab) {
         setActiveTab('presets');
       }
+      renderFavoritesList();
       renderPresetsList();
       renderCustomStopsUI();
       renderCustomPicker(ui.itinerarySearch ? ui.itinerarySearch.value : '');
@@ -2592,6 +2760,8 @@ export function createItineraryPlanner({
     ui.btnItineraryPreviewVoice?.addEventListener('click', () => togglePreviewVoice());
     ui.btnItineraryPreviewStop?.addEventListener('click', () => stopDayPreview());
 
+    ui.btnItineraryFav?.addEventListener('click', toggleCurrentFavorite);
+
     ui.btnItineraryShare?.addEventListener('click', async () => {
       if (!state.activeRoute) return;
       updateUrlHash(state.activeRoute.stops);
@@ -2658,11 +2828,13 @@ export function createItineraryPlanner({
     preferredCinemaVoice = pickCinemaVoice();
     ensureVoiceManifest(lang);
     cancelCinemaSpeech();
+    renderFavoritesList();
     renderPresetsList();
     renderCustomStopsUI();
     renderCustomPicker(ui.itinerarySearch ? ui.itinerarySearch.value : '');
     renderResultSection();
     syncRouteVisibilityUI();
+    syncFavoriteButtonUI();
     if (state.preview.active && state.activeRoute) {
       updatePreviewHUD();
       if (state.preview.lastPostcardIdx >= 0) {
@@ -2672,6 +2844,7 @@ export function createItineraryPlanner({
   });
 
   bindEvents();
+  renderFavoritesList();
   renderPresetsList();
   syncDurationButtons();
 

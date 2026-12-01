@@ -20,6 +20,7 @@ import { createTourSystem } from './tour.js';
 import { createLivingWorld } from './life.js';
 import { createPerfManager } from './perf-manager.js';
 import { createItineraryPlanner } from './itinerary-planner.js';
+import { createMetroLayer } from './metro-layer.js';
 import { initI18n, setLang, getLang, isEn, onLangChange, t, getMonumentText } from './i18n.js';
 
 /**
@@ -64,6 +65,7 @@ const ui = {
   sunTimeDisplay: document.getElementById('sun-time-display'),
   sunPhaseBadge: document.getElementById('sun-phase-badge'),
 
+  btnToggleMetro: document.getElementById('btn-toggle-metro'),
   btnToggleMarkers: document.getElementById('btn-toggle-markers'),
   langBtns: [...document.querySelectorAll('.lang-btn[data-lang]')],
   qualityBtns: [...document.querySelectorAll('.quality-btn[data-quality]')],
@@ -132,6 +134,8 @@ const ui = {
   panelPresets: document.getElementById('panel-itinerary-presets'),
   panelCustom: document.getElementById('panel-itinerary-custom'),
   itineraryPresetsList: document.getElementById('itinerary-presets-list'),
+  itineraryFavoritesBox: document.getElementById('itinerary-favorites-box'),
+  itineraryFavoritesList: document.getElementById('itinerary-favorites-list'),
   itineraryDurationBtns: [...document.querySelectorAll('.itinerary-dur-btn[data-duration]')],
   itineraryCountLabel: document.getElementById('itinerary-count-label'),
   itinerarySelectedChips: document.getElementById('itinerary-selected-chips'),
@@ -147,6 +151,7 @@ const ui = {
   itineraryStepsList: document.getElementById('itinerary-steps-list'),
   btnItineraryPreview: document.getElementById('btn-itinerary-preview'),
   btnItineraryGmaps: document.getElementById('btn-itinerary-gmaps'),
+  btnItineraryFav: document.getElementById('btn-itinerary-fav'),
   btnItineraryShare: document.getElementById('btn-itinerary-share'),
   btnItineraryClear: document.getElementById('btn-itinerary-clear'),
   itineraryStatus: document.getElementById('itinerary-status'),
@@ -358,8 +363,9 @@ async function initApp() {
     onGuidedTourActivity: clearActiveItineraryForTour,
   });
 
-  // 7. Vie parisienne (Halles + Tour Eiffel / Champ-de-Mars)
+  // 7. Vie parisienne (Halles + Tour Eiffel / Champ-de-Mars) & Calque 3D Métro (265 stations)
   const livingWorld = createLivingWorld(scene);
+  const metro = createMetroLayer({ scene, camera, domElement: ui.canvas, controller, ui });
 
   // 8. Moteur de performance (LOD 3 niveaux, ombres adaptatives, profils Éco / Équilibré / Ultra)
   const perfManager = createPerfManager({
@@ -683,6 +689,15 @@ async function initApp() {
     });
   }
 
+  if (ui.btnToggleMetro) {
+    ui.btnToggleMetro.addEventListener('click', () => {
+      const next = !metro.state.visible;
+      metro.setVisible(next);
+      ui.btnToggleMetro.classList.toggle('active', next);
+      ui.btnToggleMetro.setAttribute('aria-pressed', String(next));
+    });
+  }
+
   ui.btnToggleMarkers.addEventListener('click', () => {
     const next = !tour.state.markersVisible;
     tour.setMarkersVisible(next);
@@ -746,6 +761,7 @@ async function initApp() {
     controller.update(dt);
     lighting.syncToCamera(camera.position);
     tour.update(dt);
+    metro.update(dt);
     itinerary.update(dt);
 
     // Adaptation dynamique du near-plane selon l'altitude pour maximiser la précision du z-buffer (Seine / reflets)
@@ -802,6 +818,7 @@ async function initApp() {
     lighting,
     controller,
     tour,
+    metro,
     itinerary,
     perf: perfManager,
     selectMonument,

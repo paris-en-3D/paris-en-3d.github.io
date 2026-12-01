@@ -2592,45 +2592,129 @@ export function buildParisWorld(scene, osmAssets = null) {
     staticCityLandmarks.add(pathB);
 
     if (hasLake) {
-      const lake = new THREE.Mesh(
-        createTerrainEllipseGeometry(pos.x, pos.z, rx * 0.36, rz * 0.36, rotY, 0.28, 4, 22),
-        matCanalWater
-      );
-      staticCityLandmarks.add(lake);
+      // En mode OSM, le vrai lac des Buttes-Chaumont est déjà tracé par paris-osm-water.bin :
+      // on évite de superposer un second ovale plat qui créerait un double bleu artificiel !
+      if (!useOsmCity || !hasSibylle) {
+        const lake = new THREE.Mesh(
+          createTerrainEllipseGeometry(pos.x, pos.z, rx * 0.36, rz * 0.36, rotY, 0.28, 4, 22),
+          matCanalWater
+        );
+        staticCityLandmarks.add(lake);
+      }
       if (hasSibylle) {
-        // Rocher escarpé de l'île du Belvédère, Temple corinthien de la Sibylle (8 colonnes + coupole) & passerelle suspendue
-        const rock = new THREE.Mesh(new THREE.ConeGeometry(28, 28, 10), matBridgeStone);
-        rock.position.set(pos.x, py + 14, pos.z);
-        staticCityLandmarks.add(rock);
-        const sibBase = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.6, 2.4, 12), matParisWhite);
-        sibBase.position.set(pos.x, py + 27.6, pos.z);
+        // Île du Belvédère : vraie falaise rocheuse organique multi-strates (calcaire gris-ocre + végétation),
+        // cascade, Temple corinthien de la Sibylle, Passerelle suspendue de Gustave Eiffel & Pont des Suicidés !
+        const matRockDark = new THREE.MeshStandardMaterial({ color: 0x6e6a61, roughness: 0.94, metalness: 0.03 });
+        const matRockLight = new THREE.MeshStandardMaterial({ color: 0x8a8477, roughness: 0.92, metalness: 0.03 });
+        const matMoss = new THREE.MeshStandardMaterial({ color: 0x4b6e3c, roughness: 0.9 });
+        const matCable = new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.55, metalness: 0.65 });
+
+        // Base rocheuse escarpée & asymétrique (remplace l'ancien cône lisse beige !)
+        const rockClusters = [
+          { dx: 0, dz: 0, rTop: 10.5, rBot: 26.5, h: 25, segs: 9, mat: matRockDark, rot: 0.2 },
+          { dx: -11, dz: 6, rTop: 7.5, rBot: 17.5, h: 19, segs: 7, mat: matRockLight, rot: 0.9 },
+          { dx: 12, dz: -7, rTop: 7.0, rBot: 16.5, h: 18, segs: 7, mat: matRockDark, rot: 1.5 },
+          { dx: 8, dz: 12, rTop: 6.0, rBot: 15.0, h: 15, segs: 7, mat: matRockLight, rot: 2.2 },
+          { dx: -9, dz: -11, rTop: 6.5, rBot: 15.5, h: 16.5, segs: 7, mat: matRockDark, rot: 2.8 },
+          { dx: -19, dz: -2, rTop: 4.5, rBot: 11.5, h: 10.5, segs: 6, mat: matRockLight, rot: 0.4 },
+          { dx: 18, dz: 4, rTop: 4.8, rBot: 12.0, h: 11.0, segs: 6, mat: matRockDark, rot: 1.9 },
+          { dx: -3, dz: 19, rTop: 4.2, rBot: 11.0, h: 9.5, segs: 6, mat: matRockDark, rot: 3.1 },
+          { dx: 2, dz: -18, rTop: 4.5, rBot: 11.5, h: 10.0, segs: 6, mat: matRockLight, rot: 0.7 },
+        ];
+        rockClusters.forEach(({ dx, dz, rTop, rBot, h, segs, mat, rot }) => {
+          const crag = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, segs), mat);
+          crag.position.set(pos.x + dx, py + h * 0.5, pos.z + dz);
+          crag.rotation.y = rot;
+          crag.castShadow = true;
+          crag.receiveShadow = true;
+          staticCityLandmarks.add(crag);
+        });
+
+        // Touffes de végétation & arbustes accrochés aux replats de la falaise
+        [
+          [-14, 10, 7.5, 4.4],
+          [13, -10, 8.2, 4.0],
+          [11, 13, 6.8, 3.8],
+          [-11, -13, 7.8, 4.2],
+          [-7, 17, 5.2, 3.6],
+          [16, 6, 6.0, 3.5],
+          [-17, -4, 5.5, 3.8],
+          [4, -15, 6.4, 3.6],
+        ].forEach(([dx, dz, hY, rad]) => {
+          const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), matMoss);
+          bush.scale.set(1.25, 0.72, 1.15);
+          bush.position.set(pos.x + dx, py + hY, pos.z + dz);
+          staticCityLandmarks.add(bush);
+        });
+
+        // Petite cascade blanche dévalant le flanc Sud-Ouest de la falaise vers le lac
+        const cascadeMat = new THREE.MeshStandardMaterial({ color: 0xdbeeff, roughness: 0.25, metalness: 0.05 });
+        const cascade = new THREE.Mesh(new THREE.BoxGeometry(3.2, 18, 1.2), cascadeMat);
+        cascade.position.set(pos.x - 10.5, py + 8.5, pos.z + 11.5);
+        cascade.rotation.set(0.52, -0.65, 0);
+        staticCityLandmarks.add(cascade);
+
+        // Belvédère circulaire en pierre + Temple corinthien de la Sibylle (8 colonnes + coupole)
+        const sibTerrace = new THREE.Mesh(new THREE.CylinderGeometry(11.2, 12.2, 2.2, 16), matLimestone);
+        sibTerrace.position.set(pos.x, py + 24.8, pos.z);
+        staticCityLandmarks.add(sibTerrace);
+        const sibBase = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.6, 2.2, 14), matParisWhite);
+        sibBase.position.set(pos.x, py + 26.8, pos.z);
         staticCityLandmarks.add(sibBase);
-        const temple = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.6, 8.2, 12), matLimestone);
-        temple.position.set(pos.x, py + 32.5, pos.z);
+        const temple = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 8.0, 14), matLimestone);
+        temple.position.set(pos.x, py + 31.8, pos.z);
         staticCityLandmarks.add(temple);
         for (let ci = 0; ci < 8; ci++) {
           const ca = (ci / 8) * Math.PI * 2;
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 8.2, 7), matParisWhite);
-          col.position.set(pos.x + Math.cos(ca) * 5.8, py + 32.5, pos.z + Math.sin(ca) * 5.8);
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 8.0, 8), matParisWhite);
+          col.position.set(pos.x + Math.cos(ca) * 5.7, py + 31.8, pos.z + Math.sin(ca) * 5.7);
           staticCityLandmarks.add(col);
         }
-        const sibRing = new THREE.Mesh(new THREE.CylinderGeometry(6.4, 6.4, 1.3, 12), matParisWhite);
-        sibRing.position.set(pos.x, py + 37.0, pos.z);
+        const sibRing = new THREE.Mesh(new THREE.CylinderGeometry(6.4, 6.4, 1.3, 14), matParisWhite);
+        sibRing.position.set(pos.x, py + 36.3, pos.z);
         staticCityLandmarks.add(sibRing);
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(5.9, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.55), matSlate);
-        dome.position.set(pos.x, py + 37.6, pos.z);
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(5.8, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), matSlate);
+        dome.position.set(pos.x, py + 36.9, pos.z);
         staticCityLandmarks.add(dome);
         const sibFin = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.45, 2.2, 6), matGold);
-        sibFin.position.set(pos.x, py + 44.0, pos.z);
+        sibFin.position.set(pos.x, py + 43.2, pos.z);
         staticCityLandmarks.add(sibFin);
-        // Passerelle suspendue (Gustave Eiffel) reliant la rive Est au rocher
-        const footDeck = new THREE.Mesh(new THREE.BoxGeometry(58, 0.9, 3.2), matBridgeStone);
-        footDeck.position.set(pos.x + 42, py + 15.5, pos.z);
-        const footPylA = new THREE.Mesh(new THREE.BoxGeometry(2.6, 18, 4.2), matParisWhite);
-        footPylA.position.set(pos.x + 18, py + 16, pos.z);
-        const footPylB = new THREE.Mesh(new THREE.BoxGeometry(2.6, 18, 4.2), matParisWhite);
-        footPylB.position.set(pos.x + 68, py + 14, pos.z);
-        staticCityLandmarks.add(footDeck, footPylA, footPylB);
+
+        // Passerelle suspendue (Gustave Eiffel, 63 m) reliant proprement le rocher (x+16) à la rive Est (x+88)
+        const bridgeStartX = pos.x + 16;
+        const bridgeEndX = pos.x + 88;
+        const bridgeLen = bridgeEndX - bridgeStartX;
+        const bridgeMidX = (bridgeStartX + bridgeEndX) * 0.5;
+        const deckY = py + 11.2;
+
+        const footDeck = new THREE.Mesh(new THREE.BoxGeometry(bridgeLen, 0.75, 2.8), matBridgeStone);
+        footDeck.position.set(bridgeMidX, deckY, pos.z);
+        staticCityLandmarks.add(footDeck);
+
+        // 2 portiques en pierre + câbles porteurs paraboliques
+        [bridgeStartX + 4, bridgeEndX - 4].forEach((px) => {
+          [-1.55, 1.55].forEach((pzOff) => {
+            const pier = new THREE.Mesh(new THREE.BoxGeometry(1.4, 16.5, 1.2), matParisWhite);
+            pier.position.set(px, py + 8.25, pos.z + pzOff);
+            staticCityLandmarks.add(pier);
+          });
+          const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 4.4), matParisWhite);
+          lintel.position.set(px, py + 16.6, pos.z);
+          staticCityLandmarks.add(lintel);
+        });
+
+        // Câbles porteurs en courbe douce entre les deux portiques
+        [-1.45, 1.45].forEach((pzOff) => {
+          const cablePts = [];
+          for (let s = 0; s <= 12; s++) {
+            const u = s / 12;
+            const cx = THREE.MathUtils.lerp(bridgeStartX + 4, bridgeEndX - 4, u);
+            const sag = 4 * u * (1 - u) * 4.6;
+            cablePts.push(new THREE.Vector3(cx, py + 16.4 - sag, pos.z + pzOff));
+          }
+          const cableGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 16, 0.14, 5, false);
+          staticCityLandmarks.add(new THREE.Mesh(cableGeo, matCable));
+        });
       }
     }
 
@@ -2650,7 +2734,7 @@ export function buildParisWorld(scene, osmAssets = null) {
     }
   }
 
-  addParisPark({ lat: 48.8809, lon: 2.3828, rx: 220, rz: 185, trees: 46, hasLake: true, hasSibylle: true }); // Parc des Buttes-Chaumont
+  addParisPark({ lat: 48.8809, lon: 2.3828, rx: 220, rz: 185, trees: 78, hasLake: true, hasSibylle: true }); // Parc des Buttes-Chaumont
   addParisPark({ lat: 48.8614, lon: 2.3934, rx: 245, rz: 215, trees: 54 });                                   // Cimetière du Père-Lachaise
   addParisPark({ lat: 48.8878, lon: 2.3302, rx: 145, rz: 170, trees: 36 });                                   // Cimetière de Montmartre (Ouest du Sacré-Cœur !)
   addParisPark({ lat: 48.8439, lon: 2.3598, rx: 185, rz: 125, trees: 34, hasGreenhouse: true });              // Jardin des Plantes
@@ -3939,8 +4023,8 @@ export function buildParisWorld(scene, osmAssets = null) {
     addEtoileRingRoad(342, 6.2);
   }
 
-  // 2. Pelouses & contre-allées arborées de l'Avenue Foch (k = 5, entre Étoile r = 98 m et r = 640 m)
-  {
+  // 2. Pelouses & contre-allées arborées de l'Avenue Foch (repli procédural uniquement : en mode OSM l'axe réel diffère)
+  if (!useOsmCity) {
     const thFoch = concBaseAngle + 5 * (Math.PI / 6);
     const fxU = Math.cos(thFoch);
     const fzU = Math.sin(thFoch);
@@ -5555,8 +5639,9 @@ export function buildParisWorld(scene, osmAssets = null) {
       }
 
       case 'pere-lachaise': {
-        // Cimetière du Père-Lachaise : Crématorium néo-byzantin à coupole de cuivre & Chapelle monumentale sur la colline
-        const plCourt = new THREE.Mesh(new THREE.BoxGeometry(62, 0.35, 62), matParkPath);
+        // Cimetière du Père-Lachaise : Crématorium néo-byzantin à coupole de cuivre, Chapelle, mur d'enceinte,
+        // allées pavées, ~400 chapelles funéraires, tombeaux, obélisques & cyprès élancés (4 InstancedMesh = 4 DC !)
+        const plCourt = new THREE.Mesh(new THREE.BoxGeometry(66, 0.35, 66), matParkPath);
         plCourt.position.y = 0.16;
         g.add(plCourt);
         addLODBox(g, 34, 13, 34, 0, 6.5, 0, matMonumentFacade);
@@ -5570,6 +5655,185 @@ export function buildParisWorld(scene, osmAssets = null) {
           addLODBox(g, 10, 9.5, 48, cx, 4.75, 4, matLimestone);
           addMonumentGableRoof(g, 10.4, 3.0, 48, cx, 9.5, 4, matSlate, 'z');
         });
+
+        // Chapelle du Père-Lachaise (néoclassique à fronton & croix, côté Ouest)
+        addLODBox(g, 14, 9.5, 18, -78, 4.75, 0, matParisWhite);
+        addMonumentGableRoof(g, 14.6, 3.6, 18.4, -78, 9.5, 0, matSlate, 'z');
+
+        // Allée circulaire intérieure & 2 allées diagonales pavées structurant les divisions
+        const ringPathGeo = new THREE.RingGeometry(118, 124, 36);
+        ringPathGeo.rotateX(-Math.PI * 0.5);
+        const ringPath = new THREE.Mesh(ringPathGeo, matParkPath);
+        ringPath.scale.set(1.12, 1, 0.96);
+        ringPath.position.y = 0.28;
+        g.add(ringPath);
+
+        [-Math.PI * 0.25, Math.PI * 0.25].forEach((ang) => {
+          const diag = new THREE.Mesh(new THREE.BoxGeometry(370, 0.24, 4.0), matParkPath);
+          diag.rotation.y = ang;
+          diag.position.y = 0.26;
+          g.add(diag);
+        });
+
+        // Mur d'enceinte en pierre ceinturant le cimetière + Portail monumental côté Boulevard de Ménilmontant (Ouest)
+        const wallSegs = 32;
+        const wallRx = 238;
+        const wallRz = 208;
+        for (let wi = 0; wi < wallSegs; wi++) {
+          const a0 = (wi / wallSegs) * Math.PI * 2;
+          const a1 = ((wi + 1) / wallSegs) * Math.PI * 2;
+          const x0 = Math.cos(a0) * wallRx;
+          const z0 = Math.sin(a0) * wallRz;
+          const x1 = Math.cos(a1) * wallRx;
+          const z1 = Math.sin(a1) * wallRz;
+          // Laisse l'ouverture pour le grand portail Ouest
+          if (Math.abs(a0 - Math.PI) < 0.12) continue;
+          const segLen = Math.hypot(x1 - x0, z1 - z0);
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(segLen + 0.6, 3.4, 0.9), matLimestone);
+          wall.position.set((x0 + x1) * 0.5, 1.7, (z0 + z1) * 0.5);
+          wall.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+          g.add(wall);
+        }
+        // Grand portail néoclassique Ouest (2 pavillons + grilles)
+        [-11, 11].forEach((gz) => {
+          addLODBox(g, 5.5, 6.2, 5.5, -wallRx + 2, 3.1, gz, matParisWhite);
+        });
+        addLODBox(g, 1.2, 4.2, 16, -wallRx + 2, 2.1, 0, matSlate);
+
+        // --- PEUPLEMENT DU CIMETIÈRE : CHAPELLES FUNÉRAIRES, TOMBES, OBÉLISQUES & CYPRÈS (4 DRAW CALLS) ---
+        const chapels = [];
+        const tombs = [];
+        const obelisks = [];
+        const cypresses = [];
+
+        let seed = 1804;
+        const rnd = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return (seed & 0xffff) / 0xffff;
+        };
+
+        // Grille organique dense de divisions couvrant tout l'ovale du Père-Lachaise
+        for (let gx = -212; gx <= 212; gx += 12.5) {
+          for (let gz = -182; gz <= 182; gz += 11.5) {
+            const normR = (gx * gx) / (218 * 218) + (gz * gz) / (188 * 188);
+            if (normR > 0.92) continue;
+            // Exclure le Columbarium central, la Chapelle Ouest et les allées principales/diagonales/anneau
+            if (Math.abs(gx) < 42 && Math.abs(gz) < 42) continue;
+            if (Math.hypot(gx + 78, gz) < 18) continue;
+            if (Math.abs(gx) < 7.5 || Math.abs(gz) < 7.5) continue;
+            if (Math.abs(gx - gz) < 8.5 || Math.abs(gx + gz) < 8.5) continue;
+            const ringDist = Math.hypot(gx / 1.12, gz / 0.96);
+            if (Math.abs(ringDist - 121) < 8.5) continue;
+
+            const jx = gx + (rnd() - 0.5) * 3.8;
+            const jz = gz + (rnd() - 0.5) * 3.4;
+            const pick = rnd();
+
+            if (pick < 0.34) {
+              // Chapelle funéraire familiale en pierre (néogothique / néoclassique)
+              chapels.push({ x: jx, z: jz, rotY: (Math.floor(rnd() * 4)) * (Math.PI * 0.5), s: 0.85 + rnd() * 0.42 });
+            } else if (pick < 0.86) {
+              // Tombeau / dalle en granit ou marbre + stèle
+              tombs.push({ x: jx, z: jz, rotY: (Math.floor(rnd() * 4)) * (Math.PI * 0.5), s: 0.8 + rnd() * 0.45, tone: rnd() });
+            } else if (pick < 0.93) {
+              // Obélisque ou monument funéraire remarquable
+              obelisks.push({ x: jx, z: jz, s: 0.85 + rnd() * 0.5 });
+            } else {
+              // Grand cyprès élancé vert sombre
+              cypresses.push({ x: jx, z: jz, s: 0.85 + rnd() * 0.55 });
+            }
+          }
+        }
+
+        // Cyprès supplémentaires bordant l'anneau et les allées principales
+        for (let ci = 0; ci < 36; ci++) {
+          const a = (ci / 36) * Math.PI * 2;
+          const cx = Math.cos(a) * 134 * 1.12;
+          const cz = Math.sin(a) * 134 * 0.96;
+          if (Math.abs(cx) > 10 && Math.abs(cz) > 10) {
+            cypresses.push({ x: cx, z: cz, s: 1.05 + (ci % 3) * 0.18 });
+          }
+        }
+
+        const dummyPL = new THREE.Object3D();
+        const colPL = new THREE.Color();
+
+        // 1. Chapelles funéraires (InstancedMesh)
+        if (chapels.length > 0) {
+          const chapelMat = new THREE.MeshStandardMaterial({ color: 0xd2cdc2, roughness: 0.88 });
+          const chapelInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.7, 3.8, 3.6), chapelMat, chapels.length);
+          const chapelRoofMat = new THREE.MeshStandardMaterial({ color: 0x676d75, roughness: 0.82 });
+          const chapelRoofInst = new THREE.InstancedMesh(new THREE.ConeGeometry(2.35, 1.5, 4), chapelRoofMat, chapels.length);
+          chapels.forEach((c, idx) => {
+            dummyPL.position.set(c.x, 1.9 * c.s, c.z);
+            dummyPL.rotation.set(0, c.rotY, 0);
+            dummyPL.scale.set(c.s, c.s, c.s);
+            dummyPL.updateMatrix();
+            chapelInst.setMatrixAt(idx, dummyPL.matrix);
+            const shade = 0.82 + (idx % 5) * 0.05;
+            chapelInst.setColorAt(idx, colPL.setRGB(shade, shade * 0.98, shade * 0.94));
+
+            dummyPL.position.set(c.x, (3.8 + 0.72) * c.s, c.z);
+            dummyPL.rotation.set(0, c.rotY + Math.PI * 0.25, 0);
+            dummyPL.updateMatrix();
+            chapelRoofInst.setMatrixAt(idx, dummyPL.matrix);
+          });
+          chapelInst.instanceMatrix.needsUpdate = true;
+          if (chapelInst.instanceColor) chapelInst.instanceColor.needsUpdate = true;
+          chapelRoofInst.instanceMatrix.needsUpdate = true;
+          g.add(chapelInst, chapelRoofInst);
+        }
+
+        // 2. Tombes & dalles funéraires (InstancedMesh)
+        if (tombs.length > 0) {
+          const tombMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.84 });
+          const tombInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 1.25, 3.4), tombMat, tombs.length);
+          tombs.forEach((tb, idx) => {
+            dummyPL.position.set(tb.x, 0.65 * tb.s, tb.z);
+            dummyPL.rotation.set(0, tb.rotY, 0);
+            dummyPL.scale.set(tb.s, tb.s, tb.s);
+            dummyPL.updateMatrix();
+            tombInst.setMatrixAt(idx, dummyPL.matrix);
+            // Variété réaliste : pierre grise, marbre clair, granit anthracite
+            if (tb.tone < 0.25) colPL.setHex(0x5b6068);
+            else if (tb.tone < 0.65) colPL.setHex(0xb8b2a6);
+            else colPL.setHex(0xdcd7cc);
+            tombInst.setColorAt(idx, colPL);
+          });
+          tombInst.instanceMatrix.needsUpdate = true;
+          if (tombInst.instanceColor) tombInst.instanceColor.needsUpdate = true;
+          g.add(tombInst);
+        }
+
+        // 3. Obélisques & mausolées (InstancedMesh)
+        if (obelisks.length > 0) {
+          const obMat = new THREE.MeshStandardMaterial({ color: 0xc9c2b4, roughness: 0.82 });
+          const obInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 1.15, 7.2, 4), obMat, obelisks.length);
+          obelisks.forEach((ob, idx) => {
+            dummyPL.position.set(ob.x, 3.6 * ob.s, ob.z);
+            dummyPL.rotation.set(0, Math.PI * 0.25, 0);
+            dummyPL.scale.setScalar(ob.s);
+            dummyPL.updateMatrix();
+            obInst.setMatrixAt(idx, dummyPL.matrix);
+          });
+          obInst.instanceMatrix.needsUpdate = true;
+          g.add(obInst);
+        }
+
+        // 4. Cyprès élancés vert sombre (InstancedMesh)
+        if (cypresses.length > 0) {
+          const cypMat = new THREE.MeshStandardMaterial({ color: 0x244225, roughness: 0.92 });
+          const cypInst = new THREE.InstancedMesh(new THREE.ConeGeometry(1.55, 11.5, 7), cypMat, cypresses.length);
+          cypresses.forEach((cy, idx) => {
+            dummyPL.position.set(cy.x, 5.75 * cy.s, cy.z);
+            dummyPL.rotation.set(0, idx * 0.7, 0);
+            dummyPL.scale.setScalar(cy.s);
+            dummyPL.updateMatrix();
+            cypInst.setMatrixAt(idx, dummyPL.matrix);
+          });
+          cypInst.instanceMatrix.needsUpdate = true;
+          g.add(cypInst);
+        }
         break;
       }
 

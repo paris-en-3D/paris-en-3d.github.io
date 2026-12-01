@@ -2784,6 +2784,248 @@ body.cinema-preview-active .zone-pill {
   }
 }
 
+/* Favoris d'itinéraires (stockage local navigateur) */
+.itinerary-fav-btn.active {
+  background: rgba(229, 185, 108, 0.22);
+  border-color: rgba(229, 185, 108, 0.65);
+  color: var(--gold-bright);
+}
+
+.itinerary-favorites-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.itinerary-favorites-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.favorite-route-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  border-radius: 10px;
+  background: rgba(229, 185, 108, 0.08);
+  border: 1px solid rgba(229, 185, 108, 0.28);
+  overflow: hidden;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.favorite-route-row:hover,
+.favorite-route-row.active {
+  background: rgba(229, 185, 108, 0.16);
+  border-color: rgba(229, 185, 108, 0.6);
+}
+
+.favorite-route-main {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.favorite-route-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.favorite-route-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--gold-bright);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.favorite-route-meta {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.favorite-route-stops {
+  margin: 3px 0 0;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.favorite-remove-btn {
+  width: 30px;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.favorite-remove-btn:hover {
+  background: rgba(220, 75, 75, 0.22);
+  color: #ffb4b4;
+}
+
+/* Stations de Métro 3D (badge bouton + tooltip RATP) */
+.metro-m-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #f6cc36;
+  color: #153466;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.metro-hover-tooltip {
+  position: fixed;
+  z-index: 45;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 14px));
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(13, 18, 30, 0.94);
+  border: 1px solid rgba(246, 204, 54, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: #f8f2e4;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.metro-hover-tooltip[hidden] {
+  display: none;
+}
+
+.metro-tip-m {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f6cc36;
+  color: #153466;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.metro-tip-lines {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.metro-line-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Alternative Métro dans la feuille de route d'itinéraire (> 15 min à pied) */
+.leg-metro-alt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(21, 52, 102, 0.28);
+  border: 1px solid rgba(246, 204, 54, 0.32);
+}
+
+.leg-metro-alt-lines {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.metro-alt-arrow {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+}
+
+.leg-metro-alt-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.leg-metro-alt-text strong {
+  font-size: 0.74rem;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leg-metro-alt-text small {
+  font-size: 0.68rem;
+  color: #f6cc36;
+}
+
+@media (max-width: 1580px) {
+  .top-hud {
+    gap: 6px;
+    padding: 6px 10px;
+  }
+  .kbd-hint,
+  .brand-subtitle {
+    display: none;
+  }
+  .solar-slider-wrap {
+    width: 118px;
+  }
+  .chip-btn {
+    padding: 6px 9px;
+    font-size: 0.75rem;
+  }
+  .seg-btn {
+    padding: 5px 9px;
+    font-size: 0.76rem;
+  }
+}
+
+@media (max-width: 1460px) {
+  .perf-pill,
+  #btn-quick-hop {
+    display: none;
+  }
+}
+
 @media (max-width: 780px) {
   .top-hud {
     padding: 8px 10px;

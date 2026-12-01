@@ -618,7 +618,9 @@ export function createTourSystem({
     ui.tourIconPlay.hidden = playing;
     ui.tourIconPause.hidden = !playing;
     ui.tourPlayLabel.textContent = !active
-      ? t('btnTourPlay')
+      ? (state.activeIndex >= 0 && currentPois[state.activeIndex]
+          ? t('btnTourPlayFrom', { i: state.activeIndex + 1 })
+          : t('btnTourPlay'))
       : state.isPaused
         ? t('btnTourResume')
         : t('btnTourPause');
@@ -813,7 +815,15 @@ export function createTourSystem({
 
   function updateSidebarSelection() {
     listButtons.forEach((btn, idx) => {
-      btn.classList.toggle('active', idx === state.activeIndex);
+      const isAct = idx === state.activeIndex;
+      btn.classList.toggle('active', isAct);
+      if (isAct && ui.poiList && ui.poiList.scrollHeight > ui.poiList.clientHeight) {
+        const targetTop = Math.max(
+          0,
+          btn.offsetTop - ui.poiList.offsetTop - (ui.poiList.clientHeight - btn.offsetHeight) * 0.5
+        );
+        ui.poiList.scrollTo({ top: targetTop, behavior: 'smooth' });
+      }
     });
     const total = currentPois.length;
     ui.tourCounter.textContent =
@@ -1087,7 +1097,8 @@ export function createTourSystem({
 
   function toggleAutoTourPlay() {
     if (!state.isAutoTour) {
-      playAutoStep(-2);
+      const startIndex = state.activeIndex >= 0 && currentPois[state.activeIndex] ? state.activeIndex : -2;
+      playAutoStep(startIndex);
       return;
     }
 
@@ -1220,6 +1231,7 @@ export function createTourSystem({
     }
     state.activeIndex = -1;
     updateSidebarSelection();
+    updateAudioUI();
   }
 
   function selectPoi(index) {
@@ -1232,6 +1244,7 @@ export function createTourSystem({
     const poi = currentPois[wrapped];
     state.activeIndex = wrapped;
     updateSidebarSelection();
+    updateAudioUI();
     showPoiCard(poi, wrapped);
 
     if (controller.state.mode === 'fps') {

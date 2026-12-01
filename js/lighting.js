@@ -9,10 +9,13 @@ import { t as tr, isEn } from './i18n.js';
  */
 
 function createSkyDome() {
-  const skyGeo = new THREE.SphereGeometry(9500, 32, 20);
+  // Rayon 4800 m (< camera.far même en mode Éco 7800 m) + depthTest: false & renderOrder -1000
+  // pour que le dôme céleste ne soit jamais clippé par le far-plane tout en restant derrière toute la scène.
+  const skyGeo = new THREE.SphereGeometry(4800, 32, 20);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
+    depthTest: false,
     uniforms: {
       uTopColor: { value: new THREE.Color(0x2866b0) },
       uHorizonColor: { value: new THREE.Color(0xcde2f7) },
@@ -76,7 +79,8 @@ function createSkyDome() {
   });
 
   const dome = new THREE.Mesh(skyGeo, skyMat);
-  dome.renderOrder = -1;
+  dome.renderOrder = -1000;
+  dome.frustumCulled = false;
   return { dome, skyMat };
 }
 

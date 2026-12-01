@@ -175,6 +175,10 @@
         <button type="button" class="seg-btn lang-btn" data-lang="en" aria-pressed="false" title="English">EN</button>
       </div>
       <span class="kbd-hint" id="hint-movement"><kbd>C</kbd> <span data-i18n="shortcutCamera">Caméra</span></span>
+      <button type="button" id="btn-toggle-metro" class="chip-btn active" aria-pressed="true" title="Afficher ou masquer les stations de métro">
+        <span class="metro-m-icon" aria-hidden="true">M</span>
+        <span data-i18n="btnMetro">Métro</span>
+      </button>
       <button type="button" id="btn-toggle-markers" class="chip-btn active" aria-pressed="true" data-i18n="btnMarkers" title="Afficher ou masquer les repères 3D">
         Repères
       </button>
@@ -360,6 +364,10 @@
       <!-- Onglet 1 : Parcours clés en main -->
       <div id="panel-itinerary-presets" role="tabpanel" aria-labelledby="tab-itinerary-presets">
         <div class="itinerary-panel-inner">
+          <div id="itinerary-favorites-box" class="itinerary-favorites-box" hidden>
+            <p class="eyebrow" data-i18n="itinFavoritesEyebrow">★ Mes parcours favoris</p>
+            <div id="itinerary-favorites-list" class="itinerary-favorites-list"></div>
+          </div>
           <p class="itinerary-intro" data-i18n="itinIntro">
             Choisis un parcours demi-journée ou journée complète : Paris 3D trace le chemin piéton réel rue par rue.
           </p>
@@ -404,8 +412,20 @@
         </div>
       </div>
 
-      <!-- Résultat dynamique : KPIs, jauge, suggestions "Sur votre chemin", étapes & actions -->
+      <!-- Résultat dynamique : actions en haut, KPIs, jauge, suggestions "Sur votre chemin" & étapes -->
       <div id="itinerary-result-box" class="itinerary-result-box" hidden>
+        <div class="itinerary-actions-grid">
+          <button type="button" id="btn-itinerary-preview" class="nav-btn primary itinerary-action-full">
+            <span data-i18n="itinPreviewStart">Prévisualiser ma journée en 3D</span>
+          </button>
+          <a id="btn-itinerary-gmaps" class="nav-btn itinerary-gmaps-link" href="#" target="_blank" rel="noopener noreferrer" data-i18n="itinGmaps">
+            Google Maps (à pied) ↗
+          </a>
+          <button type="button" id="btn-itinerary-fav" class="nav-btn itinerary-fav-btn" aria-pressed="false" data-i18n="itinFavAdd">
+            ☆ Ajouter aux favoris
+          </button>
+        </div>
+
         <div id="itinerary-summary-metrics" class="itinerary-summary-metrics"></div>
 
         <div id="itinerary-suggestions-box" class="itinerary-suggestions-box" hidden>
@@ -426,17 +446,6 @@
         </div>
         <div id="itinerary-steps-list" class="itinerary-steps-list"></div>
 
-        <div class="itinerary-actions-grid">
-          <button type="button" id="btn-itinerary-preview" class="nav-btn primary itinerary-action-full">
-            <span data-i18n="itinPreviewStart">Prévisualiser ma journée en 3D</span>
-          </button>
-          <a id="btn-itinerary-gmaps" class="nav-btn itinerary-gmaps-link" href="#" target="_blank" rel="noopener noreferrer" data-i18n="itinGmaps">
-            Google Maps (à pied) ↗
-          </a>
-          <button type="button" id="btn-itinerary-share" class="nav-btn" data-i18n="itinShare">
-            Copier le lien
-          </button>
-        </div>
         <button type="button" id="btn-itinerary-clear" class="itinerary-clear-link" data-i18n="itinClear">
           Effacer le tracé 3D
         </button>
