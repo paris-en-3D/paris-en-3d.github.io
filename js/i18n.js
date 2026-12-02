@@ -15,7 +15,7 @@ const UI_STRINGS = {
   fr: {
     pageTitle: 'Paris 3D — Explorateur Architectural à l’Échelle Réelle',
     loadingTitle: 'Paris 3D Explorateur',
-    loadingSub: 'Échelle réelle 1:1 • 11 visites 3D complètes & 52 lieux parisiens cliquables',
+    loadingSub: 'Échelle réelle 1:1 • 13 visites 3D complètes & 51 lieux parisiens cliquables',
     loadingStatus: 'Génération de Paris, de la Seine et des monuments…',
     brandSubtitle: 'Échelle réelle 1:1',
     btnItineraries: 'Itinéraires',
@@ -129,7 +129,7 @@ const UI_STRINGS = {
   en: {
     pageTitle: 'Paris 3D — True-Scale Architectural Explorer',
     loadingTitle: 'Paris 3D Explorer',
-    loadingSub: 'True 1:1 scale • 11 full 3D guided tours & 52 clickable Paris landmarks',
+    loadingSub: 'True 1:1 scale • 13 full 3D guided tours & 51 clickable Paris landmarks',
     loadingStatus: 'Building Paris, the Seine and its landmarks…',
     brandSubtitle: 'True 1:1 scale',
     btnItineraries: 'Itineraries',

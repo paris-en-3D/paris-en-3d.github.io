@@ -1296,7 +1296,7 @@ export function buildParisWorld(scene, osmAssets = null) {
 
   const segX = 320;
   const segZ = 280;
-  const groundGeo = new THREE.PlaneGeometry(16000, 14000, segX, segZ);
+  const groundGeo = new THREE.PlaneGeometry(22000, 16000, segX, segZ);
   groundGeo.rotateX(-Math.PI * 0.5);
   const posAttr = groundGeo.attributes.position;
   const vCount = posAttr.count;
@@ -4824,39 +4824,7 @@ export function buildParisWorld(scene, osmAssets = null) {
       }
 
       case 'fondation-lv': {
-        // Fondation Louis Vuitton (Frank Gehry, 2014) : bassin-miroir à cascades, cœur « Iceberg » blanc facetté
-        // & 12 grandes voiles courbes de verre gonflées par le vent !
-        const flvPool = new THREE.Mesh(new THREE.BoxGeometry(148, 0.45, 76), matCanalWater);
-        flvPool.position.set(0, 0.22, 0);
-        g.add(flvPool);
-        addLODBox(g, 152, 0.85, 80, 0, 0.12, 0, matParisWhite);
-        // Cœur blanc « Iceberg » en gradins sculpturaux
-        addLODBox(g, 108, 17, 36, 0, 8.8, 0, matParisWhite);
-        addLODBox(g, 76, 11, 28, -8, 22, -2, matParisWhite);
-        addLODBox(g, 42, 9, 22, 24, 21, 3, matParisWhite);
-        // Géométrie de voile courbe fermée en croissant (lisible sous tous les angles à 360°)
-        const sailShape = new THREE.Shape();
-        sailShape.moveTo(-14, 0);
-        sailShape.quadraticCurveTo(0, 5.2, 14, 0);
-        sailShape.lineTo(14, 1.1);
-        sailShape.quadraticCurveTo(0, 6.4, -14, 1.1);
-        sailShape.closePath();
-        const sailGeo = new THREE.ExtrudeGeometry(sailShape, { depth: 36, bevelEnabled: false });
-        sailGeo.rotateX(Math.PI * 0.5);
-        sailGeo.translate(0, 18, 0);
-        // 12 voiles de verre gonflées entourant l'Iceberg
-        for (let s = 0; s < 12; s++) {
-          const side = s % 2 === 0 ? 1 : -1;
-          const idx = Math.floor(s / 2);
-          const sail = new THREE.Mesh(sailGeo, matGlassLOD);
-          const hScale = 0.85 + ((s * 5) % 4) * 0.14;
-          const wScale = 0.85 + (s % 3) * 0.2;
-          sail.scale.set(wScale, hScale, 1.0);
-          sail.position.set(-48 + idx * 19 + side * 4, 24 + (s % 3) * 3.5, side * (16 + (idx % 2) * 5));
-          sail.rotation.set(side * -0.24, (idx - 2.5) * 0.16 + (side < 0 ? Math.PI : 0), side * ((idx % 3) - 1) * 0.14);
-          sail.castShadow = true;
-          g.add(sail);
-        }
+        // Monument complet #12 modélisé en haute fidélité dans js/monuments/fondation-lv.js
         break;
       }
 

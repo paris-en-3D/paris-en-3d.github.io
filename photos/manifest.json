@@ -2061,6 +2061,178 @@
         "caption": "Les Noces de Cana (1563) de Paul Véronèse, la plus grande toile du Louvre (67 m²)",
         "credit": "Wikimedia Commons (Paul Véronèse) • Domaine public"
       }
+    ],
+    "fondation-lv/flv-parvis-cascade": [
+      {
+        "file": "photos/fondation-lv/flv-parvis-cascade-01.webp",
+        "badge": "Cascade & Bassin",
+        "caption": "Les gradins d’eau scintillants de la cascade devant la Fondation Louis Vuitton",
+        "credit": "Wikimedia Commons (Rémih) • CC BY-SA 4.0"
+      },
+      {
+        "file": "photos/fondation-lv/flv-iceberg-ductal-01.webp",
+        "badge": "Bassin-miroir",
+        "caption": "La cascade et les murs blancs face aux arbres du bois de Boulogne",
+        "credit": "Wikimedia Commons (Gabriel Fernandes) • CC BY-SA 2.0"
+      }
+    ],
+    "fondation-lv/flv-douze-voiles": [
+      {
+        "file": "photos/fondation-lv/intro-02.webp",
+        "badge": "Voiles & Bois",
+        "caption": "Détail d’une voile de verre et de sa poutre en bois lamellé-collé au-dessus du bois de Boulogne",
+        "credit": "Wikimedia Commons (Jean-Pierre Dalbéra) • CC BY 2.0"
+      }
+    ],
+    "fondation-lv/flv-iceberg-ductal": [
+      {
+        "file": "photos/fondation-lv/flv-iceberg-ductal-01.webp",
+        "badge": "Ductal blanc",
+        "caption": "Les parois blanches en béton fibré Ductal surplombant la cascade",
+        "credit": "Wikimedia Commons (Gabriel Fernandes) • CC BY-SA 2.0"
+      }
+    ],
+    "fondation-lv/flv-auditorium-grotte": [
+      {
+        "file": "photos/fondation-lv/flv-auditorium-grotte-01.webp",
+        "badge": "Hall cathédrale",
+        "caption": "Le grand hall d’accueil de Frank Gehry baigné de lumière naturelle",
+        "credit": "Wikimedia Commons (Gerda Arendt) • CC BY-SA 4.0"
+      }
+    ],
+    "fondation-lv/flv-terrasses": [
+      {
+        "file": "photos/fondation-lv/flv-terrasses-01.webp",
+        "badge": "Terrasses",
+        "caption": "Vue panoramique depuis les terrasses hautes sous la charpente vers La Défense",
+        "credit": "Wikimedia Commons (Gerda Arendt) • CC BY-SA 4.0"
+      }
+    ],
+    "fondation-lv/flv-bois-boulogne": [
+      {
+        "file": "photos/fondation-lv/intro-02.webp",
+        "badge": "Aujourd’hui",
+        "caption": "La canopée du bois de Boulogne et du Jardin d’Acclimatation vue depuis la Fondation",
+        "credit": "Wikimedia Commons (Jean-Pierre Dalbéra) • CC BY 2.0"
+      },
+      {
+        "file": "photos/fondation-lv/flv-bois-boulogne-01.webp",
+        "badge": "Archive 1924",
+        "caption": "Cavaliers dans une allée du bois de Boulogne (Agence Rol, 1924)",
+        "credit": "Wikimedia Commons (BnF / Agence Rol) • Domaine public"
+      }
+    ],
+    "la-defense/intro": [
+      {
+        "file": "photos/la-defense/intro-01.webp",
+        "badge": "La Défense",
+        "caption": "La Grande Arche et la skyline des tours sur le parvis de La Défense",
+        "credit": "Wikimedia Commons (Cristian Bortes from Cluj-Napoca, Romania) • CC BY 2.0"
+      }
+    ],
+    "la-defense/def-grande-arche": [
+      {
+        "file": "photos/la-defense/def-grande-arche-01.webp",
+        "badge": "Grande Arche",
+        "caption": "La Grande Arche de la Fraternité en marbre blanc et verre (110 m)",
+        "credit": "Wikimedia Commons (Remontees) • CC BY-SA 4.0"
+      }
+    ],
+    "la-defense/def-nuage-ascenseurs": [
+      {
+        "file": "photos/la-defense/def-nuage-ascenseurs-01.webp",
+        "badge": "Le Nuage",
+        "caption": "Le Nuage suspendu et les ascenseurs panoramiques sous la Grande Arche",
+        "credit": "Wikimedia Commons (Jakub Szypulka) • CC BY-SA 3.0"
+      }
+    ],
+    "la-defense/def-cnit": [
+      {
+        "file": "photos/la-defense/def-cnit-01.webp",
+        "badge": "CNIT 1958",
+        "caption": "La spectaculaire voûte triangulaire en béton blanc du CNIT",
+        "credit": "Wikimedia Commons (Paul.schrepfer) • CC BY 4.0"
+      }
+    ],
+    "la-defense/def-skyline-tours": [
+      {
+        "file": "photos/la-defense/def-skyline-tours-01.webp",
+        "badge": "Skyline",
+        "caption": "La skyline des gratte-ciels de La Défense (Tour First, Hekla, Majunga…)",
+        "credit": "Wikimedia Commons (Myrabella) • CC BY-SA 3.0"
+      }
+    ],
+    "la-defense/def-calder-cesar": [
+      {
+        "file": "photos/la-defense/def-calder-cesar-01.webp",
+        "badge": "Art en plein air",
+        "caption": "L’Araignée Rouge d’Alexander Calder sur la place de La Défense",
+        "credit": "Wikimedia Commons (Chabe01) • CC BY-SA 4.0"
+      }
+    ],
+    "la-defense/def-esplanade-takis": [
+      {
+        "file": "photos/la-defense/def-esplanade-takis-01.webp",
+        "badge": "Bassin Takis",
+        "caption": "Le bassin Takis et ses signaux lumineux face à l’Axe Historique",
+        "credit": "Wikimedia Commons (Didier Descouens) • Public domain"
+      }
+    ]
+  },
+  "la-defense": {
+    "def-nuage-ascenseurs": [
+      {
+        "src": "photos/la-defense/def-nuage-ascenseurs-01.webp",
+        "caption": "La Grande Arche : façade monumentale en marbre de Carrare et verre et parvis du Nuage",
+        "captionEn": "The Grande Arche: monumental Carrara marble and glass facade and the Cloud forecourt",
+        "credit": "Tognopop — CC0 (Wikimedia Commons)"
+      }
+    ],
+    "def-skyline-tours": [
+      {
+        "src": "photos/la-defense/def-skyline-tours-01.webp",
+        "caption": "La skyline de La Défense : Tour First (231 m), Hekla, Majunga et Cœur Défense",
+        "captionEn": "La Défense skyline: Tour First (231 m), Hekla, Majunga and Cœur Défense",
+        "credit": "Arthur Weidmann — CC BY-SA 4.0 (Wikimedia Commons)"
+      },
+      {
+        "src": "photos/la-defense/def-skyline-tours-02.webp",
+        "caption": "La skyline de La Défense au crépuscule depuis l'Axe Historique",
+        "captionEn": "La Défense skyline at twilight along the Historical Axis",
+        "credit": "Wikimedia Commons — CC BY-SA"
+      }
+    ],
+    "def-calder-cesar": [
+      {
+        "src": "photos/la-defense/def-calder-cesar-01.webp",
+        "caption": "Le musée à ciel ouvert du parvis et la statue historique La Défense de Paris (Barrias, 1883)",
+        "captionEn": "The open-air sculpture plaza and the historic La Défense de Paris statue (Barrias, 1883)",
+        "credit": "Guilhem Vellut from Paris, France — CC BY 2.0 (Wikimedia Commons)"
+      }
+    ],
+    "def-esplanade-takis": [
+      {
+        "src": "photos/la-defense/def-esplanade-takis-01.webp",
+        "caption": "L'Esplanade de La Défense et l'Axe Historique vers l'Arc de Triomphe",
+        "captionEn": "The Esplanade de La Défense and the Historical Axis toward the Arc de Triomphe",
+        "credit": "Bretwa — CC BY-SA 4.0 (Wikimedia Commons)"
+      }
+    ],
+    "def-grande-arche": [
+      {
+        "src": "photos/la-defense/def-grande-arche-01.webp",
+        "caption": "La Grande Arche de la Fraternité (110 m, marbre blanc et verre) dans l'axe de l'Esplanade",
+        "captionEn": "The Grande Arche de la Fraternité (110 m, white marble and glass) along the Esplanade axis",
+        "credit": "Wikimedia Commons — CC BY-SA"
+      }
+    ],
+    "def-cnit": [
+      {
+        "src": "photos/la-defense/def-cnit-01.webp",
+        "caption": "Le CNIT (1958, à gauche) et le parvis de La Défense face aux tours",
+        "captionEn": "The CNIT (1958, left) and the La Défense forecourt facing the towers",
+        "credit": "Guilhem Vellut — CC BY 2.0 (Wikimedia Commons)"
+      }
     ]
   }
 }

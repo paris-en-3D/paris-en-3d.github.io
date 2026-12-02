@@ -496,6 +496,14 @@
       "era": "1607 – 1612 • Henry IV & Île de la Cité",
       "summary": "The second royal square commissioned by Henry IV right after Place des Vosges—and named for the Dauphin, future King Louis XIII—Place Dauphine forms a tranquil chestnut-shaded triangle at the western tip of the Île de la Cité. Immediately below it, behind the statue of Henry IV, the romantic Square du Vert-Galant juts out into the Seine like the prow of a ship.",
       "anecdote": "Surrealist writer André Breton called Place Dauphine 'one of the most deeply secluded spots in existence,' while actors Simone Signoret and Yves Montand lived together for many years at number 15, right above the local pétanque players."
+    },
+    "la-defense": {
+      "name": "La Défense & the Grande Arche",
+      "shortName": "La Défense",
+      "district": "West of Paris • Historical Axis",
+      "era": "1958 – 2024 • Grande Arche, CNIT & Skyline",
+      "summary": "Europe's largest business district, extending the Historical Axis straight beyond the Arc de Triomphe and the Champs-Élysées. Around the 110-meter white marble Grande Arche and the triangular vault of the CNIT rises a dramatic skyline of glass skyscrapers (Tour First at 231 m, Hekla at 220 m, Majunga, Total Coupole) and an open-air contemporary art museum.",
+      "anecdote": "The Grande Arche is so vast that Notre-Dame Cathedral could fit inside its hollow center, and from the Takis Basin the Historical Axis aligns in one straight line with the Arc de Triomphe, Place de la Concorde, and the Louvre!"
     }
   },
   "presets": {
@@ -1396,6 +1404,128 @@
         }
       },
       "finale": "Our guided tour of the Musée d'Orsay ends here. Feel free to explore Paris at your own pace, switch monuments in the top bar, or adjust the path of the sun."
+    },
+    "fondation-lv": {
+      "intro": {
+        "title": "Fondation Louis Vuitton — 360° Flyover",
+        "era": "2008 – 2014 • Frank Gehry",
+        "location": "Bois de Boulogne • Jardin d'Acclimatation",
+        "history": "Opened in October 2014 on the edge of the Jardin d'Acclimatation in the Bois de Boulogne, the Fondation Louis Vuitton is a shimmering vessel of glass and white concrete designed by architect Frank Gehry. Twelve towering translucent glass sails billow around a sculpted white core known as the Iceberg.",
+        "anecdote": "To engineer its twelve sails made of 3,600 curved glass panels—nearly every one unique—the architects adapted aerospace software and tested scale models in a wind tunnel!",
+        "voiceover": "Welcome to the Bois de Boulogne, in front of the Fondation Louis Vuitton. Opened in 2014 and designed by architect Frank Gehry, this contemporary vessel pairs the lightness of billowing glass with the sculptural strength of its white core, known as the Iceberg. Its twelve translucent sails mirror the sky and the surrounding forest above a cascading reflecting pool. Let us now explore its six key stops, from the glass sails to the panoramic terraces overlooking the Bois de Boulogne."
+      },
+      "pois": {
+        "flv-parvis-cascade": {
+          "shortTitle": "Forecourt, Pool & Cascade",
+          "title": "The Forecourt, Reflecting Pool and Cascade",
+          "era": "2014 • Water & Light",
+          "location": "Northeast Facade • Main Entrance",
+          "history": "The Foundation appears to float on a 150-meter reflecting pool that visually doubles the height of its glass sails. On the eastern side, a twelve-step monumental waterfall cascades down from the Grotto toward the entrance forecourt, filling the arrival with the gentle sound of flowing water.",
+          "anecdote": "Frank Gehry wanted visitors to literally cross a sheet of water to enter the museum, as if stepping aboard a great sailing ship moored along the Bois de Boulogne."
+        },
+        "flv-douze-voiles": {
+          "shortTitle": "The 12 Glass Sails",
+          "title": "The Twelve Great Glass Sails",
+          "era": "3,600 curved panels • 46 m",
+          "location": "Outer Envelope • Wood & Steel",
+          "history": "Spanning 13,500 square meters of glazed surface, the twelve translucent glass sails rise up to 46 meters high. They are supported by a dramatic hybrid structure combining golden glulam larch beams and stainless-steel tripods.",
+          "anecdote": "Each glass panel is fritted with a delicate white dot pattern that filters sunlight, protects the artworks, and allows the vessel to glow like a pearlescent lantern after nightfall."
+        },
+        "flv-iceberg-ductal": {
+          "shortTitle": "The White Ductal Iceberg",
+          "title": "The Iceberg: White Core of the 11 Galleries",
+          "era": "19,000 Ductal panels • Fiber concrete",
+          "location": "West Prow & Central Volumes",
+          "history": "Beneath the transparent sails rises the Iceberg: a faceted cluster of tilted white volumes housing eleven exhibition galleries. Its facades are clad in 19,000 custom-molded panels of Ductal, an ultra-high-performance white fiber-reinforced concrete.",
+          "anecdote": "No two major walls of the Iceberg are identical: this fragmented geometry creates soaring skylights and unexpected visual dialogues between each contemporary art gallery."
+        },
+        "flv-auditorium-grotte": {
+          "shortTitle": "Hall & Grotto Auditorium",
+          "title": "The Entrance Hall and Auditorium",
+          "era": "Acoustics & Contemporary Art",
+          "location": "Interior • Pool Level",
+          "history": "The cathedral-like entrance hall links staircases, walkways, and galleries bathed in shifting natural light. Beyond it, the modular 350-seat auditorium opens through a vast glass wall directly onto the waterfall and reflecting pool.",
+          "anecdote": "The auditorium hosts everything from classical piano recitals to contemporary sound installations, featuring tunable acoustics crafted by Japanese master acoustician Yasuhisa Toyota."
+        },
+        "flv-terrasses": {
+          "shortTitle": "Panoramic Terraces",
+          "title": "The Panoramic Rooftop Terraces",
+          "era": "Belvederes • +32 m high",
+          "location": "Iceberg Rooftops • Beneath the Sails",
+          "history": "Atop the Iceberg, a sequence of timber terraces linked by outdoor stairs lets visitors stroll right through the timber-and-steel rigging of the glass sails. The panorama sweeps across the Bois de Boulogne canopy, La Défense to the west, and the Eiffel Tower to the east.",
+          "anecdote": "From these upper decks you best appreciate Frank Gehry's structural feat, standing arm's length from the curving larch beams and steel struts tensioned against the sky."
+        },
+        "flv-bois-boulogne": {
+          "shortTitle": "Bois de Boulogne & Garden",
+          "title": "The Bois de Boulogne and Jardin d'Acclimatation",
+          "era": "846 hectares • Second Empire (Haussmann)",
+          "location": "Forest Setting • 16th Arrondissement",
+          "history": "A former royal hunting forest redesigned under Napoleon III by Baron Haussmann and engineer Adolphe Alphand, the Bois de Boulogne spans 846 hectares of oak woods, lakes, and bridle paths. The Foundation engages directly with the neighboring Jardin d'Acclimatation and the sweeping Lac Inférieur.",
+          "anecdote": "In 1860, Napoleon III inaugurated the Jardin d'Acclimatation right beside the Foundation's current site; more than 150 years later, Gehry's glass sails continue that tradition of promenade and wonder."
+        }
+      },
+      "finale": "That concludes our guided tour of the Fondation Louis Vuitton. Feel free to explore Paris at your own pace, pick another landmark in the top bar, or move the sun across the sky."
+    },
+    "la-defense": {
+      "intro": {
+        "title": "La Défense & the Grande Arche — 360° Flyover",
+        "era": "1958 – 2024 • Europe's Leading Business District",
+        "location": "Historical Axis • West of Paris",
+        "history": "Set in the exact extension of the Louvre, the Champs-Élysées, and the Arc de Triomphe, La Défense is Europe's premier business district. Around its vast pedestrian esplanade rise the 110-meter Grande Arche, the vaulted CNIT, and nearly seventy contemporary glass skyscrapers.",
+        "anecdote": "The Grande Arche is so colossal that Notre-Dame de Paris could fit entirely within its central void! It is deliberately rotated 6.3 degrees off the Historical Axis to clear the underground RER tunnels and heighten perspective depth.",
+        "voiceover": "Welcome to La Défense, the monumental contemporary district crowning Paris's Historical Axis west of the Arc de Triomphe. Anchored by the 110-meter white marble Grande Arche, the district unites the pioneering vault of the CNIT, the 231-meter Tour First, and a remarkable open-air modern art museum. Let us now explore its six landmark stops, from the Grande Arche all the way to the illuminated Takis Basin."
+      },
+      "pois": {
+        "def-grande-arche": {
+          "shortTitle": "The Grande Arche (110 m)",
+          "title": "The Grande Arche de la Fraternité",
+          "era": "1989 • Johan Otto von Spreckelsen",
+          "location": "Parvis de La Défense • 110 m tall",
+          "history": "Inaugurated for the bicentennial of the French Revolution in 1989, the Grande Arche is a near-perfect 110-meter cube clad in white Carrara marble and blue-grey glass. Its two lateral walls house 35 floors of offices crowned by a panoramic rooftop terrace.",
+          "anecdote": "Danish architect Johan Otto von Spreckelsen envisioned it as a window open to the world—directly answering the Arc de Triomphe, visible nearly five kilometers straight down the axis."
+        },
+        "def-nuage-ascenseurs": {
+          "shortTitle": "The Cloud & Glass Lifts",
+          "title": "The 'Cloud' Canopy and Panoramic Elevators",
+          "era": "1989 • Peter Rice & Paul Andreu",
+          "location": "Central Void of the Grande Arche",
+          "history": "Suspended thirty meters above the grand marble staircase, the 'Cloud' is a light canopy of Teflon-coated fiberglass held aloft by steel cables. Just behind it rises the open steel pylon of the all-glass panoramic lifts whisking visitors up to the 110-meter roof.",
+          "anecdote": "Designed by British structural engineer Peter Rice, the Cloud also serves a practical purpose: breaking the fierce winds that funnel through the Arche and bringing human scale to the vast forecourt."
+        },
+        "def-cnit": {
+          "shortTitle": "The CNIT Vault",
+          "title": "The CNIT: 1958 Concrete Engineering Icon",
+          "era": "1958 • Camelot, de Mailly & Zehrfuss",
+          "location": "Northeast of the Forecourt",
+          "history": "The very first building raised on the site in 1958, the Centre of New Industries and Technologies boasts what was then the world's largest self-supporting concrete vault: an equilateral triangle spanning 218 meters on just three corner supports.",
+          "anecdote": "Its vast double-shell white concrete vault is only a few centimeters thick in places—an engineering marvel by Nicolas Esquillan inspired by an eggshell!"
+        },
+        "def-skyline-tours": {
+          "shortTitle": "The Skyscraper Skyline (231 m)",
+          "title": "Tour First, Hekla, Majunga & the Skyline",
+          "era": "1974 – 2024 • Glass Skyscrapers",
+          "location": "North & South Banks of the Esplanade",
+          "history": "Flanking both sides of the Esplanade rises continental Europe's most dramatic skyline: Tour First soaring to 231 meters, Jean Nouvel's faceted Tour Hekla at 220 meters, Majunga, Total Coupole, T1, Granite, Saint-Gobain, and Cœur Défense.",
+          "anecdote": "After nightfall, tens of thousands of lit office windows and glowing crowns transform La Défense into a Parisian Manhattan visible all the way from the Eiffel Tower."
+        },
+        "def-calder-cesar": {
+          "shortTitle": "Calder & César's Thumb",
+          "title": "Calder's Red Spider & César's Giant Thumb",
+          "era": "1965 / 1976 • Open-Air Museum",
+          "location": "Place de La Défense",
+          "history": "La Défense is home to nearly seventy monumental outdoor contemporary artworks. Among the most famous are Alexander Calder's 15-meter steel stabile 'The Red Spider' and César's 12-meter cast bronze 'Thumb'.",
+          "anecdote": "To sculpt his monumental Thumb, César made a precise mold of his own thumb before enlarging it via pantograph into eighteen tons of bronze!"
+        },
+        "def-esplanade-takis": {
+          "shortTitle": "Esplanade & Takis Basin",
+          "title": "The Esplanade, Takis Basin & Historical Axis",
+          "era": "1987 • Perspective Toward the Arc de Triomphe",
+          "location": "East End • Facing Paris",
+          "history": "Stretching nearly a kilometer as a fully pedestrian deck above underground roadways, the Esplanade culminates at the reflecting pool by Greek artist Takis, filled with forty-nine colorful luminous signals swaying in the breeze toward the Arc de Triomphe.",
+          "anecdote": "From the edge of the Takis Basin, your gaze aligns in one unbroken eight-kilometer straight line across the Arc de Triomphe, the Champs-Élysées, the Concorde Obelisk, and the Louvre Pyramid!"
+        }
+      },
+      "finale": "That concludes our guided tour of La Défense and the Grande Arche. Feel free to explore Paris at your own pace, pick another landmark in the top bar, or move the sun across the sky."
     }
   }
 }

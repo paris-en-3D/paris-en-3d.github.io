@@ -13,6 +13,8 @@ import { buildLouvreMonument } from './monuments/louvre.js';
 import { buildGrandPalaisMonument } from './monuments/grand-palais.js';
 import { buildPompidouMonument } from './monuments/pompidou.js';
 import { buildOrsayMonument } from './monuments/orsay.js';
+import { buildFondationLVMonument } from './monuments/fondation-lv.js';
+import { buildLaDefenseMonument } from './monuments/la-defense.js';
 import { buildChampsElyseesAxe } from './monuments/champs-elysees.js';
 import { createLightingSystem } from './lighting.js';
 import { createCameraController } from './controls.js';
@@ -291,6 +293,14 @@ async function initApp() {
   setLoading(91, 'Érection du Musée d’Orsay, de ses horloges monumentales et de la Galerie des Impressionnistes…');
   const orsay = buildOrsayMonument(scene);
 
+  // 4f5. Monument complet #12 : La Fondation Louis Vuitton (Frank Gehry) & Le Bois de Boulogne
+  setLoading(92, 'Déploiement de la Fondation Louis Vuitton, de ses 12 voiles de verre et du Bois de Boulogne…');
+  const fondationLV = buildFondationLVMonument(scene);
+
+  // 4f6. Monument complet #13 : La Défense, Grande Arche (110 m), CNIT & Skyline des gratte-ciels
+  setLoading(93, 'Élévation de la Grande Arche de La Défense, du CNIT et de la skyline des tours…');
+  const laDefense = buildLaDefenseMonument(scene);
+
   // 4g. Axe Historique complet : Avenue des Champs-Élysées → Rond-Point → Jardins, Palais & Concorde
   setLoading(93, "Déploiement de l'Avenue des Champs-Élysées jusqu'à la Concorde…");
   const champsElysees = buildChampsElyseesAxe(scene);
@@ -307,6 +317,8 @@ async function initApp() {
     'grand-palais': grandPalais,
     'pompidou': pompidou,
     'orsay': orsay,
+    'fondation-lv': fondationLV,
+    'la-defense': laDefense,
   };
 
   // 4. Système solaire & ombres dynamiques
@@ -385,6 +397,8 @@ async function initApp() {
     grandPalais,
     pompidou,
     orsay,
+    fondationLV,
+    laDefense,
     livingWorld,
     ui,
   });
@@ -528,7 +542,9 @@ async function initApp() {
     'louvre': 'grand-palais',
     'grand-palais': 'pompidou',
     'pompidou': 'orsay',
-    'orsay': 'saint-eustache',
+    'orsay': 'fondation-lv',
+    'fondation-lv': 'la-defense',
+    'la-defense': 'saint-eustache',
   };
 
   function syncActiveMonumentLabels() {
@@ -630,29 +646,7 @@ async function initApp() {
   ui.btnCloseMonuments.addEventListener('click', () => setMonumentsDrawerOpen(false));
   ui.btnQuickHop.addEventListener('click', () => {
     setMonumentsDrawerOpen(false);
-    const nextId =
-      activeMonumentId === 'saint-eustache'
-        ? 'tour-eiffel'
-        : activeMonumentId === 'tour-eiffel'
-          ? 'arc-de-triomphe'
-          : activeMonumentId === 'arc-de-triomphe'
-            ? 'palais-garnier'
-            : activeMonumentId === 'palais-garnier'
-              ? 'notre-dame'
-              : activeMonumentId === 'notre-dame'
-                ? 'sacre-coeur'
-                : activeMonumentId === 'sacre-coeur'
-                  ? 'pantheon'
-                  : activeMonumentId === 'pantheon'
-                    ? 'louvre'
-                    : activeMonumentId === 'louvre'
-                      ? 'grand-palais'
-                      : activeMonumentId === 'grand-palais'
-                        ? 'pompidou'
-                        : activeMonumentId === 'pompidou'
-                          ? 'orsay'
-                          : 'saint-eustache';
-    selectMonument(nextId);
+    selectMonument(QUICK_HOP_NEXT[activeMonumentId] || 'saint-eustache');
   });
 
   ui.btnModeOrbit.addEventListener('click', () => controller.setMode('orbit'));
@@ -787,6 +781,8 @@ async function initApp() {
     grandPalais.update(dt, nf, gg, activeMonumentId === 'grand-palais');
     pompidou.update(dt, nf, gg, activeMonumentId === 'pompidou');
     orsay.update(dt, nf, gg, activeMonumentId === 'orsay');
+    fondationLV.update(dt, nf, gg, activeMonumentId === 'fondation-lv');
+    laDefense.update(dt, nf, gg, activeMonumentId === 'la-defense');
     champsElysees.update(dt, nf, camera.position);
     parisWorld.update(dt, nf, sunDir, scene.fog.color, scene.fog.density);
     livingWorld.update(dt, nf, activeMonumentId);

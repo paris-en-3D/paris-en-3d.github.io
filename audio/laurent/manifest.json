@@ -1,7 +1,7 @@
 {
   "voiceName": "Laurent",
   "voiceId": "k2OV0aefDPCq8foI",
-  "generatedAt": "2026-12-01T05:43:50+00:00",
+  "generatedAt": "2026-12-01T17:53:16+00:00",
   "tracks": {
     "saint-eustache/intro": {
       "file": "audio/laurent/saint-eustache/intro.mp3",
@@ -507,6 +507,86 @@
       "file": "audio/laurent/orsay/finale.mp3",
       "duration": 9.68,
       "sha1": "1b2a0c6ddd5baf9d61b16f02ca5f7e99fbf12cfe"
+    },
+    "fondation-lv/intro": {
+      "file": "audio/laurent/fondation-lv/intro.mp3",
+      "duration": 28.2,
+      "sha1": "c07515993b6c8ffe236258a026c31c536563efe7"
+    },
+    "fondation-lv/flv-parvis-cascade": {
+      "file": "audio/laurent/fondation-lv/flv-parvis-cascade.mp3",
+      "duration": 29.46,
+      "sha1": "47c8b26004d3f71f65d1089a19514f72ff0d8bb5"
+    },
+    "fondation-lv/flv-douze-voiles": {
+      "file": "audio/laurent/fondation-lv/flv-douze-voiles.mp3",
+      "duration": 30.01,
+      "sha1": "ac5d55602d9a73c258da1815e870cc2488140660"
+    },
+    "fondation-lv/flv-iceberg-ductal": {
+      "file": "audio/laurent/fondation-lv/flv-iceberg-ductal.mp3",
+      "duration": 30.87,
+      "sha1": "3d1eaffe5ab8e8c83db2b8cccd89fd8479c915c0"
+    },
+    "fondation-lv/flv-auditorium-grotte": {
+      "file": "audio/laurent/fondation-lv/flv-auditorium-grotte.mp3",
+      "duration": 29.48,
+      "sha1": "6da671e892aff6784fe0a1732fce43ccbbab96a2"
+    },
+    "fondation-lv/flv-terrasses": {
+      "file": "audio/laurent/fondation-lv/flv-terrasses.mp3",
+      "duration": 28.65,
+      "sha1": "40552cf04be7d89c01e801d9e7c682daa4298276"
+    },
+    "fondation-lv/flv-bois-boulogne": {
+      "file": "audio/laurent/fondation-lv/flv-bois-boulogne.mp3",
+      "duration": 37.68,
+      "sha1": "1eb508fc16950b7399ff50f7009cef65a570dfb9"
+    },
+    "fondation-lv/finale": {
+      "file": "audio/laurent/fondation-lv/finale.mp3",
+      "duration": 10.08,
+      "sha1": "5a3e70b6297c47e1c09aa29a43af24f272bc3cba"
+    },
+    "la-defense/intro": {
+      "file": "audio/laurent/la-defense/intro.mp3",
+      "duration": 27.4,
+      "sha1": "7e5fb700c33c399e7dd3b920c2c4346cf9211c26"
+    },
+    "la-defense/def-grande-arche": {
+      "file": "audio/laurent/la-defense/def-grande-arche.mp3",
+      "duration": 33.65,
+      "sha1": "c8f3a5d9871d40c3c908c9a08cfaa94bfe706564"
+    },
+    "la-defense/def-nuage-ascenseurs": {
+      "file": "audio/laurent/la-defense/def-nuage-ascenseurs.mp3",
+      "duration": 29.97,
+      "sha1": "e69d2e64b1d000f25512dd651852b0c651cda167"
+    },
+    "la-defense/def-cnit": {
+      "file": "audio/laurent/la-defense/def-cnit.mp3",
+      "duration": 31.33,
+      "sha1": "0c8d979daff4746455b4eb9b9659b9e3025f77ed"
+    },
+    "la-defense/def-skyline-tours": {
+      "file": "audio/laurent/la-defense/def-skyline-tours.mp3",
+      "duration": 32.34,
+      "sha1": "a27059a364f3b65b203a6395b414a98a33f6431b"
+    },
+    "la-defense/def-calder-cesar": {
+      "file": "audio/laurent/la-defense/def-calder-cesar.mp3",
+      "duration": 27.63,
+      "sha1": "2c447882f9c8fb9130c9463e1da5768e57dbe09b"
+    },
+    "la-defense/def-esplanade-takis": {
+      "file": "audio/laurent/la-defense/def-esplanade-takis.mp3",
+      "duration": 29.6,
+      "sha1": "ec71740ceb1de03f5af1402f9b9bd624954e87ff"
+    },
+    "la-defense/finale": {
+      "file": "audio/laurent/la-defense/finale.mp3",
+      "duration": 10.36,
+      "sha1": "48955e3765dfa1e4f6355f73a5cb2ab50a18b8ea"
     }
   }
 }

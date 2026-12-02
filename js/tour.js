@@ -970,6 +970,8 @@ export function createTourSystem({
             'grand-palais': 'du Grand Palais',
             'pompidou': 'du Centre Georges-Pompidou',
             'orsay': "du Musée d'Orsay",
+            'fondation-lv': 'de la Fondation Louis Vuitton',
+            'la-defense': 'de La Défense et de la Grande Arche',
           };
           let deMonName = byId[monument.id];
           if (!deMonName) {

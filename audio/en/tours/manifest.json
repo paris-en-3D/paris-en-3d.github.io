@@ -2,7 +2,7 @@
   "voiceName": "Toby",
   "voiceId": "dME3IWyZBvmh1n1q",
   "language": "en",
-  "generatedAt": "2026-12-01T06:37:13+00:00",
+  "generatedAt": "2026-12-01T17:53:29+00:00",
   "tracks": {
     "saint-eustache/intro": {
       "file": "audio/en/tours/saint-eustache/intro.mp3",
@@ -609,6 +609,102 @@
       "duration": 10.64,
       "chars": 156,
       "hash": "f34da1bdd781a20b"
+    },
+    "fondation-lv/intro": {
+      "file": "audio/en/tours/fondation-lv/intro.mp3",
+      "duration": 30.36,
+      "chars": 486,
+      "hash": "59824e01fe3802f2"
+    },
+    "fondation-lv/flv-parvis-cascade": {
+      "file": "audio/en/tours/fondation-lv/flv-parvis-cascade.mp3",
+      "duration": 31.55,
+      "chars": 511,
+      "hash": "98eda9f11c606ccd"
+    },
+    "fondation-lv/flv-douze-voiles": {
+      "file": "audio/en/tours/fondation-lv/flv-douze-voiles.mp3",
+      "duration": 29.15,
+      "chars": 450,
+      "hash": "c35f5197cb197e91"
+    },
+    "fondation-lv/flv-iceberg-ductal": {
+      "file": "audio/en/tours/fondation-lv/flv-iceberg-ductal.mp3",
+      "duration": 31.79,
+      "chars": 477,
+      "hash": "0a7a341a3076aae2"
+    },
+    "fondation-lv/flv-auditorium-grotte": {
+      "file": "audio/en/tours/fondation-lv/flv-auditorium-grotte.mp3",
+      "duration": 29.97,
+      "chars": 462,
+      "hash": "2b638d357011c931"
+    },
+    "fondation-lv/flv-terrasses": {
+      "file": "audio/en/tours/fondation-lv/flv-terrasses.mp3",
+      "duration": 29.2,
+      "chars": 483,
+      "hash": "8d3245555b0e6e8b"
+    },
+    "fondation-lv/flv-bois-boulogne": {
+      "file": "audio/en/tours/fondation-lv/flv-bois-boulogne.mp3",
+      "duration": 39.07,
+      "chars": 567,
+      "hash": "cb0eae206a526408"
+    },
+    "fondation-lv/finale": {
+      "file": "audio/en/tours/fondation-lv/finale.mp3",
+      "duration": 10.85,
+      "chars": 177,
+      "hash": "2676cc61092d5e77"
+    },
+    "la-defense/intro": {
+      "file": "audio/en/tours/la-defense/intro.mp3",
+      "duration": 28.67,
+      "chars": 408,
+      "hash": "d20568048728fa72"
+    },
+    "la-defense/def-grande-arche": {
+      "file": "audio/en/tours/la-defense/def-grande-arche.mp3",
+      "duration": 34.27,
+      "chars": 486,
+      "hash": "133dbd45b4625da5"
+    },
+    "la-defense/def-nuage-ascenseurs": {
+      "file": "audio/en/tours/la-defense/def-nuage-ascenseurs.mp3",
+      "duration": 33.02,
+      "chars": 518,
+      "hash": "6e722d70df2473ef"
+    },
+    "la-defense/def-cnit": {
+      "file": "audio/en/tours/la-defense/def-cnit.mp3",
+      "duration": 30.91,
+      "chars": 453,
+      "hash": "0d2b510df59783e8"
+    },
+    "la-defense/def-skyline-tours": {
+      "file": "audio/en/tours/la-defense/def-skyline-tours.mp3",
+      "duration": 37.09,
+      "chars": 460,
+      "hash": "db158529509c4c5c"
+    },
+    "la-defense/def-calder-cesar": {
+      "file": "audio/en/tours/la-defense/def-calder-cesar.mp3",
+      "duration": 25.48,
+      "chars": 402,
+      "hash": "db6785e6ffc74a60"
+    },
+    "la-defense/def-esplanade-takis": {
+      "file": "audio/en/tours/la-defense/def-esplanade-takis.mp3",
+      "duration": 33.04,
+      "chars": 515,
+      "hash": "3d748627cee856f0"
+    },
+    "la-defense/finale": {
+      "file": "audio/en/tours/la-defense/finale.mp3",
+      "duration": 11.15,
+      "chars": 181,
+      "hash": "894c2e21a5850d26"
     }
   }
 }
