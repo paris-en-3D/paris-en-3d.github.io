@@ -191,6 +191,8 @@ const ui = {
   btnCruisePlay: document.getElementById('btn-cruise-play'),
   btnCruiseSpeed: document.getElementById('btn-cruise-speed'),
   btnCruiseMute: document.getElementById('btn-cruise-mute'),
+  btnCruiseSubtitles: document.getElementById('btn-cruise-subtitles'),
+  btnCruiseSubtitleClose: document.getElementById('btn-cruise-subtitle-close'),
   btnCruiseExit: document.getElementById('btn-cruise-exit'),
   cruiseTimeBtns: [...document.querySelectorAll('.cruise-time-btn[data-cruise-time]')],
 };
@@ -379,8 +381,8 @@ async function initApp() {
   let itinerary = null;
   let seineCruise = null;
   function clearActiveItineraryForTour() {
-    if (seineCruise?.state?.active) {
-      seineCruise.stop();
+    if (seineCruise?.isActive?.()) {
+      seineCruise.stop({ restoreCamera: false });
     }
     if (!itinerary) return;
     if (itinerary.state.activeRoute || itinerary.state.preview?.active) {
@@ -407,6 +409,151 @@ async function initApp() {
   // 7. Vie parisienne (Halles + Tour Eiffel / Champ-de-Mars) & Calque 3D Métro (265 stations)
   const livingWorld = createLivingWorld(scene);
   const metro = createMetroLayer({ scene, camera, domElement: ui.canvas, controller, ui });
+
+  // 7b. Balises 3D dorées cliquables pour les 13 Grands Monuments (visibles en vue carte, masquées sur le monument actif / Croisière / Repères off)
+  const GRAND_BEACON_HEIGHTS = {
+    'saint-eustache': 74,
+    'tour-eiffel': 352,
+    'arc-de-triomphe': 86,
+    'palais-garnier': 74,
+    'notre-dame': 114,
+    'sacre-coeur': 192,
+    'pantheon': 126,
+    'louvre': 66,
+    'grand-palais': 72,
+    'pompidou': 68,
+    'orsay': 64,
+    'fondation-lv': 72,
+    'la-defense': 136,
+  };
+  const grandBeaconsGroup = new THREE.Group();
+  grandBeaconsGroup.name = 'GrandMonumentBeacons3D';
+  scene.add(grandBeaconsGroup);
+
+  const beaconDiamondGeo = new THREE.OctahedronGeometry(4.8, 0);
+  const beaconRingGeo = new THREE.TorusGeometry(7.2, 0.55, 8, 28);
+  const beaconHitGeo = new THREE.SphereGeometry(14.5, 8, 6);
+  const beaconGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xf7cf74,
+    emissive: new THREE.Color(0xd99b2e),
+    emissiveIntensity: 0.72,
+    roughness: 0.24,
+    metalness: 0.78,
+  });
+  const beaconRingMat = new THREE.MeshStandardMaterial({
+    color: 0xffe49e,
+    emissive: new THREE.Color(0xe5b357),
+    emissiveIntensity: 0.85,
+    roughness: 0.22,
+    metalness: 0.7,
+  });
+  const beaconHitMat = new THREE.MeshBasicMaterial({
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+
+  const grandBeacons = [];
+  const grandBeaconHitMeshes = [];
+  MONUMENTS.filter((m) => m.status === 'detailed').forEach((mon, idx) => {
+    const baseY = GRAND_BEACON_HEIGHTS[mon.id] ?? ((mon.groundY || 0) + 72);
+    const holder = new THREE.Group();
+    holder.position.set(mon.pos.x, baseY, mon.pos.z);
+
+    const diamond = new THREE.Mesh(beaconDiamondGeo, beaconGoldMat);
+    diamond.scale.set(0.85, 1.35, 0.85);
+    const ring = new THREE.Mesh(beaconRingGeo, beaconRingMat);
+    ring.rotation.x = Math.PI * 0.36;
+    const hitMesh = new THREE.Mesh(beaconHitGeo, beaconHitMat);
+    hitMesh.userData.grandMonumentId = mon.id;
+
+    holder.add(diamond, ring, hitMesh);
+    grandBeaconsGroup.add(holder);
+    grandBeacons.push({ id: mon.id, mon, holder, diamond, ring, baseY, phase: idx * 0.65 });
+    grandBeaconHitMeshes.push(hitMesh);
+  });
+
+  const beaconRaycaster = new THREE.Raycaster();
+  const beaconPointer = new THREE.Vector2();
+  let hoveredGrandBeaconId = null;
+  let beaconClock = 0;
+
+  function pickGrandBeacon(clientX, clientY) {
+    if (!tour.state.markersVisible || seineCruise?.isActive?.() || controller.pointerLock.isLocked) return null;
+    const rect = ui.canvas.getBoundingClientRect();
+    beaconPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    beaconPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    beaconRaycaster.setFromCamera(beaconPointer, camera);
+    const activeHits = grandBeaconHitMeshes.filter((m) => m.parent?.visible);
+    const hits = beaconRaycaster.intersectObjects(activeHits, false);
+    if (hits.length > 0 && hits[0].object?.userData?.grandMonumentId) {
+      return hits[0].object.userData.grandMonumentId;
+    }
+    return null;
+  }
+
+  ui.canvas.addEventListener('pointermove', (e) => {
+    if (e.buttons !== 0) return;
+    const hitId = pickGrandBeacon(e.clientX, e.clientY);
+    if (hitId) {
+      hoveredGrandBeaconId = hitId;
+      const mon = getMonumentById(hitId);
+      if (mon && ui.tooltip) {
+        const mt = getMonumentText(mon);
+        const badge = isEn() ? '3D Tour' : 'Visite 3D';
+        ui.tooltip.textContent = `★ ${mt.name} • ${badge}`;
+        ui.tooltip.style.left = `${e.clientX}px`;
+        ui.tooltip.style.top = `${e.clientY}px`;
+        ui.tooltip.hidden = false;
+      }
+      ui.canvas.classList.add('pointer-hover');
+    } else if (hoveredGrandBeaconId) {
+      hoveredGrandBeaconId = null;
+      if (ui.tooltip) ui.tooltip.hidden = true;
+      ui.canvas.classList.remove('pointer-hover');
+    }
+  });
+
+  ui.canvas.addEventListener('click', (e) => {
+    if (controller.wasDragGesture()) return;
+    const hitId = pickGrandBeacon(e.clientX, e.clientY);
+    if (hitId) {
+      hoveredGrandBeaconId = null;
+      if (ui.tooltip) ui.tooltip.hidden = true;
+      setMonumentsDrawerOpen(false);
+      selectMonument(hitId);
+    }
+  });
+
+  function updateGrandBeacons(dt, nightFactor) {
+    const showGroup = Boolean(tour.state.markersVisible) && !seineCruise?.isActive?.();
+    grandBeaconsGroup.visible = showGroup;
+    if (!showGroup) return;
+
+    beaconClock += Math.min(dt, 0.05);
+    beaconGoldMat.emissiveIntensity = 0.65 + nightFactor * 0.85;
+    beaconRingMat.emissiveIntensity = 0.78 + nightFactor * 0.95;
+
+    for (let i = 0; i < grandBeacons.length; i++) {
+      const b = grandBeacons[i];
+      if (b.id === activeMonumentId) {
+        b.holder.visible = false;
+        continue;
+      }
+      const dist = camera.position.distanceTo(b.holder.position);
+      if (dist < 95) {
+        b.holder.visible = false;
+        continue;
+      }
+      b.holder.visible = true;
+      const hoverMul = b.id === hoveredGrandBeaconId ? 1.24 : 1.0;
+      const s = THREE.MathUtils.clamp(dist * 0.0022, 0.78, 3.0) * hoverMul;
+      b.holder.scale.setScalar(s);
+      b.holder.position.y = b.baseY + Math.sin(beaconClock * 2.1 + b.phase) * 2.4;
+      b.diamond.rotation.y = beaconClock * 1.15 + b.phase;
+      b.ring.rotation.z = -beaconClock * 0.85 + b.phase;
+    }
+  }
 
   // 8. Moteur de performance (LOD 3 niveaux, ombres adaptatives, profils Éco / Équilibré / Ultra)
   const perfManager = createPerfManager({
@@ -589,6 +736,10 @@ async function initApp() {
   }
 
   function selectMonument(id, { immediate = false, from3DClick = false, keepItinerary = false } = {}) {
+    // Arrête systématiquement la croisière Seine avant toute navigation vers un monument
+    if (seineCruise?.isActive?.()) {
+      seineCruise.stop({ restoreCamera: false });
+    }
     if (!immediate && !keepItinerary) {
       clearActiveItineraryForTour();
       if (itinerary?.state?.isOpen) {
@@ -678,9 +829,18 @@ async function initApp() {
     selectMonument(QUICK_HOP_NEXT[activeMonumentId] || 'saint-eustache');
   });
 
-  ui.btnModeOrbit.addEventListener('click', () => controller.setMode('orbit'));
-  ui.btnModeFps.addEventListener('click', () => controller.setMode('fps'));
-  ui.btnPointerLock.addEventListener('click', () => controller.requestPointerLock());
+  ui.btnModeOrbit.addEventListener('click', () => {
+    if (seineCruise?.isActive?.()) seineCruise.stop({ restoreCamera: false });
+    controller.setMode('orbit');
+  });
+  ui.btnModeFps.addEventListener('click', () => {
+    if (seineCruise?.isActive?.()) seineCruise.stop({ restoreCamera: false });
+    controller.setMode('fps');
+  });
+  ui.btnPointerLock.addEventListener('click', () => {
+    if (seineCruise?.isActive?.()) seineCruise.stop({ restoreCamera: false });
+    controller.requestPointerLock();
+  });
 
   ui.sunSlider.addEventListener('input', () => {
     const val = parseFloat(ui.sunSlider.value);
@@ -752,8 +912,8 @@ async function initApp() {
       updatePlayButtonUI();
     },
     onCloseOtherPanels() {
-      if (seineCruise?.state?.active) {
-        seineCruise.stop();
+      if (seineCruise?.isActive?.()) {
+        seineCruise.stop({ restoreCamera: false });
       }
       setMonumentsDrawerOpen(false);
       tour.stopAutoTour();
@@ -777,6 +937,16 @@ async function initApp() {
     onEnterCruise() {
       setMonumentsDrawerOpen(false);
       tour.stopAutoTour();
+      if (ui.poiCard?.open) ui.poiCard.close();
+      if (ui.photoLightbox?.open) ui.photoLightbox.close();
+      if (ui.tooltip) ui.tooltip.hidden = true;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // Ignore
+        }
+      }
       if (itinerary?.state?.preview?.active) {
         itinerary.stopDayPreview({ restoreDrawer: false });
       }
@@ -785,6 +955,10 @@ async function initApp() {
       }
       ui.sidebar.classList.add('collapsed');
       ui.btnToggleSidebar.setAttribute('aria-expanded', 'false');
+      perfManager.setCruiseMode(true);
+    },
+    onExitCruise() {
+      perfManager.setCruiseMode(false);
     },
   });
 
@@ -829,24 +1003,25 @@ async function initApp() {
     const nf = lighting.state.nightFactor;
     const gg = lighting.state.glassGlow;
     const sunDir = lighting.getSunDirection();
-    saintEustache.update(dt, nf, gg, activeMonumentId === 'saint-eustache');
+    if (saintEustache.root?.visible !== false) saintEustache.update(dt, nf, gg, activeMonumentId === 'saint-eustache');
     tourEiffel.update(dt, nf, sunDir);
-    arcDeTriomphe.update(dt, nf);
-    palaisGarnier.update(dt, nf, activeMonumentId === 'palais-garnier');
-    notreDame.update(dt, nf, gg, activeMonumentId === 'notre-dame');
-    sacreCoeur.update(dt, nf, gg, activeMonumentId === 'sacre-coeur');
-    pantheon.update(dt, nf, gg, activeMonumentId === 'pantheon');
-    louvre.update(dt, nf, gg, activeMonumentId === 'louvre');
-    grandPalais.update(dt, nf, gg, activeMonumentId === 'grand-palais');
-    pompidou.update(dt, nf, gg, activeMonumentId === 'pompidou');
-    orsay.update(dt, nf, gg, activeMonumentId === 'orsay');
-    fondationLV.update(dt, nf, gg, activeMonumentId === 'fondation-lv');
-    laDefense.update(dt, nf, gg, activeMonumentId === 'la-defense');
+    if (arcDeTriomphe.root?.visible !== false) arcDeTriomphe.update(dt, nf);
+    if (palaisGarnier.root?.visible !== false) palaisGarnier.update(dt, nf, activeMonumentId === 'palais-garnier');
+    if (notreDame.root?.visible !== false) notreDame.update(dt, nf, gg, activeMonumentId === 'notre-dame');
+    if (sacreCoeur.root?.visible !== false) sacreCoeur.update(dt, nf, gg, activeMonumentId === 'sacre-coeur');
+    if (pantheon.root?.visible !== false) pantheon.update(dt, nf, gg, activeMonumentId === 'pantheon');
+    if (louvre.root?.visible !== false) louvre.update(dt, nf, gg, activeMonumentId === 'louvre');
+    if (grandPalais.root?.visible !== false) grandPalais.update(dt, nf, gg, activeMonumentId === 'grand-palais');
+    if (pompidou.root?.visible !== false) pompidou.update(dt, nf, gg, activeMonumentId === 'pompidou');
+    if (orsay.root?.visible !== false) orsay.update(dt, nf, gg, activeMonumentId === 'orsay');
+    if (fondationLV.root?.visible !== false) fondationLV.update(dt, nf, gg, activeMonumentId === 'fondation-lv');
+    if (laDefense.root?.visible !== false) laDefense.update(dt, nf, gg, activeMonumentId === 'la-defense');
     champsElysees.update(dt, nf, camera.position);
     seineBridges.update(dt, nf);
     seineLandmarks.update(dt, nf);
+    updateGrandBeacons(dt, nf);
     parisWorld.update(dt, nf, sunDir, scene.fog.color, scene.fog.density);
-    livingWorld.update(dt, nf, activeMonumentId);
+    if (livingWorld.root?.visible !== false) livingWorld.update(dt, nf, activeMonumentId);
 
     lastZoneCheck += dt;
     if (lastZoneCheck > 0.25) {
@@ -878,6 +1053,7 @@ async function initApp() {
     metro,
     itinerary,
     seineCruise,
+    grandMonumentBeacons: grandBeacons.map((b) => ({ id: b.id, holder: b.holder, baseY: b.baseY })),
     perf: perfManager,
     selectMonument,
     setLang,

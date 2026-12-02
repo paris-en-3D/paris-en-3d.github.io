@@ -214,12 +214,16 @@ export function createMetroLayer({ scene, camera, domElement, controller, ui }) 
     state.stations = stations.map((s) => {
       const m = gpsToMeters(s.lat, s.lon);
       const y = getParisElevation(m.x, m.z);
+      // Hauteur nette au-dessus des toits parisiens & grandes gares (44 m ; 58 m à La Défense)
+      const isDefense = m.x < -6800;
+      const poleHeight = isDefense ? 56.0 : 42.0;
       return {
         ...s,
         x: m.x,
         y,
         z: m.z,
-        badgeY: y + 23.5, // Au-dessus des toits haussmanniens moyens pour rester repérable en vue aérienne
+        poleHeight,
+        badgeY: y + poleHeight + 2.0,
       };
     });
     sharedStationsCache = state.stations;
@@ -227,8 +231,8 @@ export function createMetroLayer({ scene, camera, domElement, controller, ui }) 
     const count = state.stations.length;
     if (count === 0) return;
 
-    // 1. Mâts fins vert Guimard reliant la station au sol (1 Draw Call)
-    const poleGeo = new THREE.CylinderGeometry(0.28, 0.42, 22.0, 5);
+    // 1. Mâts fins vert Guimard reliant la station au sol jusqu'au médaillon (1 Draw Call)
+    const poleGeo = new THREE.CylinderGeometry(0.22, 0.36, 1.0, 5);
     const poleMat = new THREE.MeshStandardMaterial({
       color: 0x2c6e58,
       roughness: 0.55,
@@ -238,9 +242,9 @@ export function createMetroLayer({ scene, camera, domElement, controller, ui }) 
     polesInst.frustumCulled = false;
 
     state.stations.forEach((st, i) => {
-      dummy.position.set(st.x, st.y + 11.0, st.z);
+      dummy.position.set(st.x, st.y + st.poleHeight * 0.5, st.z);
       dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
+      dummy.scale.set(1, st.poleHeight, 1);
       dummy.updateMatrix();
       polesInst.setMatrixAt(i, dummy.matrix);
     });
@@ -298,6 +302,8 @@ export function createMetroLayer({ scene, camera, domElement, controller, ui }) 
 
   domElement.addEventListener('pointermove', (e) => {
     if (!state.visible || !badgesInst) return;
+    // Ne pas raycaster pendant un drag souris (évite le coût CPU sur 265 instances)
+    if (e.buttons !== 0) return;
     // Ne pas écraser un tooltip POI/Monument déjà affiché
     if (ui.tooltip && !ui.tooltip.hidden) {
       hideTooltip();
@@ -338,14 +344,23 @@ export function createMetroLayer({ scene, camera, domElement, controller, ui }) 
     }
   }
 
-  function update(_dt, force = false) {
+  let updateAccum = 0;
+
+  function update(dt, force = false) {
     if (!state.visible || !badgesInst || state.stations.length === 0) return;
+
+    // Cadence légère (~12 Hz max quand la caméra se déplace en continu, ex. Croisière)
+    if (!force) {
+      updateAccum += dt || 0.016;
+      if (updateAccum < 0.08) return;
+    }
+    updateAccum = 0;
 
     // Évite de recalculer les 265 matrices si la caméra n'a pas bougé
     const camMoved =
       force ||
-      lastCamPos.distanceToSquared(camera.position) > 1.5 ||
-      lastCamQuat.angleTo(camera.quaternion) > 0.008;
+      lastCamPos.distanceToSquared(camera.position) > 9.0 ||
+      lastCamQuat.angleTo(camera.quaternion) > 0.025;
 
     if (!camMoved) return;
     lastCamPos.copy(camera.position);

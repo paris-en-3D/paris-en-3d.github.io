@@ -350,10 +350,52 @@ export function createPerfManager({
   let lastFps = 60;
   let lastDrawCalls = 0;
   let forceShadowNextFrame = true;
+  let cruiseMode = false;
+  let osmBuildingTiles = null;
 
   // Silhouette Skyline LOD Niveau 2 pour Saint-Eustache (> 980 m : 2 DC au lieu de ~45 DC)
   const eustacheSkylineLod = buildSaintEustacheSkylineLOD();
   scene.add(eustacheSkylineLod);
+
+  function getOsmBuildingTiles() {
+    if (osmBuildingTiles) return osmBuildingTiles;
+    const grp = scene.getObjectByName('ParisOsmBuildings');
+    if (grp?.userData?.osmBuildingTiles) {
+      osmBuildingTiles = grp.userData.osmBuildingTiles;
+    }
+    return osmBuildingTiles;
+  }
+
+  function setCruiseMode(active) {
+    const next = Boolean(active);
+    if (cruiseMode === next) return;
+    cruiseMode = next;
+    const inlandMods = [
+      saintEustache, arcDeTriomphe, palaisGarnier,
+      sacreCoeur, pantheon, pompidou, fondationLV, laDefense,
+    ];
+    if (next) {
+      // Masque immédiatement les 8 monuments intérieurs/lointains (zéro pop mid-cruise !)
+      for (let i = 0; i < inlandMods.length; i++) {
+        if (inlandMods[i]?.root) inlandMods[i].root.visible = false;
+      }
+      eustacheSkylineLod.visible = false;
+      forceShadowNextFrame = true;
+    } else {
+      // Restaure immédiatement tous les monuments & tuiles OSM hors croisière
+      for (let i = 0; i < inlandMods.length; i++) {
+        if (inlandMods[i]?.root) inlandMods[i].root.visible = true;
+      }
+      const tiles = getOsmBuildingTiles();
+      if (tiles) {
+        for (let i = 0; i < tiles.length; i++) {
+          if (tiles[i].wallsMesh) tiles[i].wallsMesh.visible = true;
+          if (tiles[i].roofsMesh) tiles[i].roofsMesh.visible = true;
+        }
+      }
+      forceShadowNextFrame = true;
+    }
+  }
 
   function applyQualityButtonsUI() {
     if (!ui?.qualityBtns) return;
@@ -438,43 +480,63 @@ export function createPerfManager({
     const lodFlv = computeLod(distFlv, p.flvLod0, p.flvLod1);
     const lodDefense = computeLod(distDefense, 650, 2200);
 
-    if (lodEustache === 2 && saintEustache?.root) {
-      saintEustache.root.visible = false;
-      eustacheSkylineLod.visible = true;
+    // En croisière : les 8 monuments intérieurs restent masqués (zéro bascule mid-cruise)
+    // tandis que les 5 monuments riverains + Tour Eiffel restent toujours actifs avec leur LOD natif.
+    if (!cruiseMode) {
+      if (lodEustache === 2 && saintEustache?.root) {
+        saintEustache.root.visible = false;
+        eustacheSkylineLod.visible = true;
+      } else {
+        eustacheSkylineLod.visible = false;
+        if (saintEustache?.root) saintEustache.root.visible = true;
+        saintEustache.setLodLevel?.(lodEustache, distEustache);
+      }
+      arcDeTriomphe?.setLodLevel?.(lodArc, distArc);
+      palaisGarnier?.setLodLevel?.(lodGarnier, distGarnier);
+      sacreCoeur?.setLodLevel?.(lodSacreCoeur, distSacreCoeur);
+      pantheon?.setLodLevel?.(lodPantheon, distPantheon);
+      pompidou?.setLodLevel?.(lodPompidou, distPompidou);
+      fondationLV?.setLodLevel?.(lodFlv, distFlv);
+      laDefense?.setLodLevel?.(lodDefense, distDefense);
     } else {
-      eustacheSkylineLod.visible = false;
-      saintEustache.setLodLevel?.(lodEustache, distEustache);
+      // Distance culling des tuiles OSM lointaines (> 2,7 km, cachées par les quais depuis la Seine)
+      const tiles = getOsmBuildingTiles();
+      if (tiles) {
+        const cx = camera.position.x;
+        const cz = camera.position.z;
+        const maxTileDistSq = 2700 * 2700;
+        for (let i = 0; i < tiles.length; i++) {
+          const tile = tiles[i];
+          const dx = tile.cx - cx;
+          const dz = tile.cz - cz;
+          const vis = (dx * dx + dz * dz) <= maxTileDistSq;
+          if (tile.wallsMesh && tile.wallsMesh.visible !== vis) tile.wallsMesh.visible = vis;
+          if (tile.roofsMesh && tile.roofsMesh.visible !== vis) tile.roofsMesh.visible = vis;
+        }
+      }
     }
 
+    // Monuments riverains & Tour Eiffel : toujours visibles en haute fidélité
     tourEiffel.setLodLevel?.(lodEiffel, distEiffel);
-
-    arcDeTriomphe?.setLodLevel?.(lodArc, distArc);
-
-    palaisGarnier?.setLodLevel?.(lodGarnier, distGarnier);
-
     notreDame?.setLodLevel?.(lodNotreDame, distNotreDame);
-
-    sacreCoeur?.setLodLevel?.(lodSacreCoeur, distSacreCoeur);
-
-    pantheon?.setLodLevel?.(lodPantheon, distPantheon);
-
     louvre?.setLodLevel?.(lodLouvre, distLouvre);
-
     grandPalais?.setLodLevel?.(lodGrandPalais, distGrandPalais);
-
-    pompidou?.setLodLevel?.(lodPompidou, distPompidou);
-
     orsay?.setLodLevel?.(lodOrsay, distOrsay);
-    fondationLV?.setLodLevel?.(lodFlv, distFlv);
-    laDefense?.setLodLevel?.(lodDefense, distDefense);
 
     if (livingWorld?.root) {
-      livingWorld.root.visible = Math.min(distEustache, distEiffel, distArc, distGarnier, distNotreDame, distSacreCoeur, distPantheon, distLouvre, distGrandPalais, distPompidou, distOrsay, distChamps) < p.lifeMaxDist;
+      livingWorld.root.visible = !cruiseMode &&
+        Math.min(distEustache, distEiffel, distArc, distGarnier, distNotreDame, distSacreCoeur, distPantheon, distLouvre, distGrandPalais, distPompidou, distOrsay, distChamps) < p.lifeMaxDist;
     }
 
-    const movedCell = lighting.updateShadowFocus(camera.position);
+    const movedCell = lighting.updateShadowFocus(camera.position, cruiseMode ? 85 : 6);
     const sunDirty = lighting.consumeSunDirty();
-    if (forceShadowNextFrame || movedCell || sunDirty || frameIndex % p.shadowInterval === 0) {
+    if (cruiseMode) {
+      // En croisière : ne re-rend la shadow map que lors d'un saut de 85 m ou changement d'heure
+      if (forceShadowNextFrame || sunDirty || movedCell) {
+        renderer.shadowMap.needsUpdate = true;
+        forceShadowNextFrame = false;
+      }
+    } else if (forceShadowNextFrame || movedCell || sunDirty || frameIndex % p.shadowInterval === 0) {
       renderer.shadowMap.needsUpdate = true;
       forceShadowNextFrame = false;
     }
@@ -505,6 +567,7 @@ export function createPerfManager({
 
   return {
     setQuality,
+    setCruiseMode,
     beforeRender,
     afterRender,
     getQuality: () => currentQuality,

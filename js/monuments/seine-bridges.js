@@ -30,6 +30,7 @@ const BRIDGE_COORDS = {
   pontDesArts: { ax: -567.2, az: 621.4, bx: -519.1, bz: 477.7, width: 11 },
   pontDuCarrousel: { ax: -914.4, az: 518.2, bx: -858.5, bz: 383.4, width: 22 },
   pontRoyal: { ax: -1125.3, az: 425.8, bx: -1082.2, bz: 300.9, width: 17 },
+  passerelleSenghor: { ax: -1516.0, az: 242.4, bx: -1455.6, bz: 114.9, width: 11 },
   pontConcorde: { ax: -1817.3, az: -63.5, bx: -1900.7, bz: 68.9, width: 26 },
   pontAlexandre3: { ax: -2307.0, az: 47.5, bx: -2295.0, bz: -101.5, width: 20.1 },
   pontAlma: { ax: -3173.6, az: 65.3, bx: -3154.1, bz: -79.0, width: 26 },
@@ -170,12 +171,12 @@ function buildPontNeufDetails(staticGroup, mats) {
     { t: 0.14, deckY: 3.15 },
     { t: 0.25, deckY: 3.85 },
     { t: 0.35, deckY: 3.45 },
-    // Grand Bras (Nord, entre Île de la Cité et Quai du Louvre)
-    { t: 0.56, deckY: 3.45 },
-    { t: 0.65, deckY: 4.15 },
-    { t: 0.74, deckY: 4.35 },
-    { t: 0.83, deckY: 3.95 },
-    { t: 0.91, deckY: 3.15 },
+    // Grand Bras (Nord, entre Île de la Cité et Quai du Louvre) — large arche navigable dégagée t ∈ [0.605, 0.77] (45 m, centrée sur t=0.686)
+    { t: 0.54, deckY: 3.55 },
+    { t: 0.605, deckY: 4.15 },
+    { t: 0.77, deckY: 4.35 },
+    { t: 0.85, deckY: 3.85 },
+    { t: 0.92, deckY: 3.15 },
   ];
 
   // Piles massives + avant-becs triangulaires + balcons en demi-lune de part et d'autre
@@ -240,7 +241,7 @@ function buildPontNeufDetails(staticGroup, mats) {
   // Bandeaux d'arches en pierre entre piles (visibles depuis le bateau en passant sous le Pont-Neuf)
   const archSpans = [
     [0.04, 0.14, 3.0], [0.14, 0.25, 3.5], [0.25, 0.35, 3.6], [0.35, 0.42, 3.2],
-    [0.50, 0.56, 3.2], [0.56, 0.65, 3.8], [0.65, 0.74, 4.2], [0.74, 0.83, 4.1], [0.83, 0.91, 3.5],
+    [0.50, 0.54, 3.3], [0.54, 0.605, 3.9], [0.605, 0.77, 5.15], [0.77, 0.85, 4.1], [0.85, 0.92, 3.5],
   ];
   for (const [t0, t1, crownY] of archSpans) {
     for (const side of [-1, 1]) {
@@ -362,7 +363,7 @@ function buildPontDesArtsDetails(staticGroup, mats, lanternPoints) {
     const t0 = b / bays + 0.008;
     const t1 = (b + 1) / bays - 0.008;
     const tMid = (t0 + t1) * 0.5;
-    const crownY = f.deckY(tMid) - 0.76;
+    const crownY = f.deckY(tMid) - 0.46;
     const springY = Math.max(0.55, Math.min(f.deckY(t0), f.deckY(t1)) - 2.35);
 
     for (const lat of ribOffsets) {
@@ -471,8 +472,9 @@ function buildPontAlmaZouave(staticGroup, mats) {
   const g = new THREE.Group();
   g.name = 'PontAlmaZouave';
 
-  // Pile en rivière côté Rive Droite (t = 0.58), avec avant-bec amont saillant (+N = Est)
-  const pierT = 0.58;
+  // Pile en rivière décalée côté Rive Droite (t = 0.72, ~24,5 m à tribord du chenal navigable t = 0.551)
+  // pour que le Bateau-Mouche longe le Zouave sans jamais entrer en collision avec la pile !
+  const pierT = 0.72;
   const pierCenter = f.pointAt(pierT, 0);
   const deckY = f.deckY(pierT);
 
@@ -563,8 +565,8 @@ function buildPontAlexandre3Details(staticGroup, mats) {
   const ribLats = [-9.85, -6.0, -2.0, 2.0, 6.0, 9.85];
   const tStart = 0.06;
   const tEnd = 0.94;
-  const springY = 0.48;
-  const crownY = 3.68;
+  const springY = 0.55;
+  const crownY = 4.02;
 
   for (const lat of ribLats) {
     const isOuter = Math.abs(lat) > 9.0;
@@ -664,38 +666,44 @@ function buildPontAlexandre3Details(staticGroup, mats) {
  * ============================================================================
  */
 function createBouquinisteGeometries() {
-  // 1) Boîte vert wagon fermée + couvercle relevé à 68° + béquilles latérales
-  const body = new THREE.BoxGeometry(2.05, 0.62, 0.78);
-  body.translate(0, 0.31, 0);
+  // 1) Boîte vert wagon emblématique (~2,45 m × 1,05 m × 0,95 m fermée / ~2,05 m couvercle ouvert)
+  // posée fièrement au sommet du parapet pierre (y = 0,95 m) pour être parfaitement lisible depuis la Seine !
+  const body = new THREE.BoxGeometry(2.45, 0.92, 1.02);
+  body.translate(0, 0.46, 0);
 
-  const lid = new THREE.BoxGeometry(2.08, 0.08, 0.80);
-  lid.translate(0, 0, -0.38);
-  lid.rotateX(1.18); // Ouvert vers le promeneur (+Z), dos vert face au fleuve (-Z)
-  lid.translate(0, 0.62, 0.38);
+  // Couvercle métallique relevé sur charnières (~68°, haut de 2,02 m au-dessus du parapet)
+  const lid = new THREE.BoxGeometry(2.48, 0.10, 1.06);
+  lid.translate(0, 0, -0.52);
+  lid.rotateX(1.16);
+  lid.translate(0, 0.92, 0.48);
 
-  const stayL = new THREE.BoxGeometry(0.04, 0.56, 0.04);
-  stayL.rotateX(-0.32);
-  stayL.translate(-0.96, 0.82, 0.14);
+  // Béquilles latérales maintenant le couvercle ouvert
+  const stayL = new THREE.BoxGeometry(0.06, 0.84, 0.06);
+  stayL.rotateX(-0.34);
+  stayL.translate(-1.16, 1.24, 0.16);
 
-  const stayR = new THREE.BoxGeometry(0.04, 0.56, 0.04);
-  stayR.rotateX(-0.32);
-  stayR.translate(0.96, 0.82, 0.14);
+  const stayR = new THREE.BoxGeometry(0.06, 0.84, 0.06);
+  stayR.rotateX(-0.34);
+  stayR.translate(1.16, 1.24, 0.16);
 
   const boxGeo = mergeParts([body, lid, stayL, stayR]);
 
-  // 2) Étals de livres anciens & gravures colorées à l'intérieur de la boîte ouverte
-  const b1 = new THREE.BoxGeometry(0.56, 0.22, 0.58);
-  b1.translate(-0.62, 0.66, 0.02);
-  const b2 = new THREE.BoxGeometry(0.54, 0.28, 0.56);
-  b2.translate(0.0, 0.69, 0.02);
-  const b3 = new THREE.BoxGeometry(0.56, 0.24, 0.58);
-  b3.translate(0.62, 0.67, 0.02);
-  // Gravures épinglées sous le couvercle relevé
-  const printPanel = new THREE.BoxGeometry(1.78, 0.52, 0.04);
-  printPanel.rotateX(-0.39);
-  printPanel.translate(0, 0.96, 0.22);
+  // 2) Étals de livres anciens, panneau crème & gravures colorées visibles depuis le quai ET le bateau
+  const b1 = new THREE.BoxGeometry(0.68, 0.32, 0.74);
+  b1.translate(-0.74, 1.02, 0.0);
+  const b2 = new THREE.BoxGeometry(0.66, 0.38, 0.72);
+  b2.translate(0.0, 1.05, 0.0);
+  const b3 = new THREE.BoxGeometry(0.68, 0.34, 0.74);
+  b3.translate(0.74, 1.03, 0.0);
+  // Panneau clair d'estampes / affiches épinglées sous le couvercle + bandeau visible côté fleuve
+  const printPanel = new THREE.BoxGeometry(2.16, 0.78, 0.06);
+  printPanel.rotateX(-0.41);
+  printPanel.translate(0, 1.44, 0.24);
+  const riverTrim = new THREE.BoxGeometry(2.18, 0.52, 0.05);
+  riverTrim.rotateX(-0.41);
+  riverTrim.translate(0, 1.46, 0.34);
 
-  const booksGeo = mergeParts([b1, b2, b3, printPanel]);
+  const booksGeo = mergeParts([b1, b2, b3, printPanel, riverTrim]);
   return { boxGeo, booksGeo };
 }
 
@@ -726,21 +734,41 @@ function createLanternGeometries() {
 }
 
 /**
- * Génère les positions de Bouquinistes (60 au total) et de réverbères le long
- * des quais emblématiques alignés sur les extrémités OSM des ponts.
+ * Génère les positions de Bouquinistes (~105 boîtes le long des 6 grands quais dont
+ * Quai Anatole-France & Quai Voltaire face au Chapitre 5 de la Croisière) et des réverbères.
  */
-function buildBouquinistesAndLanterns(rootGroup, bridgeLanterns) {
-  // 4 quais historiques de Bouquinistes (15 boîtes par quai = 60 boîtes)
-  // inlandSign: +1 décale vers (+N), -1 décale vers (-N) afin de poser les boîtes sur le parapet côté terre
+function buildBouquinistesAndLanterns(rootGroup, staticGroup, mats, bridgeLanterns) {
+  // 6 quais historiques de Bouquinistes (grappes contiguës de 5 boîtes posées sur parapet pierre)
   const bouquinisteQuays = [
+    {
+      name: 'Quai Anatole-France',
+      ax: BRIDGE_COORDS.passerelleSenghor.ax,
+      az: BRIDGE_COORDS.passerelleSenghor.az,
+      bx: BRIDGE_COORDS.pontRoyal.ax,
+      bz: BRIDGE_COORDS.pontRoyal.az,
+      inlandOffset: 1.5, // Bord exact du parapet Rive Gauche (face Chapitre 5 / Orsay)
+      clusters: 4,
+      perCluster: 5,
+    },
+    {
+      name: 'Quai Voltaire',
+      ax: BRIDGE_COORDS.pontRoyal.ax,
+      az: BRIDGE_COORDS.pontRoyal.az,
+      bx: BRIDGE_COORDS.pontDuCarrousel.ax,
+      bz: BRIDGE_COORDS.pontDuCarrousel.az,
+      inlandOffset: 1.5, // Bord exact du parapet Rive Gauche (face Chapitre 5)
+      clusters: 4,
+      perCluster: 5,
+    },
     {
       name: 'Quai Malaquais',
       ax: BRIDGE_COORDS.pontDuCarrousel.ax,
       az: BRIDGE_COORDS.pontDuCarrousel.az,
       bx: BRIDGE_COORDS.pontDesArts.ax,
       bz: BRIDGE_COORDS.pontDesArts.az,
-      inlandOffset: 2.2, // Vers le Sud (Rive Gauche)
-      count: 15,
+      inlandOffset: 1.5, // Vers le Sud (Rive Gauche)
+      clusters: 4,
+      perCluster: 5,
     },
     {
       name: 'Quai de Conti',
@@ -748,8 +776,9 @@ function buildBouquinistesAndLanterns(rootGroup, bridgeLanterns) {
       az: BRIDGE_COORDS.pontDesArts.az,
       bx: BRIDGE_COORDS.pontNeuf.ax,
       bz: BRIDGE_COORDS.pontNeuf.az,
-      inlandOffset: 2.2, // Vers le Sud (Rive Gauche)
-      count: 15,
+      inlandOffset: 1.5, // Vers le Sud (Rive Gauche)
+      clusters: 3,
+      perCluster: 5,
     },
     {
       name: "Quai de l'Hôtel de Ville",
@@ -757,8 +786,9 @@ function buildBouquinistesAndLanterns(rootGroup, bridgeLanterns) {
       az: BRIDGE_COORDS.pontArcole.az,
       bx: BRIDGE_COORDS.pontLouisPhilippe.bx,
       bz: BRIDGE_COORDS.pontLouisPhilippe.bz,
-      inlandOffset: -2.2, // Vers le Nord (Rive Droite)
-      count: 15,
+      inlandOffset: -1.5, // Vers le Nord (Rive Droite)
+      clusters: 3,
+      perCluster: 5,
     },
     {
       name: 'Quai de la Tournelle',
@@ -766,11 +796,13 @@ function buildBouquinistesAndLanterns(rootGroup, bridgeLanterns) {
       az: BRIDGE_COORDS.pontArcheveche.az,
       bx: BRIDGE_COORDS.pontTournelle.ax,
       bz: BRIDGE_COORDS.pontTournelle.az,
-      inlandOffset: 2.2, // Vers le Sud (Rive Gauche)
-      count: 15,
+      inlandOffset: 1.5, // Vers le Sud (Rive Gauche)
+      clusters: 3,
+      perCluster: 5,
     },
   ];
 
+  const BOUQ_BASE_Y = 0.96; // Au sommet du muret-parapet en pierre visible depuis l'eau
   const bouquinistePlacements = [];
   const lanternPlacements = [...bridgeLanterns];
 
@@ -784,21 +816,27 @@ function buildBouquinistesAndLanterns(rootGroup, bridgeLanterns) {
     const nx = -uz;
     const nz = ux;
     const faceSign = q.inlandOffset >= 0 ? 1 : -1;
-    // Orientation : dos vert face au fleuve, couvercle ouvert vers le quai (terre)
-    const yaw = Math.atan2(nx * faceSign, nz * faceSign);
+    // Orientation : couvercle ouvert vers la Seine (-faceSign) pour montrer livres & gravures depuis le bateau !
+    const yaw = Math.atan2(-nx * faceSign, -nz * faceSign);
+    const parapetYaw = Math.atan2(ux, uz);
 
-    // Regroupement authentique par grappes de 3 boîtes contiguës
-    const clusters = 5;
-    const perCluster = Math.round(q.count / clusters);
+    // Regroupement authentique par grappes contiguës de 5 boîtes + socle parapet en pierre sous chaque grappe
+    const clusters = q.clusters || 4;
+    const perCluster = q.perCluster || 5;
+    const step = 2.65;
     for (let c = 0; c < clusters; c++) {
-      const centerT = 0.14 + (c / (clusters - 1)) * 0.72;
+      const centerT = 0.12 + (c / Math.max(1, clusters - 1)) * 0.76;
       const cx = q.ax + dx * centerT + nx * q.inlandOffset;
       const cz = q.az + dz * centerT + nz * q.inlandOffset;
+
+      // Muret-parapet en pierre de taille (y = 0..0,96 m) sur lequel reposent fièrement les boîtes vertes
+      addBox(staticGroup, 1.15, 0.96, perCluster * step + 1.2, cx, 0.48, cz, mats.limestone, 0, parapetYaw, 0);
+
       for (let j = 0; j < perCluster; j++) {
-        const along = (j - (perCluster - 1) * 0.5) * 2.45;
+        const along = (j - (perCluster - 1) * 0.5) * step;
         bouquinistePlacements.push({
           x: cx + ux * along,
-          y: QUAY_PARAPET_Y,
+          y: BOUQ_BASE_Y,
           z: cz + uz * along,
           yaw,
         });
@@ -810,9 +848,9 @@ function buildBouquinistesAndLanterns(rootGroup, bridgeLanterns) {
     for (let l = 0; l < lampCount; l++) {
       const t = 0.08 + (l / (lampCount - 1)) * 0.84;
       lanternPlacements.push({
-        x: q.ax + dx * t + nx * (q.inlandOffset * 1.45),
+        x: q.ax + dx * t + nx * (q.inlandOffset * 2.1),
         y: QUAY_PARAPET_Y,
-        z: q.az + dz * t + nz * (q.inlandOffset * 1.45),
+        z: q.az + dz * t + nz * (q.inlandOffset * 2.1),
         yaw,
         scale: 1.0,
       });
@@ -888,9 +926,9 @@ function buildBouquinistesAndLanterns(rootGroup, bridgeLanterns) {
   // ---- InstancedMesh des 60 Bouquinistes (2 draw calls : boîtes + livres/gravures) ----
   const { boxGeo, booksGeo } = createBouquinisteGeometries();
   const matBouquinisteGreen = new THREE.MeshStandardMaterial({
-    color: 0x1d4d36, // Vert wagon emblématique des bouquinistes parisiens
-    roughness: 0.62,
-    metalness: 0.18,
+    color: 0x26633a, // Vert wagon parisien franc et lisible depuis la Seine
+    roughness: 0.54,
+    metalness: 0.14,
   });
   const matBouquinisteBooks = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -1040,12 +1078,12 @@ export function buildSeineBridgesAndQuays(scene) {
   // 4. Pont Alexandre-III : arcs métalliques bleu-gris & médaillons dorés
   buildPontAlexandre3Details(staticGroup, mats);
 
+  // 5. Quais de Seine vivants : ~105 Bouquinistes (parapets pierre fusionnés) + réverbères (4 draw calls InstancedMesh)
+  const { matLanternGlobe } = buildBouquinistesAndLanterns(group, staticGroup, mats, bridgeLanternPoints);
+
   // Fusion géométrique statique par matériau (~6 draw calls)
   mergeStaticGroupByMaterial(staticGroup);
   group.add(staticGroup);
-
-  // 5. Quais de Seine vivants : 60 Bouquinistes + réverbères (4 draw calls InstancedMesh)
-  const { matLanternGlobe } = buildBouquinistesAndLanterns(group, bridgeLanternPoints);
 
   if (scene) {
     scene.add(group);

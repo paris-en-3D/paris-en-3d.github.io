@@ -154,9 +154,9 @@ export function createLightingSystem(scene) {
     sunDirty = true;
   }
 
-  function updateShadowFocus(cameraPos) {
-    const cx = Math.round(cameraPos.x / 6) * 6;
-    const cz = Math.round(cameraPos.z / 6) * 6;
+  function updateShadowFocus(cameraPos, cellSize = 6) {
+    const cx = Math.round(cameraPos.x / cellSize) * cellSize;
+    const cz = Math.round(cameraPos.z / cellSize) * cellSize;
     const cy = Math.min(Math.max(0, cameraPos.y * 0.25), 45);
     if (cx !== lastCellX || cz !== lastCellZ || Math.abs(focusCenter.y - cy) > 4) {
       lastCellX = cx;
