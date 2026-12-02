@@ -16,6 +16,8 @@ import { buildOrsayMonument } from './monuments/orsay.js';
 import { buildFondationLVMonument } from './monuments/fondation-lv.js';
 import { buildLaDefenseMonument } from './monuments/la-defense.js';
 import { buildChampsElyseesAxe } from './monuments/champs-elysees.js';
+import { buildSeineBridgesAndQuays } from './monuments/seine-bridges.js';
+import { buildSeineLandmarks } from './monuments/seine-landmarks.js';
 import { createLightingSystem } from './lighting.js';
 import { createCameraController } from './controls.js';
 import { createTourSystem } from './tour.js';
@@ -23,6 +25,7 @@ import { createLivingWorld } from './life.js';
 import { createPerfManager } from './perf-manager.js';
 import { createItineraryPlanner } from './itinerary-planner.js';
 import { createMetroLayer } from './metro-layer.js';
+import { createSeineCruise } from './seine-cruise.js';
 import { initI18n, setLang, getLang, isEn, onLangChange, t, getMonumentText } from './i18n.js';
 
 /**
@@ -174,6 +177,22 @@ const ui = {
   btnItineraryPreviewMusic: document.getElementById('btn-itinerary-preview-music'),
   btnItineraryPreviewVoice: document.getElementById('btn-itinerary-preview-voice'),
   btnItineraryPreviewStop: document.getElementById('btn-itinerary-preview-stop'),
+
+  btnCruise: document.getElementById('btn-cruise'),
+  cruiseBar: document.getElementById('seine-cruise-bar'),
+  cruiseSubtitleCard: document.getElementById('seine-cruise-subtitle'),
+  cruiseChapterBadge: document.getElementById('cruise-chapter-badge'),
+  cruiseChapterTitle: document.getElementById('cruise-chapter-title'),
+  cruiseSubtitleMeta: document.getElementById('cruise-subtitle-meta'),
+  cruiseSubtitleText: document.getElementById('cruise-subtitle-text'),
+  cruiseProgressBar: document.getElementById('cruise-progress-bar'),
+  cruiseProgressFill: document.getElementById('cruise-progress-fill'),
+  cruiseChaptersTrack: document.getElementById('cruise-chapters-track'),
+  btnCruisePlay: document.getElementById('btn-cruise-play'),
+  btnCruiseSpeed: document.getElementById('btn-cruise-speed'),
+  btnCruiseMute: document.getElementById('btn-cruise-mute'),
+  btnCruiseExit: document.getElementById('btn-cruise-exit'),
+  cruiseTimeBtns: [...document.querySelectorAll('.cruise-time-btn[data-cruise-time]')],
 };
 
 function setLoading(percent, message) {
@@ -305,6 +324,12 @@ async function initApp() {
   setLoading(93, "Déploiement de l'Avenue des Champs-Élysées jusqu'à la Concorde…");
   const champsElysees = buildChampsElyseesAxe(scene);
 
+  // 4h. Ponts emblématiques & Quais de Seine vivants (Bouquinistes, Henri IV, Zouave, lanternes)
+  const seineBridges = buildSeineBridgesAndQuays(scene);
+
+  // 4i. Grands monuments riverains de la Seine (Conciergerie, Institut de France, Assemblée Nationale)
+  const seineLandmarks = buildSeineLandmarks(scene);
+
   const detailedModules = {
     'saint-eustache': saintEustache,
     'tour-eiffel': tourEiffel,
@@ -352,7 +377,11 @@ async function initApp() {
 
   // Référence anticipée du planificateur d'itinéraires (permet d'effacer automatiquement un ancien tracé dès qu'on lance une visite guidée)
   let itinerary = null;
+  let seineCruise = null;
   function clearActiveItineraryForTour() {
+    if (seineCruise?.state?.active) {
+      seineCruise.stop();
+    }
     if (!itinerary) return;
     if (itinerary.state.activeRoute || itinerary.state.preview?.active) {
       itinerary.setOpen(false);
@@ -723,8 +752,37 @@ async function initApp() {
       updatePlayButtonUI();
     },
     onCloseOtherPanels() {
+      if (seineCruise?.state?.active) {
+        seineCruise.stop();
+      }
       setMonumentsDrawerOpen(false);
       tour.stopAutoTour();
+      ui.sidebar.classList.add('collapsed');
+      ui.btnToggleSidebar.setAttribute('aria-expanded', 'false');
+    },
+  });
+
+  // 10. Croisière Bateau-Mouche 3D sur la Seine (8 chapitres audio-guidés FR/EN)
+  seineCruise = createSeineCruise({
+    scene,
+    camera,
+    domElement: ui.canvas,
+    controller,
+    lighting,
+    ui,
+    onSyncSunUI() {
+      syncSunSliderUI(lighting);
+      updatePlayButtonUI();
+    },
+    onEnterCruise() {
+      setMonumentsDrawerOpen(false);
+      tour.stopAutoTour();
+      if (itinerary?.state?.preview?.active) {
+        itinerary.stopDayPreview({ restoreDrawer: false });
+      }
+      if (itinerary?.state?.isOpen) {
+        itinerary.setOpen(false);
+      }
       ui.sidebar.classList.add('collapsed');
       ui.btnToggleSidebar.setAttribute('aria-expanded', 'false');
     },
@@ -753,6 +811,7 @@ async function initApp() {
     }
 
     controller.update(dt);
+    seineCruise.update(dt);
     lighting.syncToCamera(camera.position);
     tour.update(dt);
     metro.update(dt);
@@ -784,6 +843,8 @@ async function initApp() {
     fondationLV.update(dt, nf, gg, activeMonumentId === 'fondation-lv');
     laDefense.update(dt, nf, gg, activeMonumentId === 'la-defense');
     champsElysees.update(dt, nf, camera.position);
+    seineBridges.update(dt, nf);
+    seineLandmarks.update(dt, nf);
     parisWorld.update(dt, nf, sunDir, scene.fog.color, scene.fog.density);
     livingWorld.update(dt, nf, activeMonumentId);
 
@@ -816,6 +877,7 @@ async function initApp() {
     tour,
     metro,
     itinerary,
+    seineCruise,
     perf: perfManager,
     selectMonument,
     setLang,

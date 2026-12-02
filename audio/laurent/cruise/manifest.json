@@ -1,0 +1,56 @@
+{
+  "voiceName": "Laurent",
+  "voiceId": "k2OV0aefDPCq8foI",
+  "language": "fr",
+  "generatedAt": "2026-12-02T06:07:02+00:00",
+  "tracks": {
+    "01-depart-saint-louis": {
+      "file": "audio/laurent/cruise/01-depart-saint-louis.mp3",
+      "duration": 20.18,
+      "chars": 371,
+      "hash": "e927071df87de0d9"
+    },
+    "02-notre-dame": {
+      "file": "audio/laurent/cruise/02-notre-dame.mp3",
+      "duration": 21.77,
+      "chars": 369,
+      "hash": "d828e060f1e21465"
+    },
+    "03-conciergerie-pont-neuf": {
+      "file": "audio/laurent/cruise/03-conciergerie-pont-neuf.mp3",
+      "duration": 21.87,
+      "chars": 365,
+      "hash": "b16bab8db52256d5"
+    },
+    "04-louvre-institut": {
+      "file": "audio/laurent/cruise/04-louvre-institut.mp3",
+      "duration": 21.81,
+      "chars": 384,
+      "hash": "89bc63699dc49f22"
+    },
+    "05-orsay": {
+      "file": "audio/laurent/cruise/05-orsay.mp3",
+      "duration": 22.07,
+      "chars": 378,
+      "hash": "dd55e30c7c138697"
+    },
+    "06-concorde-assemblee": {
+      "file": "audio/laurent/cruise/06-concorde-assemblee.mp3",
+      "duration": 20.96,
+      "chars": 382,
+      "hash": "59f224e32254fec8"
+    },
+    "07-alexandre-iii-grand-palais": {
+      "file": "audio/laurent/cruise/07-alexandre-iii-grand-palais.mp3",
+      "duration": 22.39,
+      "chars": 363,
+      "hash": "7d26c8850f109cb4"
+    },
+    "08-tour-eiffel-bir-hakeim": {
+      "file": "audio/laurent/cruise/08-tour-eiffel-bir-hakeim.mp3",
+      "duration": 21.93,
+      "chars": 365,
+      "hash": "0c9a3cdb6187f2fc"
+    }
+  }
+}

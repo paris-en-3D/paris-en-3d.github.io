@@ -103,6 +103,16 @@
         </svg>
         <span data-i18n="btnItineraries">Itinéraires</span>
       </button>
+      <button
+        type="button"
+        id="btn-cruise"
+        class="chip-btn cruise-trigger-btn"
+        aria-pressed="false"
+        title="Embarquer pour une croisière Bateau-Mouche sur la Seine"
+      >
+        <span aria-hidden="true">🚢</span>
+        <span data-i18n="btnCruise">Croisière</span>
+      </button>
     </div>
 
     <!-- Sélecteur de mode caméra -->
@@ -506,6 +516,62 @@
           <span data-i18n="itinVoice">Voix off</span>
         </button>
         <button type="button" id="btn-itinerary-preview-stop" class="chip-btn preview-ctrl-btn preview-stop-btn" data-i18n="itinQuit" aria-label="Quitter la prévisualisation 3D">Quitter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Carte de sous-titres de la Croisière Seine Bateau-Mouche -->
+  <aside id="seine-cruise-subtitle" class="cruise-subtitle-card glass-panel" hidden aria-live="polite" aria-label="Narration de la croisière sur la Seine">
+    <div class="cruise-sub-header">
+      <span id="cruise-chapter-badge" class="cruise-chapter-badge">1 / 8</span>
+      <strong id="cruise-chapter-title" class="cruise-chapter-title">Île Saint-Louis &amp; Pont Marie</strong>
+      <span id="cruise-subtitle-meta" class="cruise-subtitle-meta">Départ Est • Bras Marie</span>
+    </div>
+    <p id="cruise-subtitle-text" class="cruise-subtitle-text"></p>
+  </aside>
+
+  <!-- Barre HUD flottante de la Croisière Seine -->
+  <div id="seine-cruise-bar" class="seine-cruise-bar glass-panel" hidden role="region" aria-label="Contrôles de la croisière sur la Seine">
+    <div class="cruise-bar-top">
+      <div class="cruise-bar-controls">
+        <button type="button" id="btn-cruise-play" class="chip-btn cruise-ctrl-btn active" aria-pressed="true">⏸ Pause</button>
+        <button type="button" id="btn-cruise-speed" class="chip-btn cruise-ctrl-btn" title="Vitesse de croisière (1× / 2×)">1×</button>
+        <button type="button" id="btn-cruise-mute" class="chip-btn cruise-ctrl-btn active" aria-pressed="true" title="Activer ou couper l'audio-guide">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          </svg>
+          <span data-i18n="cruiseAudio">Audio</span>
+        </button>
+      </div>
+
+      <div class="cruise-time-presets" role="group" aria-label="Ambiance lumineuse de la croisière">
+        <button type="button" class="chip-btn cruise-time-btn active" data-cruise-time="15">
+          <span aria-hidden="true">☀️</span> <span data-i18n="cruiseDay">Jour 15h</span>
+        </button>
+        <button type="button" class="chip-btn cruise-time-btn" data-cruise-time="20.25">
+          <span aria-hidden="true">🌅</span> <span data-i18n="cruiseSunset">Coucher 20h15</span>
+        </button>
+        <button type="button" class="chip-btn cruise-time-btn" data-cruise-time="21.5">
+          <span aria-hidden="true">🌙</span> <span data-i18n="cruiseNight">Nuit 21h30</span>
+        </button>
+      </div>
+
+      <div class="cruise-bar-right">
+        <span class="cruise-drag-hint" data-i18n="cruiseDragHint">Glisser 360° • Double-clic centrer</span>
+        <button type="button" id="btn-cruise-exit" class="icon-btn cruise-exit-btn" title="Quitter la croisière (Échap)" aria-label="Quitter la croisière">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="cruise-progress-wrap">
+      <div id="cruise-progress-bar" class="cruise-progress-bar" role="progressbar" aria-label="Progression de la croisière sur la Seine" aria-valuemin="0" aria-valuemax="100">
+        <div id="cruise-progress-fill" class="cruise-progress-fill"></div>
+        <div id="cruise-chapters-track" class="cruise-chapters-track"></div>
       </div>
     </div>
   </div>
