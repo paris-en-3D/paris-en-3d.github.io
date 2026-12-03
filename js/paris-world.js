@@ -1778,11 +1778,9 @@ export function buildParisWorld(scene, osmAssets = null) {
     return m;
   }
 
-  // Jardin des Tuileries (entre Louvre et Place de la Concorde — borné net entre Rue de Rivoli et Quai des Tuileries)
+  // Jardin des Tuileries & Place de la Concorde (modélisés en haute fidélité dans buildConcordeAndTuileries ci-dessous)
   const tuileriesCenter = gpsToMeters(48.8635, 2.3275); // ~(-1280, -11)
   const axeAngle = Math.atan2(-240 - 240, -1960 - (-800)); // ~ -0.39 rad (~22° WNW)
-  addFlatZone(820, 212, tuileriesCenter.x, tuileriesCenter.z, matParkLawn, -axeAngle, 0.01);
-  addFlatZone(820, 40, tuileriesCenter.x, tuileriesCenter.z, matParkPath, -axeAngle, 0.018);
 
   // Place de la Concorde & Obélisque de Louxor (modélisés en détail dans champs-elysees.js)
   const concorde = gpsToMeters(48.8656, 2.3212);
@@ -2610,7 +2608,7 @@ export function buildParisWorld(scene, osmAssets = null) {
   });
   }
 
-  // Références d'éclairage nocturne (Buttes-Chaumont, La Villette, IMA, Jardin des Plantes — pilotées dans update())
+  // Références d'éclairage nocturne (Buttes-Chaumont, La Villette, IMA, Jardin des Plantes, Concorde & Tuileries)
   let matButtesLanternGlobe = null;
   let matButtesSibylleGlow = null;
   let matVilletteLanternGlobe = null;
@@ -2620,6 +2618,10 @@ export function buildParisWorld(scene, osmAssets = null) {
   let matImaAtriumGlow = null;
   let matJdpLanternGlobe = null;
   let matJdpWarmGlow = null;
+  let matConcordeRostralGlobe = null;
+  let matConcordeWarmGlow = null;
+  let matTuileriesLanternGlobe = null;
+  let matTuileriesWarmGlow = null;
 
   /**
    * Parc des Buttes-Chaumont haute fidélité (jardin à l'anglaise d'Alphand & Davioud) :
@@ -3603,18 +3605,435 @@ export function buildParisWorld(scene, osmAssets = null) {
     }
   }
 
-  // Arbres des grands parcs parisiens (Tuileries, Champs-Élysées, Luxembourg, Invalides)
-  for (let t = -390; t <= 390; t += 44) {
-    const cT = Math.cos(axeAngle);
-    const sT = Math.sin(axeAngle);
-    [-68, -42, 42, 68].forEach((lat) => {
-      const tx = tuileriesCenter.x + t * cT - lat * sT;
-      const tz = tuileriesCenter.z + t * sT + lat * cT;
-      // Laisse la clairière de la Grande Roue des Tuileries libre d'arbres
-      if (Math.hypot(tx - -1434, tz - -203) < 34) return;
-      registerCityTree(tx, tz);
+  // ==========================================================================
+  // 3B. PLACE DE LA CONCORDE & JARDIN DES TUILERIES HD (PALETTE PARISIENNE HARMONISÉE)
+  // - Place de la Concorde : esplanade octogonale en granit clair recouvrant
+  //   proprement les voies OSM enchevêtrées, anneau routier périphérique net,
+  //   balustrades & fossés de Gabriel, jets d'eau Hittorff, 20 colonnes rostrales
+  // - Jardin des Tuileries (Le Nôtre) : Grand Bassin Octogonal + Grand Bassin
+  //   Rond, Grande Allée sablée, parterres fleuris doux, Orangerie & Jeu de Paume
+  //   néoclassiques, ~280 arbres de bosquets (InstancedMesh) & 24 lanternes
+  // ==========================================================================
+  function buildConcordeAndTuileries() {
+    const AXE_ROT = -0.442; // Alignement exact Axe Historique (Louvre <-> Tuileries <-> Concorde <-> Étoile)
+
+    const matCTGranite = new THREE.MeshStandardMaterial({ color: 0xd9d2c5, roughness: 0.86, metalness: 0.04 });
+    const matCTRoad = new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.90, metalness: 0.03 });
+    const matCTStone = new THREE.MeshStandardMaterial({ color: 0xe2d8c5, roughness: 0.82, metalness: 0.04 });
+    const matCTSlate = new THREE.MeshStandardMaterial({ color: 0x3f4a54, roughness: 0.62, metalness: 0.24 });
+    const matCTLawn = new THREE.MeshStandardMaterial({ color: 0x4d6838, roughness: 0.90, metalness: 0.02 });
+    const matCTLawnLight = new THREE.MeshStandardMaterial({ color: 0x5a7342, roughness: 0.88, metalness: 0.02 });
+    const matCTHedge = new THREE.MeshStandardMaterial({ color: 0x3b522c, roughness: 0.90, metalness: 0.02 });
+    const matCTGravel = new THREE.MeshStandardMaterial({ color: 0xd8ceb8, roughness: 0.92, metalness: 0.02 });
+    const matCTWater = new THREE.MeshStandardMaterial({ color: 0x274b63, roughness: 0.17, metalness: 0.26 });
+    const matCTFoam = new THREE.MeshStandardMaterial({
+      color: 0xeaf4fa,
+      emissive: new THREE.Color(0x9ec4d8),
+      emissiveIntensity: 0.18,
+      roughness: 0.24,
+      metalness: 0.04,
     });
+    const matCTBronze = new THREE.MeshStandardMaterial({ color: 0x294438, roughness: 0.44, metalness: 0.50 });
+    const matCTGold = new THREE.MeshStandardMaterial({ color: 0xdcb44c, roughness: 0.30, metalness: 0.72 });
+    const matCTFlowerRose = new THREE.MeshStandardMaterial({ color: 0xb37880, roughness: 0.90 });
+    const matCTFlowerLav = new THREE.MeshStandardMaterial({ color: 0x8980a3, roughness: 0.90 });
+    const matCTFlowerCream = new THREE.MeshStandardMaterial({ color: 0xdfd5be, roughness: 0.90 });
+    const matCTFlowerOchre = new THREE.MeshStandardMaterial({ color: 0xc29f64, roughness: 0.90 });
+
+    matConcordeWarmGlow = new THREE.MeshStandardMaterial({
+      color: 0xffefd0,
+      emissive: new THREE.Color(0xffb84e),
+      emissiveIntensity: 0.20,
+      roughness: 0.30,
+      metalness: 0.08,
+    });
+    matTuileriesWarmGlow = new THREE.MeshStandardMaterial({
+      color: 0xffefd0,
+      emissive: new THREE.Color(0xffb84e),
+      emissiveIntensity: 0.18,
+      roughness: 0.30,
+      metalness: 0.08,
+    });
+
+    // ---- PARTIE A : PLACE DE LA CONCORDE (centre GPS exact Obélisque : -1738.3, -248.3) ----
+    const concRoot = new THREE.Group();
+    concRoot.name = 'PlaceConcordeHD';
+    concRoot.position.set(-1738.3, 0, -248.3);
+    concRoot.rotation.y = AXE_ROT;
+    worldGroup.add(concRoot);
+
+    const concStatic = new THREE.Group();
+    const addCPart = (geo, mat, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      if (rx0 || ry0 || rz0) m.rotation.set(rx0, ry0, rz0);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      concStatic.add(m);
+      return m;
+    };
+
+    // 1. Grande esplanade octogonale en granit clair (y = 0,28 m -> masque 100 % les voies OSM enchevêtrées à 0,06..0,22 m)
+    const octShape = new THREE.Shape();
+    const ox = 122;
+    const oz = 108;
+    const chamf = 34;
+    octShape.moveTo(-ox + chamf, -oz);
+    octShape.lineTo(ox - chamf, -oz);
+    octShape.lineTo(ox, -oz + chamf);
+    octShape.lineTo(ox, oz - chamf);
+    octShape.lineTo(ox - chamf, oz);
+    octShape.lineTo(-ox + chamf, oz);
+    octShape.lineTo(-ox, oz - chamf);
+    octShape.lineTo(-ox, -oz + chamf);
+    octShape.closePath();
+    const octGeo = new THREE.ExtrudeGeometry(octShape, { depth: 0.34, bevelEnabled: false });
+    octGeo.rotateX(Math.PI * 0.5);
+    const octPlaza = new THREE.Mesh(octGeo, matCTGranite);
+    octPlaza.position.y = 0.28;
+    octPlaza.receiveShadow = true;
+    concStatic.add(octPlaza);
+
+    // 2. Voirie périphérique parisienne ordonnée & symétrique (y = 0,305 m : anneau extérieur + 4 débouchés nets)
+    const addConcRoad = (w, d, x, z, ry = 0) => {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), matCTRoad);
+      r.position.set(x, 0.305, z);
+      if (ry) r.rotation.y = ry;
+      r.receiveShadow = true;
+      concStatic.add(r);
+    };
+    // Cadre routier propre ceinturant l'esplanade centrale (laissant l'Obélisque et les 2 Fontaines sur un grand îlot unifié)
+    addConcRoad(216, 15, 0, -96);   // Chaussée Nord (devant Crillon & Marine)
+    addConcRoad(216, 15, 0, 96);    // Chaussée Sud (côté Seine / Pont de la Concorde)
+    addConcRoad(15, 192, -108, 0);  // Chaussée Ouest (débouché Champs-Élysées)
+    addConcRoad(15, 192, 108, 0);   // Chaussée Est (devant la Grille des Tuileries)
+    // Anneau central circulaire propre autour de l'îlot de l'Obélisque (r = 25..36 m)
+    const obRingGeo = new THREE.RingGeometry(24.6, 35.8, 36);
+    obRingGeo.rotateX(-Math.PI * 0.5);
+    const obRing = new THREE.Mesh(obRingGeo, matCTRoad);
+    obRing.position.y = 0.312;
+    obRing.receiveShadow = true;
+    concStatic.add(obRing);
+    // Îlot central granit surélevé sous l'Obélisque & 2 îlots piétons sous les Fontaines Hittorff (affleurants à 0,32 m)
+    const obIsland = new THREE.Mesh(new THREE.CylinderGeometry(24.4, 24.8, 0.14, 32), matCTGranite);
+    obIsland.position.set(0, 0.32, 0);
+    obIsland.receiveShadow = true;
+    concStatic.add(obIsland);
+    [-54, 52].forEach((fz) => {
+      const fIsland = new THREE.Mesh(new THREE.CylinderGeometry(13.6, 14.0, 0.14, 24), matCTGranite);
+      fIsland.position.set(8, 0.32, fz);
+      fIsland.receiveShadow = true;
+      concStatic.add(fIsland);
+    });
+    // 4 raccords routiers axiaux propres (Champs-Élysées Ouest, Rue Royale Nord, Pont de la Concorde Sud)
+    addConcRoad(76, 16, -72, 0);    // Axe Champs-Élysées -> Anneau Obélisque
+    addConcRoad(15, 64, 0, -66);    // Axe Rue Royale (entre Crillon & Marine)
+    addConcRoad(16, 64, 0, 66);     // Axe Pont de la Concorde
+
+    // 3. Balustrades octogonales & Fossés de Gabriel (parterres verts bordés de pierre aux 4 pans coupés)
+    const balustradeSegs = [
+      [-86, -108, -22, -108], [22, -108, 86, -108],
+      [-86, 108, -22, 108],   [22, 108, 86, 108],
+      [-122, -74, -122, -22], [-122, 22, -122, 74],
+      [122, -74, 122, -22],   [122, 22, 122, 74],
+      [-122, -74, -86, -108], [86, -108, 122, -74],
+      [-122, 74, -86, 108],   [86, 108, 122, 74],
+    ];
+    for (const [x0, z0, x1, z1] of balustradeSegs) {
+      const l = Math.hypot(x1 - x0, z1 - z0);
+      const ang = -Math.atan2(z1 - z0, x1 - x0);
+      addCPart(new THREE.BoxGeometry(l, 1.15, 0.72), matCTStone, (x0 + x1) * 0.5, 0.86, (z0 + z1) * 0.5, 0, ang, 0);
+      addCPart(new THREE.BoxGeometry(l + 0.2, 0.18, 0.96), matCTStone, (x0 + x1) * 0.5, 1.50, (z0 + z1) * 0.5, 0, ang, 0);
+    }
+    // 4 pelouses géométriques des anciens fossés de Gabriel dans les angles de la place
+    [[-92, -82], [92, -82], [-92, 82], [92, 82]].forEach(([gx, gz]) => {
+      const lawn = new THREE.Mesh(new THREE.BoxGeometry(22, 0.14, 16), matCTLawn);
+      lawn.position.set(gx, 0.34, gz);
+      lawn.receiveShadow = true;
+      concStatic.add(lawn);
+    });
+
+    // 4. Jets d'eau écumeux & lueur dorée sur les 2 Fontaines de Hittorff (Nord z = -54, Sud z = +52)
+    [-54, 52].forEach((fz) => {
+      // Bassin d'eau ardoise raffiné + couronne de 8 jets blancs jaillissants
+      const wDisk = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.2, 0.28, 24), matCTWater);
+      wDisk.position.set(8, 1.16, fz);
+      wDisk.receiveShadow = true;
+      concStatic.add(wDisk);
+      addCPart(new THREE.TorusGeometry(6.8, 0.22, 6, 20), matCTFoam, 8, 1.32, fz, Math.PI * 0.5, 0, 0);
+      addCPart(new THREE.CylinderGeometry(0.18, 0.65, 3.6, 8), matCTFoam, 8, 10.6, fz);
+      addCPart(new THREE.CylinderGeometry(3.2, 4.2, 0.45, 16), matCTFoam, 8, 5.1, fz);
+      addCPart(new THREE.TorusGeometry(4.5, 0.18, 6, 16), matConcordeWarmGlow, 8, 1.38, fz, Math.PI * 0.5, 0, 0);
+    });
+    // Éclairage nocturne subtil au pied de l'Obélisque de Louxor & des colonnades Gabriel
+    addCPart(new THREE.TorusGeometry(8.2, 0.22, 6, 24), matConcordeWarmGlow, 0, 0.32, 0, Math.PI * 0.5, 0, 0);
+    [-58, 58].forEach((gx) => {
+      addCPart(new THREE.BoxGeometry(82, 0.55, 1.2), matConcordeWarmGlow, gx, 7.2, -162);
+    });
+
+    mergeStaticGroupByMaterial(concStatic);
+    concRoot.add(concStatic);
+
+    // 5. 20 COLONNES ROSTRALES BRONZE & OR CEINTURANT LA PLACE (2 InstancedMesh)
+    const rostralCoords = [
+      [-86, -104], [-44, -104], [44, -104], [86, -104],
+      [-86, 104],  [-44, 104],  [44, 104],  [86, 104],
+      [-118, -72], [-118, -28], [-118, 28], [-118, 72],
+      [118, -72],  [118, -28],  [118, 28],  [118, 72],
+      [-26, -34],  [26, -34],   [-26, 34],  [26, 34],
+    ];
+    const rPostGeo = new THREE.CylinderGeometry(0.24, 0.44, 7.2, 8);
+    rPostGeo.translate(0, 3.6, 0);
+    const rGlobeGeo = new THREE.SphereGeometry(0.54, 8, 6);
+    rGlobeGeo.translate(0, 7.55, 0);
+    matConcordeRostralGlobe = new THREE.MeshStandardMaterial({
+      color: 0xfff5dc,
+      emissive: new THREE.Color(0xffb44c),
+      emissiveIntensity: 0.22,
+      roughness: 0.24,
+      metalness: 0.04,
+    });
+    const rPostsInst = new THREE.InstancedMesh(rPostGeo, matCTBronze, rostralCoords.length);
+    const rGlobesInst = new THREE.InstancedMesh(rGlobeGeo, matConcordeRostralGlobe, rostralCoords.length);
+    const cDummy = new THREE.Object3D();
+    for (let i = 0; i < rostralCoords.length; i++) {
+      cDummy.position.set(rostralCoords[i][0], 0.28, rostralCoords[i][1]);
+      cDummy.rotation.set(0, 0, 0);
+      cDummy.scale.set(1, 1, 1);
+      cDummy.updateMatrix();
+      rPostsInst.setMatrixAt(i, cDummy.matrix);
+      rGlobesInst.setMatrixAt(i, cDummy.matrix);
+    }
+    rPostsInst.instanceMatrix.needsUpdate = true;
+    rGlobesInst.instanceMatrix.needsUpdate = true;
+    concRoot.add(rPostsInst, rGlobesInst);
+
+    // ---- PARTIE B : JARDIN DES TUILERIES HD (Le Nôtre, aligné sur l'Axe Historique) ----
+    const tuilRoot = new THREE.Group();
+    tuilRoot.name = 'JardinTuileriesHD';
+    tuilRoot.position.set(tuileriesCenter.x, 0, tuileriesCenter.z);
+    tuilRoot.rotation.y = AXE_ROT;
+    worldGroup.add(tuilRoot);
+
+    const tuilStatic = new THREE.Group();
+    const addTPart = (geo, mat, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      if (rx0 || ry0 || rz0) m.rotation.set(rx0, ry0, rz0);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      tuilStatic.add(m);
+      return m;
+    };
+
+    // 1. Socle du jardin à la française (804 × 214 m, vert olive parisien harmonisé) + Grande Allée sablée
+    const tBase = new THREE.Mesh(new THREE.BoxGeometry(804, 0.16, 214), matCTLawn);
+    tBase.position.set(0, 0.08, 0);
+    tBase.receiveShadow = true;
+    tuilStatic.add(tBase);
+
+    const addTGravel = (w, d, x, z) => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), matCTGravel);
+      p.position.set(x, 0.14, z);
+      p.receiveShadow = true;
+      tuilStatic.add(p);
+    };
+    addTGravel(800, 26, 0, 0);         // Grande Allée centrale de Le Nôtre
+    addTGravel(780, 12, 0, -96);       // Terrasse des Feuillants (Nord, Rue de Rivoli)
+    addTGravel(780, 12, 0, 96);        // Terrasse du Bord-de-l'Eau (Sud, Seine)
+    addTGravel(12, 196, -275, 0);      // Esplanade Grand Bassin Octogonal
+    addTGravel(10, 196, -75, 0);       // Allée transversale Ouest
+    addTGravel(10, 196, 85, 0);        // Allée transversale Est
+    addTGravel(14, 196, 235, 0);       // Esplanade Grand Bassin Rond
+    addTGravel(110, 110, -275, 0);     // Parvis autour du Grand Bassin Octogonal
+    addTGravel(92, 92, 235, 0);        // Parvis autour du Grand Bassin Rond
+
+    // Murs de soutènement & balustrades pierre des Terrasses Nord (Feuillants) & Sud (Bord-de-l'Eau)
+    for (const tz of [-106, 106]) {
+      addTPart(new THREE.BoxGeometry(790, 1.35, 1.1), matCTStone, 0, 0.72, tz);
+    }
+    // Grille Royale & piliers d'entrée Ouest face à la Place de la Concorde (x = -396)
+    [-22, 22].forEach((pz) => {
+      addTPart(new THREE.BoxGeometry(3.8, 7.2, 3.8), matCTStone, -396, 3.6, pz);
+      addTPart(new THREE.BoxGeometry(2.6, 3.6, 3.4), matCTStone, -396, 8.8, pz);
+    });
+    // Exèdres courbes en pierre encadrant le Grand Bassin Octogonal
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 5; k++) {
+        const a = -0.75 + (k / 4) * 1.5;
+        const ex = -275 + Math.cos(a) * side * 56;
+        const ez = Math.sin(a) * 56;
+        addTPart(new THREE.BoxGeometry(1.2, 1.4, 16), matCTStone, ex, 0.85, ez, 0, -a, 0);
+      }
+    }
+
+    // 2. GRAND BASSIN OCTOGONAL (Ouest, x = -275, z = 0)
+    addTPart(new THREE.CylinderGeometry(35.0, 36.2, 0.95, 8), matCTStone, -275, 0.52, 0, 0, Math.PI / 8, 0);
+    const octWater = new THREE.Mesh(new THREE.CylinderGeometry(32.8, 32.8, 0.42, 8), matCTWater);
+    octWater.position.set(-275, 0.82, 0);
+    octWater.rotation.y = Math.PI / 8;
+    octWater.receiveShadow = true;
+    tuilStatic.add(octWater);
+    addTPart(new THREE.CylinderGeometry(0.45, 2.2, 6.2, 10), matCTFoam, -275, 3.9, 0);
+    addTPart(new THREE.TorusGeometry(4.2, 0.25, 6, 16), matCTFoam, -275, 1.06, 0, Math.PI * 0.5, 0, 0);
+
+    // 3. GRAND BASSIN ROND (Est, x = +235, z = 0) + 4 PARTERRES FLEURIS LE NÔTRE
+    addTPart(new THREE.CylinderGeometry(24.5, 25.4, 0.9, 28), matCTStone, 235, 0.50, 0);
+    const rndWater = new THREE.Mesh(new THREE.CylinderGeometry(22.6, 22.6, 0.40, 28), matCTWater);
+    rndWater.position.set(235, 0.78, 0);
+    rndWater.receiveShadow = true;
+    tuilStatic.add(rndWater);
+    addTPart(new THREE.CylinderGeometry(0.38, 1.8, 5.2, 10), matCTFoam, 235, 3.4, 0);
+
+    // 4 grands parterres fleuris symétriques à la française (autour du Bassin Rond & côté Louvre, x = +155 & +325)
+    const tFlowers = [matCTFlowerRose, matCTFlowerLav, matCTFlowerCream, matCTFlowerOchre];
+    [152, 328].forEach((px, pIdx) => {
+      [-48, 48].forEach((pz, sIdx) => {
+        const bw = 96;
+        const bd = 54;
+        const lawn = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.16, bd), matCTLawnLight);
+        lawn.position.set(px, 0.18, pz);
+        lawn.receiveShadow = true;
+        tuilStatic.add(lawn);
+        // Haies basses de buis taillé encadrant chaque parterre
+        addTPart(new THREE.BoxGeometry(bw + 0.8, 0.58, 0.75), matCTHedge, px, 0.44, pz - bd * 0.5);
+        addTPart(new THREE.BoxGeometry(bw + 0.8, 0.58, 0.75), matCTHedge, px, 0.44, pz + bd * 0.5);
+        addTPart(new THREE.BoxGeometry(0.75, 0.58, bd), matCTHedge, px - bw * 0.5, 0.44, pz);
+        addTPart(new THREE.BoxGeometry(0.75, 0.58, bd), matCTHedge, px + bw * 0.5, 0.44, pz);
+        // Broderies florales douces (3 rubans parallèles + médaillon central + statue blanche)
+        for (let fi = -1; fi <= 1; fi++) {
+          const fm = tFlowers[(pIdx + sIdx + Math.abs(fi)) % tFlowers.length];
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(bw - 14, 0.22, 4.2), fm);
+          strip.position.set(px, 0.24, pz + fi * 14);
+          strip.receiveShadow = true;
+          tuilStatic.add(strip);
+        }
+        addTPart(new THREE.CylinderGeometry(1.1, 1.3, 2.2, 8), matCTStone, px, 1.25, pz);
+        addTPart(new THREE.CylinderGeometry(0.45, 0.55, 2.4, 8), matCTStone, px, 3.45, pz);
+      });
+    });
+
+    // 4. MUSÉE DE L'ORANGERIE (Sud-Ouest, lx = -333, lz = +124) & JEU DE PAUME (Nord-Ouest, lx = -336, lz = -125)
+    [
+      { lx: -333, lz: 124, len: 92, d: 18 },
+      { lx: -336, lz: -125, len: 78, d: 17 },
+    ].forEach(({ lx, lz, len, d }) => {
+      // Terrasse haute en pierre + corps néoclassique à grandes baies cintrées
+      addTPart(new THREE.BoxGeometry(len + 10, 2.6, d + 8), matCTStone, lx, 1.3, lz);
+      addTPart(new THREE.BoxGeometry(len, 12.2, d), matCTStone, lx, 8.6, lz);
+      // Toiture ardoise en croupe + fronton classique côté Tuileries (+X)
+      addMonumentGableRoof(tuilStatic, len - 1, 4.2, d - 0.5, lx, 14.7, lz, matCTSlate, 'x');
+      addTPart(new THREE.BoxGeometry(12, 12.6, d + 1.8), matCTStone, lx + len * 0.5 - 5, 8.8, lz);
+      addMonumentGableRoof(tuilStatic, 12.5, 3.4, d + 2.0, lx + len * 0.5 - 5, 15.1, lz, matCTStone, 'x');
+      // Colonnes corinthiennes du portique Est & grandes baies lumineuses le soir
+      for (const cz of [-6.2, -2.1, 2.1, 6.2]) {
+        addTPart(new THREE.CylinderGeometry(0.42, 0.48, 10.6, 8), matCTStone, lx + len * 0.5 + 1.4, 8.0, lz + cz);
+      }
+      for (let wx = -len * 0.42; wx <= len * 0.34; wx += 9.5) {
+        addTPart(new THREE.BoxGeometry(4.2, 6.8, d + 0.35), matTuileriesWarmGlow, lx + wx, 8.8, lz);
+      }
+    });
+
+    mergeStaticGroupByMaterial(tuilStatic);
+    tuilRoot.add(tuilStatic);
+
+    // 5. ~280 ARBRES DES BOSQUETS LE NÔTRE (2 InstancedMesh : troncs + houppiers 5 tons harmonisés)
+    const tuilTrees = [];
+    // Grilles denses des Grands Bosquets (Nord & Sud entre Grand Bassin Octogonal et Grand Bassin Rond)
+    for (let tx = -198; tx <= 98; tx += 15.5) {
+      if (Math.abs(tx + 75) < 9 || Math.abs(tx - 85) < 9) continue;
+      for (const tz of [-82, -64, -46, -28, 28, 46, 64, 82]) {
+        // Clairière de la Grande Roue des Tuileries (local -221, -108) dégagée !
+        if (Math.hypot(tx + 221, tz + 108) < 42) continue;
+        tuilTrees.push({ x: tx, z: tz, s: 0.90 + ((Math.abs(tx + tz) * 7) % 10) * 0.032, ci: Math.abs(Math.round(tx + tz)) % 5 });
+      }
+    }
+    // Doubles allées de marronniers sur les Terrasses Nord (Feuillants) & Sud (Bord-de-l'Eau)
+    for (let tx = -360; tx <= 370; tx += 22) {
+      for (const tz of [-100, 100]) {
+        if (Math.hypot(tx + 221, tz + 108) < 44) continue;
+        if (tx < -280 && Math.abs(tz) > 95) continue; // Dégage Orangerie & Jeu de Paume
+        tuilTrees.push({ x: tx, z: tz, s: 0.96 + ((Math.abs(tx) * 3) % 8) * 0.03, ci: Math.abs(Math.round(tx)) % 5 });
+      }
+    }
+    // Bosquets encadrant les parterres Est près du Louvre
+    for (let tx = 112; tx <= 378; tx += 19) {
+      for (const tz of [-86, 86]) {
+        tuilTrees.push({ x: tx, z: tz, s: 0.92, ci: (Math.abs(Math.round(tx)) + 2) % 5 });
+      }
+    }
+
+    const tTrunkGeo = new THREE.CylinderGeometry(0.22, 0.36, 4.0, 6);
+    tTrunkGeo.translate(0, 2.0, 0);
+    const tCrownGeo = new THREE.DodecahedronGeometry(3.3, 1);
+    tCrownGeo.scale(1.0, 1.14, 1.0);
+    tCrownGeo.translate(0, 6.2, 0);
+    const matTTrunk = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.92, metalness: 0.02 });
+    const matTCrown = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.02 });
+    const tTreePal = [
+      new THREE.Color(0x465e35),
+      new THREE.Color(0x536b3d),
+      new THREE.Color(0x3c522f),
+      new THREE.Color(0x637645),
+      new THREE.Color(0x5a693b),
+    ];
+
+    const ttCount = tuilTrees.length;
+    const ttTrunks = new THREE.InstancedMesh(tTrunkGeo, matTTrunk, ttCount);
+    ttTrunks.castShadow = true;
+    ttTrunks.receiveShadow = true;
+    const ttCrowns = new THREE.InstancedMesh(tCrownGeo, matTCrown, ttCount);
+    ttCrowns.castShadow = true;
+    ttCrowns.receiveShadow = true;
+    for (let i = 0; i < ttCount; i++) {
+      const t = tuilTrees[i];
+      cDummy.position.set(t.x, 0.16, t.z);
+      cDummy.rotation.set(0, i * 1.19, 0);
+      cDummy.scale.set(t.s, t.s * (0.94 + (i % 3) * 0.06), t.s);
+      cDummy.updateMatrix();
+      ttTrunks.setMatrixAt(i, cDummy.matrix);
+      ttCrowns.setMatrixAt(i, cDummy.matrix);
+      ttCrowns.setColorAt(i, tTreePal[t.ci % tTreePal.length]);
+    }
+    ttTrunks.instanceMatrix.needsUpdate = true;
+    ttCrowns.instanceMatrix.needsUpdate = true;
+    if (ttCrowns.instanceColor) ttCrowns.instanceColor.needsUpdate = true;
+    tuilRoot.add(ttTrunks, ttCrowns);
+
+    // 6. 24 LAMPADAIRES PARISIENS LE LONG DE LA GRANDE ALLÉE & DES 2 BASSINS (2 InstancedMesh)
+    const tuilLanterns = [];
+    for (let lx = -355; lx <= 360; lx += 65) {
+      tuilLanterns.push({ x: lx, z: -14.5 });
+      tuilLanterns.push({ x: lx, z: 14.5 });
+    }
+    const tlPostGeo = new THREE.CylinderGeometry(0.08, 0.16, 4.2, 6);
+    tlPostGeo.translate(0, 2.1, 0);
+    const tlGlobeGeo = new THREE.SphereGeometry(0.32, 8, 6);
+    tlGlobeGeo.translate(0, 4.45, 0);
+    matTuileriesLanternGlobe = new THREE.MeshStandardMaterial({
+      color: 0xfff5dc,
+      emissive: new THREE.Color(0xffb44c),
+      emissiveIntensity: 0.20,
+      roughness: 0.24,
+      metalness: 0.04,
+    });
+    const tlPosts = new THREE.InstancedMesh(tlPostGeo, matCTBronze, tuilLanterns.length);
+    const tlGlobes = new THREE.InstancedMesh(tlGlobeGeo, matTuileriesLanternGlobe, tuilLanterns.length);
+    for (let i = 0; i < tuilLanterns.length; i++) {
+      cDummy.position.set(tuilLanterns[i].x, 0.16, tuilLanterns[i].z);
+      cDummy.rotation.set(0, 0, 0);
+      cDummy.scale.set(1, 1, 1);
+      cDummy.updateMatrix();
+      tlPosts.setMatrixAt(i, cDummy.matrix);
+      tlGlobes.setMatrixAt(i, cDummy.matrix);
+    }
+    tlPosts.instanceMatrix.needsUpdate = true;
+    tlGlobes.instanceMatrix.needsUpdate = true;
+    tuilRoot.add(tlPosts, tlGlobes);
   }
+  buildConcordeAndTuileries();
+
+  // Arbres des grands parcs parisiens (Luxembourg, Invalides — les bosquets des Tuileries sont gérés par buildConcordeAndTuileries)
   for (let lx = -165; lx <= 165; lx += 44) {
     for (let lz = -175; lz <= 175; lz += 44) {
       if (Math.abs(lx) < 42 && Math.abs(lz) < 42) continue;
@@ -5644,30 +6063,7 @@ export function buildParisWorld(scene, osmAssets = null) {
       // ÉTAPE 2 : 13 NOUVELLES SILHOUETTES 3D RECONNAISSABLES + 4 ENRICHISSEMENTS
       // ======================================================================
       case 'tuileries-orangerie': {
-        // Grand Bassin octogonal central à jet d'eau + Pavillons classiques de l'Orangerie & Jeu de Paume calés 1:1 sur OSM !
-        g.rotation.y = -0.43;
-        const basinRim = new THREE.Mesh(new THREE.CylinderGeometry(24, 25, 0.9, 8), matParisWhite);
-        basinRim.position.set(0, 0.45, 0);
-        g.add(basinRim);
-        const basinWater = new THREE.Mesh(new THREE.CylinderGeometry(22, 22, 0.35, 8), matCanalWater);
-        basinWater.position.set(0, 0.82, 0);
-        g.add(basinWater);
-        addLODCyl(g, 0.45, 2.0, 5.5, 10, 0, 3.6, 0, matGlassLOD);
-        // Musée de l'Orangerie (WAY OSM 54188996 : world (-1634.2, -40.6)) & Jeu de Paume (WAY OSM 54188994 : world (-1530.1, -268.6))
-        [
-          { wx: -1634.2, wz: -40.6, len: 92, d: 17 },
-          { wx: -1530.1, wz: -268.6, len: 78, d: 16 },
-        ].forEach(({ wx, wz, len, d }) => {
-          const pg = new THREE.Group();
-          pg.position.set(wx, 0, wz);
-          pg.rotation.y = -0.443;
-          addLODBox(pg, len, 12.5, d, 0, 6.25, 0, matMonumentFacade);
-          addMonumentGableRoof(pg, len - 1, 4.2, d - 0.5, 0, 12.5, 0, matSlate, 'x');
-          // Avant-corps classique côté Tuileries (+X)
-          addLODBox(pg, 14, 12.5, d + 1.4, len * 0.5 - 6, 6.25, 0, matParisWhite);
-          addMonumentGableRoof(pg, 14.5, 3.5, d + 1.6, len * 0.5 - 6, 12.5, 0, matParisWhite, 'x');
-          staticCityLandmarks.add(pg);
-        });
+        // Modélisé en haute fidélité dans buildConcordeAndTuileries() (Grand Bassin Octogonal & Rond, parterres Le Nôtre, Orangerie, Jeu de Paume, ~280 arbres & 24 lanternes)
         break;
       }
 
@@ -8144,6 +8540,10 @@ export function buildParisWorld(scene, osmAssets = null) {
     if (matImaAtriumGlow) matImaAtriumGlow.emissiveIntensity = 0.15 + nightFactor * 1.95;
     if (matJdpLanternGlobe) matJdpLanternGlobe.emissiveIntensity = 0.20 + nightFactor * 2.55;
     if (matJdpWarmGlow) matJdpWarmGlow.emissiveIntensity = 0.15 + nightFactor * 1.95;
+    if (matConcordeRostralGlobe) matConcordeRostralGlobe.emissiveIntensity = 0.22 + nightFactor * 2.65;
+    if (matConcordeWarmGlow) matConcordeWarmGlow.emissiveIntensity = 0.16 + nightFactor * 2.05;
+    if (matTuileriesLanternGlobe) matTuileriesLanternGlobe.emissiveIntensity = 0.20 + nightFactor * 2.55;
+    if (matTuileriesWarmGlow) matTuileriesWarmGlow.emissiveIntensity = 0.15 + nightFactor * 1.95;
 
     // Animation des rames Métro Ligne 6 & candélabres Belle Époque du Pont de Bir-Hakeim
     birHakeimComplex.update(clampedDt, nightFactor);

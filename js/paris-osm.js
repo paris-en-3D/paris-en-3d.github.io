@@ -687,6 +687,19 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
   // Registre des nœuds de carrefours & jonctions en T pour souder proprement tout le réseau en 1 seul draw call
   const junctions = new Map();
 
+  // Masque de l'octogone Place de la Concorde (voirie ordonnée & esplanade granit gérées dans paris-world.js)
+  const CONC_CX = -1738.3;
+  const CONC_CZ = -248.3;
+  const CONC_COS = Math.cos(-0.442);
+  const CONC_SIN = Math.sin(-0.442);
+  function isInsideConcordeOctagon(x, z) {
+    const dx = x - CONC_CX;
+    const dz = z - CONC_CZ;
+    const lx = Math.abs(dx * CONC_COS - dz * CONC_SIN);
+    const lz = Math.abs(dx * CONC_SIN + dz * CONC_COS);
+    return lx < 120 && lz < 106 && (lx + lz) < 192;
+  }
+
   function emitStoneQuad(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, uLen) {
     const base = stone.vc;
     stone.pos.push(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
@@ -902,8 +915,12 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
       }
 
       if (i < nPts - 1) {
-        const base = vStart + i * 2;
-        bucket.idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+        const nextP = raw[i + 1];
+        const skipConcorde = !isBridge && isInsideConcordeOctagon((p.x + nextP.x) * 0.5, (p.z + nextP.z) * 0.5);
+        if (!skipConcorde) {
+          const base = vStart + i * 2;
+          bucket.idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+        }
       }
     }
     bucket.vc += nPts * 2;
@@ -1004,6 +1021,7 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
   for (const j of junctions.values()) {
     const isCross = j.count >= 2;
     if (!isCross && !j.isEnd) continue;
+    if (isInsideConcordeOctagon(j.x, j.z)) continue;
     const rad = isCross ? j.maxHalfW * 0.99 : j.maxHalfW * 0.92;
     const yOff = isCross ? 0.068 : (j.isMajor ? 0.066 : 0.054);
     const cy = getParisElevation(j.x, j.z) + yOff;

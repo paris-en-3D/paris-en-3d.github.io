@@ -356,6 +356,20 @@ async function initApp() {
   const lighting = createLightingSystem(scene);
   syncSunSliderUI(lighting);
 
+  // Référence anticipée du planificateur d'itinéraires & Croisière Seine
+  let itinerary = null;
+  let seineCruise = null;
+
+  // Bloque le raccourci clavier C (bascule Drone/Piéton) AVANT l'enregistrement des listeners de controls.js
+  window.addEventListener('keydown', (e) => {
+    if (!seineCruise?.isActive?.()) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.code === 'KeyC' || e.key === 'c' || e.key === 'C') {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  }, true);
+
   // 5. Contrôleur de caméra & collisions multi-monuments
   const controller = createCameraController({
     camera,
@@ -380,9 +394,6 @@ async function initApp() {
     },
   });
 
-  // Référence anticipée du planificateur d'itinéraires (permet d'effacer automatiquement un ancien tracé dès qu'on lance une visite guidée)
-  let itinerary = null;
-  let seineCruise = null;
   function clearActiveItineraryForTour() {
     if (seineCruise?.isActive?.()) {
       seineCruise.stop({ restoreCamera: false });
@@ -645,7 +656,9 @@ async function initApp() {
     if (open && ui.monumentsSearch) {
       ui.monumentsSearch.value = '';
       renderMonumentsMenu('');
-      ui.monumentsSearch.focus();
+      if (!isMobileViewport()) {
+        ui.monumentsSearch.focus();
+      }
     }
   }
 
@@ -890,17 +903,45 @@ async function initApp() {
   });
 
   ui.btnModeOrbit.addEventListener('click', () => {
-    if (seineCruise?.isActive?.()) seineCruise.stop({ restoreCamera: false });
+    if (seineCruise?.isActive?.()) return;
     controller.setMode('orbit');
   });
   ui.btnModeFps.addEventListener('click', () => {
-    if (seineCruise?.isActive?.()) seineCruise.stop({ restoreCamera: false });
+    if (seineCruise?.isActive?.()) return;
     controller.setMode('fps');
   });
   ui.btnPointerLock.addEventListener('click', () => {
-    if (seineCruise?.isActive?.()) seineCruise.stop({ restoreCamera: false });
+    if (seineCruise?.isActive?.()) return;
     controller.requestPointerLock();
   });
+
+  function setCameraModeButtonsDisabled(disabled) {
+    const off = Boolean(disabled);
+    const wrap = ui.btnModeOrbit?.closest('.segmented-control');
+    if (wrap) wrap.classList.toggle('cruise-disabled', off);
+    if (ui.btnModeOrbit) {
+      ui.btnModeOrbit.disabled = off;
+      ui.btnModeOrbit.setAttribute('aria-disabled', String(off));
+    }
+    if (ui.btnModeFps) {
+      ui.btnModeFps.disabled = off;
+      ui.btnModeFps.setAttribute('aria-disabled', String(off));
+    }
+    if (off) {
+      ui.btnModeOrbit?.classList.remove('active');
+      ui.btnModeOrbit?.setAttribute('aria-pressed', 'false');
+      ui.btnModeFps?.classList.remove('active');
+      ui.btnModeFps?.setAttribute('aria-pressed', 'false');
+      if (ui.btnPointerLock) ui.btnPointerLock.hidden = true;
+    } else {
+      const isFps = controller.state.mode === 'fps';
+      ui.btnModeOrbit?.classList.toggle('active', !isFps);
+      ui.btnModeOrbit?.setAttribute('aria-pressed', String(!isFps));
+      ui.btnModeFps?.classList.toggle('active', isFps);
+      ui.btnModeFps?.setAttribute('aria-pressed', String(isFps));
+      if (ui.btnPointerLock) ui.btnPointerLock.hidden = !isFps;
+    }
+  }
 
   ui.sunSlider.addEventListener('input', () => {
     const val = parseFloat(ui.sunSlider.value);
@@ -1035,10 +1076,12 @@ async function initApp() {
       ui.sidebar.classList.add('collapsed');
       ui.btnToggleSidebar.setAttribute('aria-expanded', 'false');
       document.body.classList.add('cruise-active');
+      setCameraModeButtonsDisabled(true);
       perfManager.setCruiseMode(true);
     },
     onExitCruise() {
       document.body.classList.remove('cruise-active');
+      setCameraModeButtonsDisabled(false);
       perfManager.setCruiseMode(false);
     },
   });

@@ -820,6 +820,8 @@ export function createSeineCruise({
     savedOrbitTarget: new THREE.Vector3(),
     savedFov: 55,
     savedMode: 'orbit',
+    savedSunHour: null,
+    savedSunPlaying: false,
     lastShadowFocusPos: new THREE.Vector3(1e9, 0, 1e9),
   };
 
@@ -1404,6 +1406,13 @@ export function createSeineCruise({
       state.savedOrbitTarget.copy(controller.orbit.target);
       state.savedFov = camera.fov;
       state.savedMode = controller.state.mode;
+      if (lighting) {
+        state.savedSunHour = lighting.state.hour;
+        state.savedSunPlaying = Boolean(lighting.state.isPlaying);
+        lighting.state.isPlaying = false;
+        lighting.setTimeOfDay(20.25); // Lance la croisière par défaut au coucher du soleil (20h15)
+        onSyncSunUI();
+      }
     }
 
     state.active = true;
@@ -1537,6 +1546,13 @@ export function createSeineCruise({
       }
     } else {
       controller.setExternalCameraControl(false);
+    }
+    if (lighting && state.savedSunHour !== null) {
+      lighting.setTimeOfDay(state.savedSunHour);
+      lighting.state.isPlaying = state.savedSunPlaying;
+      onSyncSunUI();
+      state.savedSunHour = null;
+      state.savedSunPlaying = false;
     }
     onExitCruise();
   }
