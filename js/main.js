@@ -25,7 +25,7 @@ import { createLivingWorld } from './life.js';
 import { createPerfManager } from './perf-manager.js';
 import { createItineraryPlanner } from './itinerary-planner.js';
 import { createMetroLayer } from './metro-layer.js';
-import { createSeineCruise } from './seine-cruise.js';
+import { createSeineCruise } from './seine-cruise.js?v=20261203';
 import { initI18n, setLang, getLang, isEn, onLangChange, t, getMonumentText } from './i18n.js';
 
 /**
@@ -43,6 +43,9 @@ const ui = {
   btnToggleSidebar: document.getElementById('btn-toggle-sidebar'),
   btnCloseSidebar: document.getElementById('btn-close-sidebar'),
   sidebar: document.getElementById('tour-sidebar'),
+  topHud: document.querySelector('.top-hud'),
+  btnMobileOptions: document.getElementById('btn-mobile-options'),
+  hudSecondaryPanel: document.getElementById('hud-secondary-panel'),
   sidebarEyebrow: document.getElementById('sidebar-eyebrow'),
   sidebarTitle: document.getElementById('sidebar-monument-title'),
   sidebarIntro: document.getElementById('sidebar-intro'),
@@ -585,11 +588,58 @@ async function initApp() {
     });
   });
 
+  // --- GESTION MOBILE (<= 960px ou hauteur <= 520px — zéro impact sur desktop) ---
+  function isMobileViewport() {
+    return window.innerWidth <= 960 || window.innerHeight <= 520;
+  }
+
+  function setMobileOptionsOpen(open) {
+    if (!ui.topHud || !ui.btnMobileOptions) return;
+    const next = Boolean(open);
+    ui.topHud.classList.toggle('mobile-options-open', next);
+    ui.btnMobileOptions.setAttribute('aria-expanded', String(next));
+  }
+
+  if (ui.btnMobileOptions) {
+    ui.btnMobileOptions.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const next = !ui.topHud?.classList.contains('mobile-options-open');
+      if (next) {
+        setMonumentsDrawerOpen(false);
+        if (itinerary?.state?.isOpen) itinerary.setOpen(false);
+        if (isMobileViewport()) {
+          ui.sidebar.classList.add('collapsed');
+          ui.btnToggleSidebar.setAttribute('aria-expanded', 'false');
+        }
+      }
+      setMobileOptionsOpen(next);
+    });
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!ui.topHud?.classList.contains('mobile-options-open')) return;
+    if (ui.hudSecondaryPanel?.contains(e.target) || ui.btnMobileOptions?.contains(e.target)) return;
+    setMobileOptionsOpen(false);
+  });
+
+  // Empêche tout chevauchement entre la fiche POI et la barre latérale sur mobile
+  if (ui.poiCard && typeof MutationObserver === 'function') {
+    const poiCardObs = new MutationObserver(() => {
+      if (ui.poiCard.open && isMobileViewport()) {
+        ui.sidebar.classList.add('collapsed');
+        ui.btnToggleSidebar.setAttribute('aria-expanded', 'false');
+        setMobileOptionsOpen(false);
+      }
+    });
+    poiCardObs.observe(ui.poiCard, { attributes: true, attributeFilter: ['open'] });
+  }
+
   // --- GESTION DU MONUMENT ACTIF & SÉLECTEUR PARIS ---
   let activeMonumentId = 'saint-eustache';
   const monumentButtons = new Map();
 
   function setMonumentsDrawerOpen(open) {
+    if (open) setMobileOptionsOpen(false);
     ui.monumentsDrawer.hidden = !open;
     ui.btnMonumentsMenu.setAttribute('aria-expanded', String(open));
     if (open && ui.monumentsSearch) {
@@ -745,8 +795,14 @@ async function initApp() {
       if (itinerary?.state?.isOpen) {
         itinerary.setOpen(false);
       }
-      ui.sidebar.classList.remove('collapsed');
-      ui.btnToggleSidebar.setAttribute('aria-expanded', 'true');
+      setMobileOptionsOpen(false);
+      if (isMobileViewport()) {
+        ui.sidebar.classList.add('collapsed');
+        ui.btnToggleSidebar.setAttribute('aria-expanded', 'false');
+      } else {
+        ui.sidebar.classList.remove('collapsed');
+        ui.btnToggleSidebar.setAttribute('aria-expanded', 'true');
+      }
     }
     const mon = getMonumentById(id);
     activeMonumentId = mon.id;
@@ -813,6 +869,10 @@ async function initApp() {
 
   renderMonumentsMenu();
   selectMonument('saint-eustache', { immediate: true });
+  if (isMobileViewport()) {
+    ui.sidebar.classList.add('collapsed');
+    ui.btnToggleSidebar.setAttribute('aria-expanded', 'false');
+  }
 
   // --- CONNEXION DES CONTRÔLES HUD ---
   ui.btnMonumentsMenu.addEventListener('click', () => {
@@ -863,7 +923,25 @@ async function initApp() {
   ui.btnToggleSidebar.addEventListener('click', () => {
     const collapsed = ui.sidebar.classList.toggle('collapsed');
     ui.btnToggleSidebar.setAttribute('aria-expanded', String(!collapsed));
+    if (!collapsed) {
+      setMobileOptionsOpen(false);
+      if (isMobileViewport()) {
+        setMonumentsDrawerOpen(false);
+        if (ui.poiCard?.open) ui.poiCard.close();
+      }
+      if (seineCruise?.isActive?.()) {
+        seineCruise.stop({ restoreCamera: false });
+      }
+    }
   });
+
+  if (ui.btnTourPlay) {
+    ui.btnTourPlay.addEventListener('click', () => {
+      if (seineCruise?.isActive?.()) {
+        seineCruise.stop({ restoreCamera: false });
+      }
+    }, true);
+  }
 
   if (ui.btnCloseSidebar) {
     ui.btnCloseSidebar.addEventListener('click', () => {
@@ -935,6 +1013,7 @@ async function initApp() {
       updatePlayButtonUI();
     },
     onEnterCruise() {
+      setMobileOptionsOpen(false);
       setMonumentsDrawerOpen(false);
       tour.stopAutoTour();
       if (ui.poiCard?.open) ui.poiCard.close();
@@ -955,9 +1034,11 @@ async function initApp() {
       }
       ui.sidebar.classList.add('collapsed');
       ui.btnToggleSidebar.setAttribute('aria-expanded', 'false');
+      document.body.classList.add('cruise-active');
       perfManager.setCruiseMode(true);
     },
     onExitCruise() {
+      document.body.classList.remove('cruise-active');
       perfManager.setCruiseMode(false);
     },
   });

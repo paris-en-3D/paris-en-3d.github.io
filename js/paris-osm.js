@@ -813,7 +813,7 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
         totalBridgeLen += Math.hypot(raw[i].x - raw[i - 1].x, raw[i].z - raw[i - 1].z);
       }
     }
-    const maxArch = isBridge ? Math.min(4.5, Math.max(1.3, totalBridgeLen * 0.038)) : 0;
+    const maxArch = isBridge ? (totalBridgeLen >= 22 ? 7.1 : 1.8) : 0;
 
     // Calcul des normales moyennées avec compensation d'onglet maîtrisée (miter <= 1,16× + pastille arrondie aux virages)
     const nPts = raw.length;
@@ -879,7 +879,8 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
       const rx = p.x + nx * wOff;
       const rz = p.z + nz * wOff;
 
-      const archLift = isBridge && totalBridgeLen > 1 ? Math.sin((accum / totalBridgeLen) * Math.PI) * maxArch : 0;
+      const uBridge = isBridge && totalBridgeLen > 1 ? Math.max(0, Math.min(1, accum / totalBridgeLen)) : 0;
+      const archLift = isBridge && totalBridgeLen > 1 ? Math.pow(Math.sin(uBridge * Math.PI), 0.30) * maxArch : 0;
       const yL = getParisElevation(lx, lz) + yOff + archLift;
       const yR = getParisElevation(rx, rz) + yOff + archLift;
 

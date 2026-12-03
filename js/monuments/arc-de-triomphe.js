@@ -794,11 +794,27 @@ export function buildArcDeTriompheMonument(scene) {
     roughness: 0.42,
     metalness: 0.14,
   });
+  const arcPhotoLoader = new THREE.TextureLoader();
+  const loadReliefTex = (url) => {
+    const t = arcPhotoLoader.load(url);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  };
+  const makeReliefMat = (url) =>
+    new THREE.MeshStandardMaterial({
+      map: loadReliefTex(url),
+      color: 0xf4ead6,
+      roughness: 0.78,
+      metalness: 0.02,
+      emissive: new THREE.Color(0x000000),
+    });
+
   const matReliefs = {
-    marseillaise: new THREE.MeshStandardMaterial({ map: createHighReliefTexture('marseillaise'), roughness: 0.75, emissive: new THREE.Color(0x000000) }),
-    triomphe: new THREE.MeshStandardMaterial({ map: createHighReliefTexture('triomphe'), roughness: 0.75, emissive: new THREE.Color(0x000000) }),
-    resistance: new THREE.MeshStandardMaterial({ map: createHighReliefTexture('resistance'), roughness: 0.75, emissive: new THREE.Color(0x000000) }),
-    paix: new THREE.MeshStandardMaterial({ map: createHighReliefTexture('paix'), roughness: 0.75, emissive: new THREE.Color(0x000000) }),
+    marseillaise: makeReliefMat('./photos/arc-de-triomphe/arc-marseillaise-01.webp'),
+    triomphe: makeReliefMat('./photos/arc-de-triomphe/arc-triomphe-1810.webp'),
+    resistance: makeReliefMat('./photos/arc-de-triomphe/arc-resistance-1814.webp'),
+    paix: makeReliefMat('./photos/arc-de-triomphe/arc-paix-1815.webp'),
   };
   const nightLitStoneMats = [matStone, matStoneLight, matVaultCoffer, matFrieze, matBasRelief, matImpost, matShield, ...Object.values(matReliefs)];
 
@@ -1065,6 +1081,13 @@ export function buildArcDeTriompheMonument(scene) {
     { px: +14.855, pz: -11.12, zSign: -1, key: 'paix' },        // Pilier gauche Grande-Armée
   ];
 
+  const reliefUvCrops = {
+    marseillaise: [0.02, 0.98, 0.14, 0.85], // François Rude, Le Départ des Volontaires de 1792
+    triomphe: [0.02, 0.98, 0.17, 0.98],     // Jean-Pierre Cortot, Le Triomphe de 1810
+    resistance: [0.02, 0.98, 0.18, 0.92],   // Antoine Étex, La Résistance de 1814
+    paix: [0.02, 0.98, 0.17, 0.88],         // Antoine Étex, La Paix de 1815
+  };
+
   reliefPlacements.forEach(({ px, pz, zSign, key }) => {
     const baseZ = pz + zSign * 0.78;
     // Piédestal saillant à consoles sculptées
@@ -1073,41 +1096,28 @@ export function buildArcDeTriompheMonument(scene) {
     [-2.4, 2.4].forEach((cx) => {
       addBox(0.85, 1.4, 1.5, px + cx, 2.4, baseZ - zSign * 0.2, matStoneLight);
     });
-    // Dalle haut-relief + niche encadrée
+
+    // Dalle haut-relief + niche encadrée (4 véritables hauts-reliefs HD fondus dans le calcaire)
     addBox(6.9, 11.4, 0.45, px, 11.5, pz + zSign * 0.18, matStoneLight);
-    addBox(6.3, 10.6, 0.55, px, 11.4, pz + zSign * 0.36, matReliefs[key]);
+    addBox(6.8, 10.7, 0.48, px, 11.4, pz + zSign * 0.34, matStoneLight);
 
-    // Composition sculpturale 3D multi-figures (figure allégorique haute + 4 figures en action + boucliers & lances)
-    addCylinder(0.72, 1.1, 4.6, 10, px, 10.9, pz + zSign * 1.05, matStoneLight);
-    const centralHead = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), matStoneLight);
-    centralHead.position.set(px, 13.65, pz + zSign * 1.12);
-    archGroup.add(centralHead);
-    const armUp = addBox(0.32, 2.0, 0.32, px + zSign * 0.65, 14.3, pz + zSign * 1.15, matStoneLight);
-    armUp.rotation.z = zSign * -0.4;
-
-    if (key === 'marseillaise' || key === 'triomphe') {
-      [-1, 1].forEach((ws) => {
-        [0, 1].forEach((tier) => {
-          const wing = addBox(3.3 - tier * 0.6, 0.62, 0.32, px + ws * (1.85 - tier * 0.3), 14.15 - tier * 0.58, pz + zSign * 1.05, matStoneLight);
-          wing.rotation.z = ws * (-0.42 + tier * 0.14);
-        });
-      });
-    } else {
-      addCylinder(0.48, 0.65, 3.6, 8, px - 1.2, 8.2, pz + zSign * 1.1, matStoneLight);
+    const [u0, u1, v0, v1] = reliefUvCrops[key];
+    const reliefGeo = new THREE.PlaneGeometry(6.65, 10.45);
+    const reliefUv = reliefGeo.attributes.uv;
+    for (let k = 0; k < reliefUv.count; k++) {
+      reliefUv.setXY(k, u0 + reliefUv.getX(k) * (u1 - u0), v0 + reliefUv.getY(k) * (v1 - v0));
     }
+    const reliefMesh = new THREE.Mesh(reliefGeo, matReliefs[key]);
+    reliefMesh.position.set(px, 11.4, pz + zSign * 0.61);
+    if (zSign < 0) reliefMesh.rotation.y = Math.PI;
+    reliefMesh.castShadow = false;
+    reliefMesh.receiveShadow = true;
+    archGroup.add(reliefMesh);
 
-    [-2.2, -0.95, 0.95, 2.2].forEach((ox, fi) => {
-      const fh = 3.8 + (fi % 2) * 0.7;
-      addCylinder(0.42, 0.58, fh, 8, px + ox, 6.1 + fh * 0.5, pz + zSign * 0.98, matStoneLight);
-      const fhSphere = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), matStoneLight);
-      fhSphere.position.set(px + ox, 6.2 + fh + 0.25, pz + zSign * 1.05);
-      archGroup.add(fhSphere);
-      if (fi === 1 || fi === 2) {
-        const buckler = addCylinder(0.62, 0.62, 0.16, 12, px + ox * 1.2, 7.8, pz + zSign * 1.38, matStoneLight, { cast: false });
-        buckler.rotation.x = Math.PI * 0.5;
-      }
-      const spear = addCylinder(0.05, 0.06, 6.4, 6, px + ox * 0.9, 10.6, pz + zSign * 0.88, matStoneLight, { cast: false });
-      spear.rotation.z = (fi - 1.5) * 0.16;
+    // Encadrement architectural mouluré en pierre calcaire + corniche supérieure
+    addBox(7.2, 0.42, 0.62, px, 16.78, pz + zSign * 0.36, matStoneLight);
+    [-3.52, 3.52].forEach((sx) => {
+      addBox(0.32, 10.8, 0.52, px + sx, 11.4, pz + zSign * 0.36, matStoneLight);
     });
 
     // Bas-relief rectangulaire narratif encadré au-dessus de l'imposte (faces Est/Ouest)

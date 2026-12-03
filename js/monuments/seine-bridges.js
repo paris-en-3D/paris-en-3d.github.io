@@ -52,7 +52,7 @@ function makeBridgeFrame(b) {
   const nx = -uz;
   const nz = ux;
   const yaw = Math.atan2(ux, uz);
-  const maxArch = Math.min(4.5, Math.max(1.3, len * 0.038));
+  const maxArch = len >= 22 ? 7.1 : 1.8;
 
   return {
     ...b,
@@ -72,7 +72,7 @@ function makeBridgeFrame(b) {
       };
     },
     deckY(t) {
-      return 0.066 + Math.sin(THREE.MathUtils.clamp(t, 0, 1) * Math.PI) * maxArch;
+      return 0.066 + Math.pow(Math.sin(THREE.MathUtils.clamp(t, 0, 1) * Math.PI), 0.30) * maxArch;
     },
   };
 }
@@ -167,16 +167,16 @@ function buildPontNeufDetails(staticGroup, mats) {
 
   const halfDeck = 10.6;
   const pierTs = [
-    // Petit Bras (Sud, entre Quai des Grands Augustins et Île de la Cité)
-    { t: 0.14, deckY: 3.15 },
-    { t: 0.25, deckY: 3.85 },
-    { t: 0.35, deckY: 3.45 },
+    // Petit Bras (Sud, entre Quai des Grands Augustins et Île de la Cité) — large arche navigable dégagée t ∈ [0.09, 0.28] (52 m, centrée sur t=0.192)
+    { t: 0.09, deckY: 5.55 },
+    { t: 0.28, deckY: 6.15 },
+    { t: 0.37, deckY: 5.65 },
     // Grand Bras (Nord, entre Île de la Cité et Quai du Louvre) — large arche navigable dégagée t ∈ [0.605, 0.77] (45 m, centrée sur t=0.686)
-    { t: 0.54, deckY: 3.55 },
-    { t: 0.605, deckY: 4.15 },
-    { t: 0.77, deckY: 4.35 },
-    { t: 0.85, deckY: 3.85 },
-    { t: 0.92, deckY: 3.15 },
+    { t: 0.54, deckY: 5.75 },
+    { t: 0.605, deckY: 6.25 },
+    { t: 0.77, deckY: 6.25 },
+    { t: 0.85, deckY: 5.75 },
+    { t: 0.92, deckY: 4.85 },
   ];
 
   // Piles massives + avant-becs triangulaires + balcons en demi-lune de part et d'autre
@@ -238,10 +238,10 @@ function buildPontNeufDetails(staticGroup, mats) {
     g.add(pg);
   }
 
-  // Bandeaux d'arches en pierre entre piles (visibles depuis le bateau en passant sous le Pont-Neuf)
+  // Bandeaux d'arches en pierre entre piles (visibles depuis le bateau en passant sous le Pont-Neuf, tirant d'air >= 5,9 m)
   const archSpans = [
-    [0.04, 0.14, 3.0], [0.14, 0.25, 3.5], [0.25, 0.35, 3.6], [0.35, 0.42, 3.2],
-    [0.50, 0.54, 3.3], [0.54, 0.605, 3.9], [0.605, 0.77, 5.15], [0.77, 0.85, 4.1], [0.85, 0.92, 3.5],
+    [0.03, 0.09, 5.2], [0.09, 0.28, 6.55], [0.28, 0.37, 5.8], [0.37, 0.42, 5.1],
+    [0.50, 0.54, 5.2], [0.54, 0.605, 5.8], [0.605, 0.77, 6.55], [0.77, 0.85, 5.8], [0.85, 0.92, 5.1],
   ];
   for (const [t0, t1, crownY] of archSpans) {
     for (const side of [-1, 1]) {
@@ -336,13 +336,14 @@ function buildPontDesArtsDetails(staticGroup, mats, lanternPoints) {
   const g = new THREE.Group();
   g.name = 'PontDesArtsUpgrades';
 
-  const bays = 7;
+  // 5 grandes travées métalliques ajourées (arche centrale t ∈ [0.36, 0.64] = 42,4 m, piles >= 19,7 m du chenal t=0.510 !)
+  const pierTs = [0.18, 0.36, 0.64, 0.82];
+  const bayEdges = [0, ...pierTs, 1];
   const halfW = 5.35;
   const ribOffsets = [-4.95, -1.65, 1.65, 4.95];
 
-  // 6 piles fines en pierre de taille (ancrées dans le lit de la Seine)
-  for (let i = 1; i < bays; i++) {
-    const t = i / bays;
+  // 4 piles fines en pierre de taille (ancrées dans le lit de la Seine, loin du chenal central)
+  for (const t of pierTs) {
     const p = f.pointAt(t, 0);
     const dy = f.deckY(t);
     const pierTop = dy - 0.65;
@@ -358,13 +359,13 @@ function buildPontDesArtsDetails(staticGroup, mats, lanternPoints) {
     g.add(pg);
   }
 
-  // 7 arches métalliques ajourées sous le tablier + tympans en treillis
-  for (let b = 0; b < bays; b++) {
-    const t0 = b / bays + 0.008;
-    const t1 = (b + 1) / bays - 0.008;
+  // 5 arches métalliques ajourées sous le tablier + tympans en treillis
+  for (let b = 0; b < bayEdges.length - 1; b++) {
+    const t0 = bayEdges[b] + 0.008;
+    const t1 = bayEdges[b + 1] - 0.008;
     const tMid = (t0 + t1) * 0.5;
-    const crownY = f.deckY(tMid) - 0.46;
-    const springY = Math.max(0.55, Math.min(f.deckY(t0), f.deckY(t1)) - 2.35);
+    const crownY = f.deckY(tMid) - 0.55;
+    const springY = Math.max(1.2, Math.min(f.deckY(t0), f.deckY(t1)) - 2.45);
 
     for (const lat of ribOffsets) {
       const pts = [];
@@ -565,8 +566,8 @@ function buildPontAlexandre3Details(staticGroup, mats) {
   const ribLats = [-9.85, -6.0, -2.0, 2.0, 6.0, 9.85];
   const tStart = 0.06;
   const tEnd = 0.94;
-  const springY = 0.55;
-  const crownY = 4.02;
+  const springY = 1.25;
+  const crownY = 6.32;
 
   for (const lat of ribLats) {
     const isOuter = Math.abs(lat) > 9.0;
@@ -618,7 +619,7 @@ function buildPontAlexandre3Details(staticGroup, mats) {
   for (const side of [-1, 1]) {
     const midPt = f.pointAt(0.5, side * 10.48);
     const mg = new THREE.Group();
-    mg.position.set(midPt.x, 4.35, midPt.z);
+    mg.position.set(midPt.x, 6.92, midPt.z);
     // Face tournée vers l'amont (+N) ou l'aval (-N)
     mg.rotation.y = f.yaw + (side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5);
 

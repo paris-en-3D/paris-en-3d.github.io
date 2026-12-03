@@ -1527,7 +1527,7 @@ export function buildParisWorld(scene, osmAssets = null) {
     // 14 candélabres Art nouveau dorés posés exactement sur les 2 parapets en pierre du Pont Alexandre-III (±10,05 m)
     for (let k = 1; k <= 7; k++) {
       const t = k / 8;
-      const archY = 1.05 + Math.sin(t * Math.PI) * 4.5;
+      const archY = 1.05 + Math.pow(Math.sin(t * Math.PI), 0.30) * 7.1;
       [-10.05, 10.05].forEach((lat) => {
         const lx = a3Ax + a3Dx * t + a3Nx * lat;
         const lz = a3Az + a3Dz * t + a3Nz * lat;

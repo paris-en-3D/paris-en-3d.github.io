@@ -17,26 +17,26 @@ import { getLang, t, onLangChange } from './i18n.js';
 export const CRUISE_CHAPTERS = [
   {
     id: '01-depart-saint-louis',
-    gps: [48.85135, 2.36034],
+    gps: [48.84966, 2.35867],
     durationSec: { fr: 20.18, en: 23.11 },
     // [t, yaw (+ = gauche/Rive Gauche, - = droite/Rive Droite), pitch (+ = haut)]
     panKeyframes: [
-      [0.0, 0.18, 0.05],
-      [0.45, 0.06, 0.04],
-      [0.82, 0.04, 0.05],
-      [1.0, 0.16, 0.07],
+      [0.0, -0.22, 0.06],
+      [0.45, -0.14, 0.05],
+      [0.82, -0.18, 0.08],
+      [1.0, -0.35, 0.12],
     ],
     title: {
-      fr: 'Île Saint-Louis & Pont Marie',
-      en: 'Île Saint-Louis & Pont Marie',
+      fr: 'Île Saint-Louis & Pont de la Tournelle',
+      en: 'Île Saint-Louis & Pont de la Tournelle',
     },
     shortTitle: {
       fr: 'Île Saint-Louis',
       en: 'Île Saint-Louis',
     },
     meta: {
-      fr: 'Départ Est • Bras Marie • 4e arr.',
-      en: 'East Departure • Bras Marie • 4th arr.',
+      fr: 'Départ Est • Bras Sud • 4e / 5e arr.',
+      en: 'East Departure • South Arm • 4th / 5th arr.',
     },
     text: {
       fr: "Bienvenue à bord de notre bateau-mouche pour cette croisière sur la Seine, au cœur de Paris ! Nous quittons l'île Saint-Louis, joyau du dix-septième siècle aux hôtels particuliers paisibles, en glissant sous les arches élégantes du pont Marie. Surnommé le pont des amoureux, il marque le début de notre voyage d'est en ouest à travers deux mille ans d'histoire parisienne.",
@@ -45,13 +45,15 @@ export const CRUISE_CHAPTERS = [
   },
   {
     id: '02-notre-dame',
-    gps: [48.85355, 2.35510],
+    gps: [48.85130, 2.35375],
     durationSec: { fr: 21.77, en: 26.20 },
+    // Petit Bras (Sud) : vue 100 % dégagée sur le chevet, les arcs-boutants, la flèche et la façade Sud de Notre-Dame à tribord (droite) !
     panKeyframes: [
-      [0.0, 0.22, 0.08],
-      [0.42, 0.74, 0.23],
-      [0.78, 0.60, 0.17],
-      [1.0, 0.30, 0.09],
+      [0.0, -0.38, 0.14],
+      [0.35, -0.96, 0.28],
+      [0.65, -1.28, 0.30],
+      [0.88, -0.92, 0.20],
+      [1.0, -0.34, 0.10],
     ],
     title: {
       fr: 'Cathédrale Notre-Dame de Paris',
@@ -62,8 +64,8 @@ export const CRUISE_CHAPTERS = [
       en: 'Notre-Dame',
     },
     meta: {
-      fr: 'Rive gauche • Île de la Cité • 4e arr.',
-      en: 'Port side • Île de la Cité • 4th arr.',
+      fr: 'Tribord • Petit Bras • Île de la Cité',
+      en: 'Starboard • South Arm • Île de la Cité',
     },
     text: {
       fr: "Voici l'île de la Cité, berceau antique de Paris, dominée par la silhouette majestueuse de Notre-Dame. Édifiée à partir de 1163, ce chef-d'œuvre gothique veille sur le fleuve avec ses deux tours carrées, ses arcs-boutants aériens et sa flèche élancée, fièrement restaurée. Depuis l'eau, on admire toute la grâce de son chevet qui semble flotter tel un navire de pierre.",
@@ -72,14 +74,23 @@ export const CRUISE_CHAPTERS = [
   },
   {
     id: '03-conciergerie-pont-neuf',
-    gps: [48.85595, 2.34900],
+    gps: [48.85369, 2.34582],
     durationSec: { fr: 21.87, en: 25.29 },
+    // Pont Saint-Michel → arche Sud Pont-Neuf → contournement 100 % eau libre Square du Vert-Galant → confluence Nord (suivi direct ESE sur Pont-Neuf & les 4 tours de la Conciergerie!)
     panKeyframes: [
-      [0.0, 0.34, 0.10],
-      [0.36, 0.80, 0.14],
-      [0.72, 0.26, 0.06],
-      [1.0, 0.04, 0.05],
+      [0.0, -0.32, 0.09],
+      [0.32, -0.45, 0.11],
+      [0.56, -0.35, 0.07],
+      [1.0, -0.36, 0.07],
     ],
+    lookAtWindow: {
+      gps: [48.85630, 2.34540], // La Conciergerie (4 tours médiévales + Pont-Neuf en avant-plan)
+      y: 22,
+      tIn: 0.66,
+      tHoldStart: 0.74,
+      tHoldEnd: 0.88,
+      tOut: 0.96,
+    },
     title: {
       fr: 'La Conciergerie & le Pont-Neuf',
       en: 'The Conciergerie & Pont-Neuf',
@@ -99,14 +110,16 @@ export const CRUISE_CHAPTERS = [
   },
   {
     id: '04-louvre-institut',
-    gps: [48.85792, 2.34110],
+    gps: [48.85838, 2.33860],
     durationSec: { fr: 21.81, en: 23.35 },
     panKeyframes: [
-      [0.0, -0.14, 0.06],
-      [0.28, -0.70, 0.10],
-      [0.58, 0.08, 0.05],
-      [0.82, 0.72, 0.12],
-      [1.0, 0.24, 0.06],
+      [0.0, -0.32, 0.07],
+      [0.20, -0.76, 0.11],
+      [0.38, 1.32, 0.12],
+      [0.50, 1.66, 0.12],
+      [0.62, 2.02, 0.10],
+      [0.84, 0.85, 0.07],
+      [1.0, 0.34, 0.05],
     ],
     title: {
       fr: 'Le Louvre, Pont des Arts & Institut de France',
@@ -236,20 +249,30 @@ export const CRUISE_CHAPTERS = [
   },
 ];
 
-// Chenal navigable vérifié 100 % dans l'eau OSM réelle (Île Saint-Louis → Bir-Hakeim)
+// Chenal navigable authentique des Bateaux-Mouches (100 % vérifié dans l'eau OSM réelle) :
+// Bras Sud (Petit Bras) devant le chevet & la façade Sud totalement dégagés de Notre-Dame → Pont-Neuf Sud → Bir-Hakeim
 const CRUISE_GPS_WAYPOINTS = [
-  [48.85135, 2.36034], // Pointe Est Île Saint-Louis
-  [48.85197, 2.35965], // Entrée Bras Marie
-  [48.85294, 2.35685], // Pont Marie (arche navigable)
-  [48.85357, 2.35507], // Pont Louis-Philippe
-  [48.85418, 2.35328], // Entre Île Saint-Louis & Île de la Cité (Notre-Dame)
-  [48.85492, 2.35161], // Pont d'Arcole
-  [48.85590, 2.34925], // Pont Notre-Dame
-  [48.85666, 2.34668], // Pont au Change (Conciergerie Tour de l'Horloge)
-  [48.85714, 2.34495], // Façade Conciergerie
-  [48.85755, 2.34313], // Approche Pont-Neuf
-  [48.85788, 2.34132], // Pont-Neuf (arche Nord)
-  [48.85829, 2.33946], // Square du Vert-Galant / Louvre
+  [48.84966, 2.35867], // Départ Île Saint-Louis Sud (aval Pont de Sully)
+  [48.85009, 2.35730], // Quai de la Tournelle Est
+  [48.85045, 2.35621], // Approche Pont de la Tournelle
+  [48.85079, 2.35512], // Pont de la Tournelle (arche navigable)
+  [48.85130, 2.35375], // Pointe Est Île de la Cité / Square Jean-XXIII (chevet de Notre-Dame!)
+  [48.85142, 2.35238], // Pont de l'Archevêché
+  [48.85167, 2.35129], // Face aux arcs-boutants & rosace Sud de Notre-Dame
+  [48.85198, 2.35019], // Plein travers Sud de Notre-Dame (vue 100 % dégagée!)
+  [48.85236, 2.34910], // Quai de Montebello / Notre-Dame
+  [48.85282, 2.34801], // Pont au Double
+  [48.85331, 2.34691], // Petit-Pont - Cardinal-Lustiger
+  [48.85369, 2.34582], // Quai Saint-Michel (Sainte-Chapelle à tribord)
+  [48.85405, 2.34473], // Pont Saint-Michel
+  [48.85451, 2.34363], // Quai des Grands-Augustins
+  [48.85525, 2.34265], // Approche douce Pont-Neuf (Bras Sud)
+  [48.85602, 2.34172], // Alignement progressif vers l'arche Sud du Pont-Neuf
+  [48.85664, 2.34090], // Pont-Neuf Bras Sud (centre arche ouverte t=0.195, zéro pile!)
+  [48.85705, 2.33980], // Eau libre Ouest du Square du Vert-Galant (marge >= 22 m)
+  [48.85772, 2.33895], // Contournement large Ouest de la pointe de la Cité (100 % eau libre)
+  [48.85862, 2.33925], // Confluence Nord ouverte (perspective ESE dégagée dans le Grand Bras sur Pont-Neuf & les 4 tours de la Conciergerie!)
+  [48.85855, 2.33830], // Recentrage fluide vers l'arche centrale du Pont des Arts
   [48.85848, 2.33753], // Pont des Arts (Louvre & Institut de France)
   [48.85887, 2.33499], // Pont du Carrousel
   [48.85943, 2.33254], // Quai du Louvre
@@ -277,14 +300,14 @@ const CRUISE_GPS_WAYPOINTS = [
   [48.85485, 2.28538], // Final panoramique en aval de Bir-Hakeim
 ];
 
-// Positions GPS des ponts traversés (abaissement doux sous les arches basses)
+// Positions GPS des ponts traversés (abaissement doux sous les arches basses du Petit Bras)
 const CRUISE_BRIDGES_CLEARANCE = [
-  { gps: [48.85294, 2.35685], low: true },  // Pont Marie
-  { gps: [48.85357, 2.35507], low: true },  // Pont Louis-Philippe
-  { gps: [48.85492, 2.35161], low: true },  // Pont d'Arcole
-  { gps: [48.85590, 2.34925], low: true },  // Pont Notre-Dame
-  { gps: [48.85666, 2.34668], low: true },  // Pont au Change
-  { gps: [48.85788, 2.34132], low: false }, // Pont-Neuf
+  { gps: [48.85079, 2.35512], low: true },  // Pont de la Tournelle
+  { gps: [48.85142, 2.35238], low: true },  // Pont de l'Archevêché
+  { gps: [48.85282, 2.34801], low: true },  // Pont au Double
+  { gps: [48.85331, 2.34691], low: true },  // Petit-Pont
+  { gps: [48.85405, 2.34473], low: true },  // Pont Saint-Michel
+  { gps: [48.85664, 2.34090], low: true },  // Pont-Neuf (Bras Sud)
   { gps: [48.85848, 2.33753], low: false }, // Pont des Arts
   { gps: [48.85887, 2.33499], low: false }, // Pont du Carrousel
   { gps: [48.86007, 2.33012], low: false }, // Pont Royal
@@ -613,270 +636,70 @@ function samplePanKeyframes(keyframes, localT, out) {
   return out;
 }
 
-// Instance audio unique au niveau module (garantit qu'il n'y a jamais 2 pistes croisière superposées)
+// Instances audio uniques au niveau module (voix off + musique piano acoustique Erik Satie)
 let sharedCruiseAudio = null;
 function getSharedCruiseAudio() {
   if (!sharedCruiseAudio) {
     sharedCruiseAudio = new Audio();
-    sharedCruiseAudio.preload = 'auto';
+    sharedCruiseAudio.preload = 'none';
+    sharedCruiseAudio.loop = false;
+    sharedCruiseAudio.autoplay = false;
   }
   return sharedCruiseAudio;
 }
 
+let sharedCruiseMusic = null;
+function getSharedCruiseMusic() {
+  if (!sharedCruiseMusic) {
+    sharedCruiseMusic = new Audio('./audio/cruise-music.mp3');
+    sharedCruiseMusic.loop = true;
+    sharedCruiseMusic.preload = 'auto';
+    sharedCruiseMusic.volume = 0;
+  }
+  return sharedCruiseMusic;
+}
+
 /**
- * Moteur musical Web Audio API autonome : Valse parisienne 3/4 romantique (102 BPM, accordéon musette doux,
- * contrebasse feutrée, arpèges guitare/Rhodes & léger clapotis de la Seine) avec ducking automatique sous la voix off.
+ * Lecteur musical acoustique pour la Croisière Seine (Erik Satie — Gymnopédie n°1, piano de concert)
+ * avec ducking automatique fluide sous la voix off de Laurent / Toby.
  */
-function createParisianWaltzEngine() {
-  const AudioCtx = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
-  let ctx = null;
-  let masterGain = null;
-  let musicBus = null;
-  let dryGain = null;
-  let delayNode = null;
-  let waterSource = null;
-  let waterGain = null;
-  let schedulerTimer = null;
+function createCruiseMusicPlayer() {
+  const el = getSharedCruiseMusic();
   let running = false;
   let targetGain = 0;
+  let currentGain = 0;
   let isDucked = false;
-  let nextBeatTime = 0;
-  let stepIndex = 0; // 48 temps = 16 mesures × 3 temps
-
-  const BEAT_SEC = 60 / 102; // 102 BPM (valse parisienne posée)
-
-  const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-
-  // Progression romantique 16 mesures (Am7 → Dm7 → G7 → Cmaj7 → Fmaj7 → E7 → Am)
-  const MEASURES = [
-    { bass: 45, chord: [60, 64, 67], mel: [69, null, 72] }, // 1. Am7
-    { bass: 45, chord: [60, 64, 67], mel: [76, null, 74] }, // 2. Am7
-    { bass: 50, chord: [65, 69, 72], mel: [72, 69, 65] },   // 3. Dm7
-    { bass: 50, chord: [65, 69, 72], mel: [69, null, null] }, // 4. Dm7
-    { bass: 43, chord: [59, 62, 65], mel: [71, null, 74] }, // 5. G7
-    { bass: 48, chord: [60, 64, 67], mel: [76, 74, 72] },   // 6. Cmaj7
-    { bass: 41, chord: [57, 60, 64], mel: [69, null, 72] }, // 7. Fmaj7
-    { bass: 40, chord: [56, 59, 62], mel: [71, null, null] }, // 8. E7
-    { bass: 45, chord: [60, 64, 67], mel: [76, null, 79] }, // 9. Am7
-    { bass: 50, chord: [65, 69, 72], mel: [77, 76, 74] },   // 10. Dm7
-    { bass: 43, chord: [59, 62, 65], mel: [74, null, 71] }, // 11. G7
-    { bass: 48, chord: [60, 64, 67], mel: [72, null, 76] }, // 12. Cmaj7
-    { bass: 41, chord: [57, 60, 64], mel: [74, 72, 69] },   // 13. Fmaj7
-    { bass: 50, chord: [65, 69, 72], mel: [69, 72, 74] },   // 14. Dm7
-    { bass: 40, chord: [56, 59, 62], mel: [71, 74, 76] },   // 15. E7
-    { bass: 45, chord: [60, 64, 69], mel: [69, null, null] }, // 16. Am
-  ];
-
-  function ensureContext() {
-    if (!AudioCtx) return false;
-    if (ctx) return true;
-    try {
-      ctx = new AudioCtx();
-      masterGain = ctx.createGain();
-      masterGain.gain.value = 0.0001;
-      masterGain.connect(ctx.destination);
-
-      // Filtre maître chaleureux (évite toute brillance agressive)
-      const warmLP = ctx.createBiquadFilter();
-      warmLP.type = 'lowpass';
-      warmLP.frequency.value = 2150;
-      warmLP.Q.value = 0.55;
-      warmLP.connect(masterGain);
-
-      musicBus = ctx.createGain();
-      musicBus.gain.value = 0.72;
-      dryGain = ctx.createGain();
-      dryGain.gain.value = 0.85;
-      musicBus.connect(dryGain);
-      dryGain.connect(warmLP);
-
-      // Douce réverbération / écho de salon parisien
-      delayNode = ctx.createDelay(1.0);
-      delayNode.delayTime.value = 0.31;
-      const delayLP = ctx.createBiquadFilter();
-      delayLP.type = 'lowpass';
-      delayLP.frequency.value = 1150;
-      const feedback = ctx.createGain();
-      feedback.gain.value = 0.26;
-      const wetGain = ctx.createGain();
-      wetGain.gain.value = 0.25;
-      musicBus.connect(delayNode);
-      delayNode.connect(delayLP);
-      delayLP.connect(feedback);
-      feedback.connect(delayNode);
-      delayLP.connect(wetGain);
-      wetGain.connect(warmLP);
-
-      // Léger clapotis doux de la Seine (bruit filtré en boucle continue)
-      const noiseLen = Math.floor(ctx.sampleRate * 3.0);
-      const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
-      const data = noiseBuf.getChannelData(0);
-      let lastOut = 0;
-      for (let i = 0; i < noiseLen; i++) {
-        const white = Math.random() * 2 - 1;
-        lastOut = (lastOut + 0.025 * white) / 1.025;
-        data[i] = lastOut * 2.8;
-      }
-      waterSource = ctx.createBufferSource();
-      waterSource.buffer = noiseBuf;
-      waterSource.loop = true;
-      const waterBP = ctx.createBiquadFilter();
-      waterBP.type = 'bandpass';
-      waterBP.frequency.value = 390;
-      waterBP.Q.value = 0.65;
-      waterGain = ctx.createGain();
-      waterGain.gain.value = 0.042;
-      waterSource.connect(waterBP);
-      waterBP.connect(waterGain);
-      waterGain.connect(masterGain);
-      waterSource.start();
-      return true;
-    } catch {
-      ctx = null;
-      return false;
-    }
-  }
-
-  function playBass(midi, time) {
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    const lp = ctx.createBiquadFilter();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(midiToHz(midi), time);
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(380, time);
-    g.gain.setValueAtTime(0.0001, time);
-    g.gain.linearRampToValueAtTime(0.24, time + 0.025);
-    g.gain.exponentialRampToValueAtTime(0.0008, time + BEAT_SEC * 1.15);
-    osc.connect(lp);
-    lp.connect(g);
-    g.connect(musicBus);
-    osc.start(time);
-    osc.stop(time + BEAT_SEC * 1.25);
-  }
-
-  function playChord(notes, time, accent) {
-    for (let i = 0; i < notes.length; i++) {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      const lp = ctx.createBiquadFilter();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(midiToHz(notes[i]), time);
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(1050, time);
-      const tNote = time + i * 0.012; // léger arpège guitare/Rhodes
-      g.gain.setValueAtTime(0.0001, tNote);
-      g.gain.linearRampToValueAtTime(accent * 0.068, tNote + 0.018);
-      g.gain.exponentialRampToValueAtTime(0.0008, tNote + BEAT_SEC * 0.62);
-      osc.connect(lp);
-      lp.connect(g);
-      g.connect(musicBus);
-      osc.start(tNote);
-      osc.stop(tNote + BEAT_SEC * 0.68);
-    }
-  }
-
-  function playMusetteLead(midi, time, durBeats) {
-    const dur = BEAT_SEC * durBeats;
-    const freq = midiToHz(midi);
-    const osc1 = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-    const lp = ctx.createBiquadFilter();
-    const g = ctx.createGain();
-
-    // Timbre accordéon musette doux (triangle + légère voix céleste désaccordée +7 cents)
-    osc1.type = 'triangle';
-    osc1.frequency.setValueAtTime(freq, time);
-    osc2.type = 'sawtooth';
-    osc2.frequency.setValueAtTime(freq, time);
-    osc2.detune.setValueAtTime(7.5, time);
-
-    const mix2 = ctx.createGain();
-    mix2.gain.value = 0.16;
-
-    // Vibrato expressif très léger (5.1 Hz, ±4.5 cents)
-    lfo.type = 'sine';
-    lfo.frequency.setValueAtTime(5.1, time);
-    lfoGain.gain.setValueAtTime(4.5, time);
-    lfo.connect(lfoGain);
-    lfoGain.connect(osc1.detune);
-    lfoGain.connect(osc2.detune);
-
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(1280, time);
-    lp.Q.value = 0.7;
-
-    g.gain.setValueAtTime(0.0001, time);
-    g.gain.linearRampToValueAtTime(0.115, time + 0.065);
-    g.gain.setValueAtTime(0.10, time + Math.max(0.08, dur * 0.65));
-    g.gain.exponentialRampToValueAtTime(0.0008, time + dur * 0.96);
-
-    osc1.connect(lp);
-    osc2.connect(mix2);
-    mix2.connect(lp);
-    lp.connect(g);
-    g.connect(musicBus);
-
-    lfo.start(time);
-    osc1.start(time);
-    osc2.start(time);
-    lfo.stop(time + dur + 0.04);
-    osc1.stop(time + dur + 0.04);
-    osc2.stop(time + dur + 0.04);
-  }
-
-  function scheduleAhead() {
-    if (!running || !ctx || ctx.state !== 'running') return;
-    while (nextBeatTime < ctx.currentTime + 0.24) {
-      const mIdx = Math.floor(stepIndex / 3) % MEASURES.length;
-      const beatInBar = stepIndex % 3;
-      const m = MEASURES[mIdx];
-
-      if (beatInBar === 0) {
-        playBass(m.bass, nextBeatTime);
-      } else {
-        playChord(m.chord, nextBeatTime, beatInBar === 1 ? 1.0 : 0.76);
-      }
-
-      const melNote = m.mel[beatInBar];
-      if (melNote !== null) {
-        let hold = 1;
-        if (beatInBar < 2 && m.mel[beatInBar + 1] === null) {
-          hold = beatInBar === 0 && m.mel[2] === null ? 2.6 : 1.75;
-        }
-        playMusetteLead(melNote, nextBeatTime, hold);
-      }
-
-      nextBeatTime += BEAT_SEC;
-      stepIndex = (stepIndex + 1) % (MEASURES.length * 3);
-    }
-  }
 
   function start() {
-    if (!ensureContext()) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    if (!running) {
-      running = true;
-      nextBeatTime = ctx.currentTime + 0.08;
-      if (schedulerTimer) clearInterval(schedulerTimer);
-      schedulerTimer = setInterval(scheduleAhead, 110);
+    running = true;
+    if (el.paused) {
+      el.volume = Math.max(0, Math.min(1, currentGain));
+      const p = el.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
     }
   }
 
-  function setLevel(gainValue, ducked = false, timeConstant = 0.45) {
-    const nextDucked = Boolean(ducked);
-    if (Math.abs(gainValue - targetGain) < 0.001 && isDucked === nextDucked) return;
-    targetGain = gainValue;
-    isDucked = nextDucked;
-    if (!ctx || !masterGain) return;
+  function setLevel(gainValue, ducked = false) {
+    targetGain = Math.max(0, Math.min(1, gainValue));
+    isDucked = Boolean(ducked);
+    if (running && targetGain > 0.002 && el.paused) {
+      const p = el.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    }
+  }
+
+  function tick(dt) {
+    if (!running) return;
+    const rate = targetGain < currentGain ? 3.8 : 1.9;
+    const blend = 1 - Math.exp(-Math.min(dt, 0.05) * rate);
+    currentGain += (targetGain - currentGain) * blend;
+    if (Math.abs(targetGain - currentGain) < 0.002) currentGain = targetGain;
+
     try {
-      const now = ctx.currentTime;
-      masterGain.gain.cancelScheduledValues(now);
-      masterGain.gain.setTargetAtTime(Math.max(0.0001, gainValue), now, timeConstant);
+      el.volume = Math.max(0, Math.min(1, currentGain));
+      if (targetGain <= 0.001 && currentGain <= 0.003 && !el.paused) {
+        el.pause();
+      }
     } catch {
       // Ignore
     }
@@ -886,18 +709,13 @@ function createParisianWaltzEngine() {
     running = false;
     isDucked = false;
     targetGain = 0;
-    if (schedulerTimer) {
-      clearInterval(schedulerTimer);
-      schedulerTimer = null;
-    }
-    if (ctx && masterGain) {
-      try {
-        const now = ctx.currentTime;
-        masterGain.gain.cancelScheduledValues(now);
-        masterGain.gain.setTargetAtTime(0.0001, now, 0.08);
-      } catch {
-        // Ignore
-      }
+    currentGain = 0;
+    try {
+      el.pause();
+      el.currentTime = 0;
+      el.volume = 0;
+    } catch {
+      // Ignore
     }
   }
 
@@ -905,7 +723,15 @@ function createParisianWaltzEngine() {
     start,
     stop,
     setLevel,
-    getState: () => ({ running, targetGain: +targetGain.toFixed(3), isDucked }),
+    tick,
+    getState: () => ({
+      running,
+      targetGain: +targetGain.toFixed(3),
+      currentGain: +currentGain.toFixed(3),
+      isDucked,
+      paused: el.paused,
+      track: 'Erik Satie — Gymnopédie No. 1',
+    }),
   };
 }
 
@@ -981,6 +807,7 @@ export function createSeineCruise({
     currentSpeedMps: 13.0,
     targetSpeedMps: 13.0,
     waveTime: 0,
+    smoothedHeadingYaw: null,
     lookYaw: 0.18,
     lookPitch: 0.05,
     targetFov: 56,
@@ -996,12 +823,36 @@ export function createSeineCruise({
     lastShadowFocusPos: new THREE.Vector3(1e9, 0, 1e9),
   };
 
-  // 4. Moteur Audio singleton (MP3 Laurent FR / Toby EN + repli Web Speech API) + Valse parisienne
+  // 4. Moteur Audio singleton (MP3 Laurent FR / Toby EN + repli Web Speech API) + Piano acoustique Satie
   const audioEl = getSharedCruiseAudio();
-  const waltzMusic = createParisianWaltzEngine();
+  const musicEl = getSharedCruiseMusic();
+  const waltzMusic = createCruiseMusicPlayer();
+  const playedChapters = new Set();
   let audioRequestToken = 0;
 
+  // Coupe-circuit matériel natif : rend physiquement impossible toute lecture audio croisière
+  // quand la croisière est inactive, en pause ou muette (bloque aussi Media Session / reprise navigateur).
+  const enforceInactiveSilence = (el, stripSrcWhenInactive = true) => {
+    if (!state.active || state.paused || state.muted) {
+      try {
+        el.muted = true;
+        el.pause();
+        if (!state.active && stripSrcWhenInactive && el.getAttribute('src')) {
+          el.removeAttribute('src');
+          el.load();
+        }
+      } catch {
+        // Ignore
+      }
+    }
+  };
+  audioEl.addEventListener('play', () => enforceInactiveSilence(audioEl, true));
+  audioEl.addEventListener('playing', () => enforceInactiveSilence(audioEl, true));
+  musicEl.addEventListener('play', () => enforceInactiveSilence(musicEl, false));
+  musicEl.addEventListener('playing', () => enforceInactiveSilence(musicEl, false));
+
   audioEl.onloadedmetadata = () => {
+    if (!state.active) return;
     if (Number.isFinite(audioEl.duration) && audioEl.duration > 4) {
       state.activeAudioDuration = audioEl.duration;
     }
@@ -1021,6 +872,7 @@ export function createSeineCruise({
     audioEl.onerror = null;
     audioEl.onended = null;
     try {
+      audioEl.muted = true;
       audioEl.pause();
       if (resetSrc) {
         audioEl.removeAttribute('src');
@@ -1039,7 +891,7 @@ export function createSeineCruise({
   }
 
   function speakFallback(text, lang, token) {
-    if (token !== audioRequestToken || state.muted || !state.active) return;
+    if (token !== audioRequestToken || !state.active || state.paused || state.muted) return;
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
@@ -1055,22 +907,26 @@ export function createSeineCruise({
     }
   }
 
-  function playChapterAudio(idx) {
+  function playChapterAudio(idx, { force = false } = {}) {
+    // Verrou strict : impossible de lancer une voix off si la croisière est inactive, en pause, muette, ou chapitre déjà joué
+    if (!state.active || state.paused || state.muted || idx < 0 || idx >= chapters.length) return;
+    if (!force && playedChapters.has(idx)) return;
+
     stopNarration({ resetSrc: false });
+    playedChapters.add(idx);
     state.activeAudioDuration = 0;
     state.chapterAudioFinished = false;
-    if (idx < 0 || idx >= chapters.length) return;
+
     const ch = chapters[idx];
     const lang = getLang();
     state.activeAudioDuration = ch.durationSec?.[lang] || ch.durationSec?.fr || 22.0;
 
-    if (state.muted || !state.active) return;
     const url = lang === 'en' ? `./audio/en/cruise/${ch.id}.mp3` : `./audio/laurent/cruise/${ch.id}.mp3`;
     const token = ++audioRequestToken;
     let fallbackTriggered = false;
 
     const triggerFallback = () => {
-      if (fallbackTriggered || token !== audioRequestToken || !state.active || state.muted) return;
+      if (fallbackTriggered || token !== audioRequestToken || !state.active || state.paused || state.muted) return;
       fallbackTriggered = true;
       speakFallback(ch.text[lang] || ch.text.fr, lang, token);
     };
@@ -1081,16 +937,23 @@ export function createSeineCruise({
       }
     };
     audioEl.onerror = () => {
-      if (token !== audioRequestToken || !audioEl.getAttribute('src')) return;
+      if (token !== audioRequestToken || !state.active || !audioEl.getAttribute('src')) return;
       triggerFallback();
     };
+    audioEl.muted = false;
     audioEl.src = url;
     audioEl.playbackRate = state.speed === 2 ? 1.45 : 1.0;
 
     const p = audioEl.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch((err) => {
-        if (token !== audioRequestToken || !state.active || state.muted) return;
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        // Si stop() / pause() / mute() / changement de chapitre a eu lieu pendant le buffering, coupe immédiatement
+        if (token !== audioRequestToken || !state.active || state.paused || state.muted) {
+          audioEl.muted = true;
+          audioEl.pause();
+        }
+      }).catch((err) => {
+        if (token !== audioRequestToken || !state.active || state.paused || state.muted) return;
         if (err && (err.name === 'AbortError' || err.name === 'NotAllowedError')) return;
         triggerFallback();
       });
@@ -1185,12 +1048,12 @@ export function createSeineCruise({
     });
   }
 
-  function setChapter(idx, { playAudio = true } = {}) {
+  function setChapter(idx, { playAudio = true, forceAudio = false } = {}) {
     if (idx === state.chapterIndex) return;
     state.chapterIndex = idx;
     syncCruiseUI();
-    if (playAudio && !state.paused) {
-      playChapterAudio(idx);
+    if (playAudio && state.active && !state.paused) {
+      playChapterAudio(idx, { force: forceAudio });
     } else {
       const ch = chapters[idx];
       const lang = getLang();
@@ -1198,12 +1061,16 @@ export function createSeineCruise({
     }
   }
 
-  function jumpToChapter(idx) {
+  function jumpToChapter(idx, { userInitiated = true } = {}) {
+    if (!state.active) return;
     const clamped = THREE.MathUtils.clamp(idx, 0, chapters.length - 1);
+    if (userInitiated) {
+      playedChapters.delete(clamped);
+    }
     state.progress = chapters[clamped].u;
     state.chapterIndex = -1;
     state.manualOverride = false;
-    setChapter(clamped, { playAudio: true });
+    setChapter(clamped, { playAudio: true, forceAudio: userInitiated });
     updateBoatAndCamera(0);
   }
 
@@ -1296,11 +1163,13 @@ export function createSeineCruise({
   if (ui.btnCruiseMute) {
     ui.btnCruiseMute.addEventListener('click', () => {
       ui.btnCruiseMute.blur();
+      if (!state.active) return;
       state.muted = !state.muted;
+      musicEl.muted = state.muted;
       if (state.muted) {
         stopNarration();
       } else if (!state.paused && !state.chapterAudioFinished && state.progress < 0.998) {
-        playChapterAudio(Math.max(0, state.chapterIndex));
+        playChapterAudio(Math.max(0, state.chapterIndex), { force: true });
       }
       syncCruiseUI();
     });
@@ -1349,6 +1218,7 @@ export function createSeineCruise({
   }
   if (ui.cruiseProgressBar) {
     ui.cruiseProgressBar.addEventListener('click', (e) => {
+      if (!state.active) return;
       const rect = ui.cruiseProgressBar.getBoundingClientRect();
       const ratio = THREE.MathUtils.clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 0.999);
       state.progress = ratio;
@@ -1359,8 +1229,10 @@ export function createSeineCruise({
           break;
         }
       }
+      playedChapters.delete(targetIdx);
       state.manualOverride = false;
-      setChapter(targetIdx, { playAudio: true });
+      state.chapterIndex = -1;
+      setChapter(targetIdx, { playAudio: true, forceAudio: true });
       updateBoatAndCamera(0);
     });
   }
@@ -1369,8 +1241,8 @@ export function createSeineCruise({
     buildChapterTrackUI();
     if (state.active) {
       syncCruiseUI();
-      if (!state.paused && !state.muted) {
-        playChapterAudio(Math.max(0, state.chapterIndex));
+      if (!state.paused && !state.muted && !state.chapterAudioFinished && state.progress < 0.998) {
+        playChapterAudio(Math.max(0, state.chapterIndex), { force: true });
       }
     }
   });
@@ -1378,6 +1250,8 @@ export function createSeineCruise({
   // 8. Positionnement 3D du bateau & de la caméra panoramique (zéro allocation par frame)
   const tmpPos = new THREE.Vector3();
   const tmpTan = new THREE.Vector3();
+  const tmpTan2 = new THREE.Vector3();
+  const tmpTan3 = new THREE.Vector3();
   const tmpCamLocal = new THREE.Vector3();
   const tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
   const tmpBoatQuat = new THREE.Quaternion();
@@ -1405,9 +1279,22 @@ export function createSeineCruise({
   function updateBoatAndCamera(dt) {
     const uClamped = THREE.MathUtils.clamp(state.progress, 0, 1);
     riverCurve.getPointAt(uClamped, tmpPos);
+    // Tangente anticipée moyennée sur [u, u+0.006, u+0.012] + lissage exponentiel du cap (virages doux de vrai Bateau-Mouche)
     riverCurve.getTangentAt(uClamped, tmpTan);
+    riverCurve.getTangentAt(Math.min(1, uClamped + 0.006), tmpTan2);
+    riverCurve.getTangentAt(Math.min(1, uClamped + 0.012), tmpTan3);
+    tmpTan.addScaledVector(tmpTan2, 0.85).addScaledVector(tmpTan3, 0.55).normalize();
 
-    const headingYaw = Math.atan2(tmpTan.x, tmpTan.z);
+    const targetHeadingYaw = Math.atan2(tmpTan.x, tmpTan.z);
+    if (dt <= 0 || state.smoothedHeadingYaw === null) {
+      state.smoothedHeadingYaw = targetHeadingYaw;
+    } else {
+      let hDiff = targetHeadingYaw - state.smoothedHeadingYaw;
+      while (hDiff > Math.PI) hDiff -= Math.PI * 2;
+      while (hDiff < -Math.PI) hDiff += Math.PI * 2;
+      state.smoothedHeadingYaw += hDiff * (1 - Math.exp(-dt * 2.6));
+    }
+    const headingYaw = state.smoothedHeadingYaw;
     const tW = state.waveTime;
     const bobY = Math.sin(tW * 1.45) * 0.042 + Math.sin(tW * 2.35) * 0.016;
     const roll = Math.sin(tW * 1.05) * 0.011;
@@ -1443,6 +1330,32 @@ export function createSeineCruise({
         const chSpan = Math.max(1e-5, ch.uEnd - ch.u);
         const localT = THREE.MathUtils.clamp((uClamped - ch.u) / chSpan, 0, 1);
         samplePanKeyframes(ch.panKeyframes, localT, tmpAutoPan);
+
+        // Suivi angulaire exact d'un repère GPS (ex. 4 tours de la Conciergerie depuis la confluence Nord)
+        if (ch.lookAtWindow && localT > ch.lookAtWindow.tIn && localT < ch.lookAtWindow.tOut) {
+          const w = ch.lookAtWindow;
+          if (!w._world) w._world = gpsToMeters(w.gps[0], w.gps[1]);
+          let weight = 1;
+          if (localT < w.tHoldStart) {
+            const k = (localT - w.tIn) / Math.max(1e-4, w.tHoldStart - w.tIn);
+            weight = k * k * (3 - 2 * k);
+          } else if (localT > w.tHoldEnd) {
+            const k = 1 - (localT - w.tHoldEnd) / Math.max(1e-4, w.tOut - w.tHoldEnd);
+            weight = k * k * (3 - 2 * k);
+          }
+          const dxT = w._world.x - tmpPos.x;
+          const dzT = w._world.z - tmpPos.z;
+          const distT = Math.hypot(dxT, dzT) || 1;
+          let targetRelYaw = Math.atan2(dxT, dzT) - headingYaw;
+          while (targetRelYaw > Math.PI) targetRelYaw -= Math.PI * 2;
+          while (targetRelYaw < -Math.PI) targetRelYaw += Math.PI * 2;
+          const targetPitch = Math.atan2((w.y || 20) - 2.65, distT);
+          let deltaY = targetRelYaw - tmpAutoPan.yaw;
+          while (deltaY > Math.PI) deltaY -= Math.PI * 2;
+          while (deltaY < -Math.PI) deltaY += Math.PI * 2;
+          tmpAutoPan.yaw += deltaY * weight;
+          tmpAutoPan.pitch = THREE.MathUtils.lerp(tmpAutoPan.pitch, targetPitch, weight);
+        }
 
         // Normalise l'écart angulaire dans [-PI, PI] pour éviter un tour complet après un drag 360°
         let yawDiff = tmpAutoPan.yaw - state.lookYaw;
@@ -1496,6 +1409,8 @@ export function createSeineCruise({
     state.active = true;
     state.paused = false;
     state.manualOverride = false;
+    playedChapters.clear();
+    state.chapterAudioFinished = false;
     state.targetFov = 56;
     state.progress = chapters[clampedIdx]?.u || 0;
     state.chapterIndex = -1;
@@ -1512,8 +1427,8 @@ export function createSeineCruise({
     boat.root.visible = true;
 
     buildChapterTrackUI();
-    // Sur très petit écran / mobile, masque le bloc texte par défaut pour dégager 85%+ de la vue 3D
-    const isTinyViewport = typeof window !== 'undefined' && (window.innerWidth <= 768 || window.innerHeight <= 620);
+    // Sur mobile (portrait ou paysage), masque le bloc texte par défaut pour dégager 80%+ de la vue 3D
+    const isTinyViewport = typeof window !== 'undefined' && (window.innerWidth <= 960 || window.innerHeight <= 520);
     state.subtitlesVisible = !isTinyViewport;
     if (ui.cruiseBar) ui.cruiseBar.hidden = false;
     if (ui.cruiseSubtitleCard) ui.cruiseSubtitleCard.hidden = !state.subtitlesVisible;
@@ -1523,8 +1438,9 @@ export function createSeineCruise({
     }
 
     setChapter(clampedIdx, { playAudio: true });
+    musicEl.muted = false;
     waltzMusic.start();
-    waltzMusic.setLevel(state.muted ? 0 : 0.14, !state.muted, 0.35);
+    waltzMusic.setLevel(state.muted ? 0 : 0.13, !state.muted);
     updateBoatAndCamera(0);
   }
 
@@ -1548,18 +1464,21 @@ export function createSeineCruise({
       }
     } else {
       if (state.progress >= 0.998) {
+        playedChapters.clear();
         state.progress = 0;
         state.chapterIndex = -1;
         state.chapterAudioFinished = false;
         state.manualOverride = false;
-        setChapter(0, { playAudio: true });
+        setChapter(0, { playAudio: true, forceAudio: true });
       } else if (!state.muted && !state.chapterAudioFinished) {
         // Ne relance JAMAIS une piste audio déjà terminée (`audioEl.ended`) lors d'une simple reprise !
         const hasPendingAudio =
           Boolean(audioEl.getAttribute('src')) &&
           !audioEl.ended &&
+          audioEl.currentTime > 0 &&
           (!Number.isFinite(audioEl.duration) || audioEl.currentTime < audioEl.duration - 0.15);
         if (hasPendingAudio) {
+          audioEl.muted = false;
           const p = audioEl.play();
           if (p && typeof p.catch === 'function') p.catch(() => {});
         }
@@ -1572,6 +1491,9 @@ export function createSeineCruise({
         }
       }
     }
+    if (!state.paused && !state.muted) {
+      musicEl.muted = false;
+    }
     syncCruiseUI();
   }
 
@@ -1583,6 +1505,17 @@ export function createSeineCruise({
     state.manualOverride = false;
     stopNarration({ resetSrc: true });
     waltzMusic.stop();
+    musicEl.muted = true;
+
+    // Empêche Windows / Chrome Media Session de relancer l'audio croisière après l'arrêt
+    if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.playbackState = 'none';
+        navigator.mediaSession.setActionHandler('play', null);
+      } catch {
+        // Ignore
+      }
+    }
 
     boat.root.visible = false;
     if (ui.cruiseBar) ui.cruiseBar.hidden = true;
@@ -1661,7 +1594,7 @@ export function createSeineCruise({
       const du = (state.currentSpeedMps * clampedDt) / totalCurveLen;
       state.progress = Math.min(1, state.progress + du);
 
-      // Détection du changement de chapitre
+      // Détection du changement de chapitre (uniquement vers l'avant, jamais de re-déclenchement en arrière)
       let nextIdx = 0;
       for (let i = chapters.length - 1; i >= 0; i--) {
         if (state.progress >= chapters[i].u) {
@@ -1669,7 +1602,7 @@ export function createSeineCruise({
           break;
         }
       }
-      if (nextIdx !== state.chapterIndex) {
+      if (nextIdx > state.chapterIndex) {
         lastProgressUiPct = -1;
         setChapter(nextIdx, { playAudio: true });
       } else if (ui.cruiseProgressFill) {
@@ -1687,15 +1620,16 @@ export function createSeineCruise({
       }
     }
 
-    // Ducking automatique de la valse parisienne : douce sous la voix off (0.14), ample entre les chapitres (0.42)
+    // Ducking automatique du piano acoustique (Satie) : doux sous la voix off (0.13), ample entre les chapitres (0.46)
     if (state.paused || state.muted) {
-      waltzMusic.setLevel(0.0, false, 0.12);
+      waltzMusic.setLevel(0.0, false);
     } else {
       const voiceSpeaking =
         (!audioEl.paused && !audioEl.ended && Number.isFinite(audioEl.duration) && audioEl.duration > 1) ||
         (typeof window !== 'undefined' && window.speechSynthesis?.speaking);
-      waltzMusic.setLevel(voiceSpeaking ? 0.14 : 0.42, Boolean(voiceSpeaking), voiceSpeaking ? 0.35 : 0.72);
+      waltzMusic.setLevel(voiceSpeaking ? 0.13 : 0.46, Boolean(voiceSpeaking));
     }
+    waltzMusic.tick(clampedDt);
 
     updateBoatAndCamera(clampedDt);
   }
@@ -1726,6 +1660,7 @@ export function createSeineCruise({
     isActive: () => state.active,
     getBoatPosition: () => (state.active ? boat.root.position : null),
     getTelemetry,
+    _debugGetAudioElements: () => ({ narration: audioEl, music: musicEl }),
     setSubtitlesVisible,
     start,
     stop,

@@ -465,11 +465,25 @@ export function buildGrandPalaisMonument(scene) {
 
   const matMosaicFrieze = new THREE.MeshStandardMaterial({
     map: texMosaic,
-    emissive: new THREE.Color(0xffffff),
+    emissive: new THREE.Color(0xffe6b8),
     emissiveMap: texMosaic,
     emissiveIntensity: 0.18,
     roughness: 0.36,
     metalness: 0.14,
+  });
+
+  // Charge la vraie photo HD de la mosaïque du Grand Palais (recadrée sur la bande de tesselles & médaillons)
+  const gpTexLoader = new THREE.TextureLoader();
+  gpTexLoader.load('./photos/grand-palais/gp-frise-mosaique-01.webp', (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.MirroredRepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.repeat.set(1.0, 0.58);
+    tex.offset.set(0.0, 0.14);
+    tex.anisotropy = 8;
+    matMosaicFrieze.map = tex;
+    matMosaicFrieze.emissiveMap = tex;
+    matMosaicFrieze.needsUpdate = true;
   });
 
   // Bronze vert-de-gris patiné des Quadriges de Georges Récipon

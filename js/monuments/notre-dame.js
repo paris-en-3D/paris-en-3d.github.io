@@ -648,7 +648,7 @@ function createMarbleCheckerTexture() {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(22, 10);
+  tex.repeat.set(0.38, 0.38);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   return tex;
@@ -927,16 +927,22 @@ export function buildNotreDameMonument(scene) {
   const matStoneExt = new THREE.MeshStandardMaterial({
     map: texStoneExt,
     color: 0xf2e7d0,
+    emissive: new THREE.Color(0xffd28a),
+    emissiveIntensity: 0,
     roughness: 0.82,
     metalness: 0.02,
   });
   const matStoneSculpt = new THREE.MeshStandardMaterial({
     color: 0xf5ecda,
+    emissive: new THREE.Color(0xffe0a3),
+    emissiveIntensity: 0,
     roughness: 0.76,
     metalness: 0.03,
   });
   const matStoneDark = new THREE.MeshStandardMaterial({
     color: 0xd4c6ab,
+    emissive: new THREE.Color(0xdca95c),
+    emissiveIntensity: 0,
     roughness: 0.86,
   });
   const matStoneInt = new THREE.MeshStandardMaterial({
@@ -950,6 +956,9 @@ export function buildNotreDameMonument(scene) {
     color: 0xf4eee0,
     roughness: 0.44,
     metalness: 0.08,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
   });
   const matMarbleWhite = new THREE.MeshStandardMaterial({
     color: 0xfbf8f2,
@@ -959,16 +968,22 @@ export function buildNotreDameMonument(scene) {
   const matLeadRoof = new THREE.MeshStandardMaterial({
     map: texLeadRoof,
     color: 0x9aa4ae,
+    emissive: new THREE.Color(0xc8a468),
+    emissiveIntensity: 0,
     roughness: 0.56,
     metalness: 0.34,
   });
   const matLeadDark = new THREE.MeshStandardMaterial({
     color: 0x454d55,
+    emissive: new THREE.Color(0x9e7d4a),
+    emissiveIntensity: 0,
     roughness: 0.52,
     metalness: 0.42,
   });
   const matPatinaCopper = new THREE.MeshStandardMaterial({
     color: 0x5c8b78,
+    emissive: new THREE.Color(0x6ea88f),
+    emissiveIntensity: 0,
     roughness: 0.5,
     metalness: 0.38,
   });
@@ -995,28 +1010,37 @@ export function buildNotreDameMonument(scene) {
     metalness: 0.25,
   });
 
+  // Véritable rosace médiévale HD (Wikimedia Commons) mappée sur les rosaces Ouest, Nord et Sud
+  const ndPhotoLoader = new THREE.TextureLoader();
+  const texRoseReal = ndPhotoLoader.load('./photos/notre-dame/nd-roses-vitraux-04.webp');
+  texRoseReal.colorSpace = THREE.SRGBColorSpace;
+  texRoseReal.anisotropy = 4;
+
   const matRoseWest = new THREE.MeshStandardMaterial({
-    map: texRoseWest,
-    emissiveMap: texRoseWest,
-    emissive: new THREE.Color(0xffffff),
+    map: texRoseReal,
+    emissiveMap: texRoseReal,
+    color: 0xfff5e8,
+    emissive: new THREE.Color(0xfff4e4),
     emissiveIntensity: 0.22,
     roughness: 0.2,
     metalness: 0.14,
     side: THREE.DoubleSide,
   });
   const matRoseNorth = new THREE.MeshStandardMaterial({
-    map: texRoseNorth,
-    emissiveMap: texRoseNorth,
-    emissive: new THREE.Color(0xffffff),
+    map: texRoseReal,
+    emissiveMap: texRoseReal,
+    color: 0xf2f5ff,
+    emissive: new THREE.Color(0xf0f4ff),
     emissiveIntensity: 0.24,
     roughness: 0.2,
     metalness: 0.14,
     side: THREE.DoubleSide,
   });
   const matRoseSouth = new THREE.MeshStandardMaterial({
-    map: texRoseSouth,
-    emissiveMap: texRoseSouth,
-    emissive: new THREE.Color(0xffffff),
+    map: texRoseReal,
+    emissiveMap: texRoseReal,
+    color: 0xffeae0,
+    emissive: new THREE.Color(0xffeedd),
     emissiveIntensity: 0.24,
     roughness: 0.2,
     metalness: 0.14,
@@ -1048,6 +1072,8 @@ export function buildNotreDameMonument(scene) {
   const matPortalTympanum = new THREE.MeshStandardMaterial({
     map: texPortalTympanum,
     color: 0xf4ead4,
+    emissive: new THREE.Color(0xffd58f),
+    emissiveIntensity: 0,
     roughness: 0.78,
   });
   const matClotureChoeur = new THREE.MeshStandardMaterial({
@@ -1646,10 +1672,30 @@ export function buildNotreDameMonument(scene) {
   // 2. INTÉRIEUR VISITABLE LUMINEUX (Restauration 2024, LOD 0)
   // ==========================================================================
 
-  // Dallage en marbre damier noir & blanc (ly = 0.20 m — au-dessus de parvis 0.12 m)
-  addBox(interiorGroup, 108.0, 0.16, 38.6, matMarbleFloor, -1.0, 0.12, 0, 0, 0, 0, false, true);
-  addBox(interiorGroup, 13.8, 0.16, 46.8, matMarbleFloor, transeptX, 0.12, 0, 0, 0, 0, false, true);
-  addCyl(interiorGroup, 19.2, 19.2, 0.16, 20, matMarbleFloor, apseCx, 0.12, 0, 0, 0, 0, false, true);
+  // Dalle UNIQUE en marbre damier noir & blanc (plan en croix latine + abside semi-circulaire, top ly = 0.25 m
+  // soit +0.29 m au-dessus de parisGround, zéro chevauchement coplanaire entre nef, transept et chœur !)
+  const floorShape = new THREE.Shape();
+  floorShape.moveTo(-55.0, -19.3);
+  floorShape.lineTo(transeptX - 6.9, -19.3);
+  floorShape.lineTo(transeptX - 6.9, -23.4);
+  floorShape.lineTo(transeptX + 6.9, -23.4);
+  floorShape.lineTo(transeptX + 6.9, -19.3);
+  floorShape.lineTo(apseCx, -19.3);
+  floorShape.absarc(apseCx, 0, 19.3, -Math.PI * 0.5, Math.PI * 0.5, false);
+  floorShape.lineTo(transeptX + 6.9, 19.3);
+  floorShape.lineTo(transeptX + 6.9, 23.4);
+  floorShape.lineTo(transeptX - 6.9, 23.4);
+  floorShape.lineTo(transeptX - 6.9, 19.3);
+  floorShape.lineTo(-55.0, 19.3);
+  floorShape.closePath();
+
+  const unifiedFloorGeo = new THREE.ExtrudeGeometry(floorShape, { depth: 0.25, bevelEnabled: false, curveSegments: 24 });
+  unifiedFloorGeo.rotateX(Math.PI * 0.5);
+  const unifiedFloorMesh = new THREE.Mesh(unifiedFloorGeo, matMarbleFloor);
+  unifiedFloorMesh.position.set(0, 0.25, 0);
+  unifiedFloorMesh.castShadow = false;
+  unifiedFloorMesh.receiveShadow = true;
+  interiorGroup.add(unifiedFloorMesh);
 
   // Voûtes d'ogives gothiques restaurées (pierre blonde très lumineuse à 33 m !)
   const arcadeIntGeo = createPointedArchGeometry(7.2, 5.8, 5.2, 1.6, 5.2, 0.9);
@@ -1805,18 +1851,38 @@ export function buildNotreDameMonument(scene) {
     addBox(interiorGroup, 19.5, 0.65, 0.6, matGold, 31.0, 4.5, cz + Math.sign(cz) * 0.9, 0, 0, 0, false, false);
   });
 
-  // Maître-autel, Pietà de Nicolas Coustou, Louis XIII & Louis XIV, et Gloire Dorée (lx = 44.5)
+  // Maître-autel, Pietà de Nicolas Coustou (photo HD encadrée), Louis XIII & Louis XIV, et Gloire Dorée (lx = 44.5)
   addBox(interiorGroup, 4.6, 0.55, 11.2, matStoneInt, 44.8, 0.45, 0);
-  addBox(interiorGroup, 2.4, 2.4, 4.8, matMarbleWhite, 45.2, 1.9, 0);
-  // Pietà en marbre blanc + croix glorieuse dorée derrière
-  addStatue(interiorGroup, matMarbleWhite, 45.1, 3.1, 0, 2.9, -Math.PI * 0.5, false);
-  addStatue(interiorGroup, matMarbleWhite, 44.2, 0.72, -3.6, 2.3, -Math.PI * 0.2, true); // Louis XIII
-  addStatue(interiorGroup, matMarbleWhite, 44.2, 0.72, 3.6, 2.3, -Math.PI * 0.8, true); // Louis XIV
-  addBox(interiorGroup, 0.4, 6.6, 0.75, matGold, 46.8, 7.6, 0, 0, 0, 0, false, false);
-  addBox(interiorGroup, 0.4, 0.68, 4.6, matGold, 46.8, 9.2, 0, 0, 0, 0, false, false);
-  // Rayons de la Gloire baroque
+  addBox(interiorGroup, 2.4, 2.4, 5.2, matMarbleWhite, 45.2, 1.9, 0);
+  addBox(interiorGroup, 2.55, 0.16, 5.4, matGold, 45.2, 3.15, 0);
+
+  // Véritable Pietà de Nicolas Coustou (nd-choeur-pieta-02.webp) encadrée en marbre blanc & bronze doré
+  const texPietaReal = ndPhotoLoader.load('./photos/notre-dame/nd-choeur-pieta-02.webp');
+  texPietaReal.colorSpace = THREE.SRGBColorSpace;
+  texPietaReal.anisotropy = 4;
+  const matPietaReal = new THREE.MeshStandardMaterial({
+    map: texPietaReal,
+    emissive: new THREE.Color(0xfff0d6),
+    emissiveMap: texPietaReal,
+    emissiveIntensity: 0.45,
+    roughness: 0.46,
+    metalness: 0.06,
+  });
+  addBox(interiorGroup, 0.36, 3.55, 4.95, matMarbleWhite, 45.45, 4.95, 0);
+  addBox(interiorGroup, 0.42, 3.35, 4.75, matGold, 45.38, 4.95, 0);
+  const pietaGeo = new THREE.PlaneGeometry(4.52, 3.14);
+  const pietaMesh = new THREE.Mesh(pietaGeo, matPietaReal);
+  pietaMesh.position.set(45.14, 4.95, 0);
+  pietaMesh.rotation.y = -Math.PI * 0.5;
+  interiorGroup.add(pietaMesh);
+
+  addStatue(interiorGroup, matMarbleWhite, 44.2, 0.72, -3.9, 2.3, -Math.PI * 0.2, true); // Louis XIII
+  addStatue(interiorGroup, matMarbleWhite, 44.2, 0.72, 3.9, 2.3, -Math.PI * 0.8, true); // Louis XIV
+  // Croix glorieuse dorée de Marc Couturier & rayons baroques s'élevant derrière la Pietà
+  addBox(interiorGroup, 0.4, 7.2, 0.75, matGold, 46.8, 8.6, 0, 0, 0, 0, false, false);
+  addBox(interiorGroup, 0.4, 0.68, 4.8, matGold, 46.8, 10.4, 0, 0, 0, 0, false, false);
   for (let ray = -3; ray <= 3; ray++) {
-    addBox(interiorGroup, 0.25, 5.2, 0.18, matGold, 47.0, 9.2, 0, ray * 0.28, 0, 0, false, false);
+    addBox(interiorGroup, 0.25, 5.4, 0.18, matGold, 47.0, 10.4, 0, ray * 0.28, 0, 0, false, false);
   }
 
   // Rangées de chaises en chêne de la restauration 2024 via InstancedMesh (laissant allée centrale |lz| < 2.6 libre)
@@ -2173,15 +2239,33 @@ export function buildNotreDameMonument(scene) {
       }
     }
 
-    matStoneExt.emissive.setHex(0xd49c48);
-    matStoneExt.emissiveIntensity = glow * 0.22;
-    matGold.emissiveIntensity = 0.16 + glow * 0.36;
-    matRoseWest.emissiveIntensity = 0.2 + gg * 0.9;
-    matRoseNorth.emissiveIntensity = 0.22 + gg * 0.95;
-    matRoseSouth.emissiveIntensity = 0.22 + gg * 0.95;
-    matLancetGlass.emissiveIntensity = 0.24 + gg * 0.88;
-    matWindowExt.emissiveIntensity = 0.04 + glow * 0.85;
-    matLampGlow.emissiveIntensity = 0.45 + glow * 1.7;
+    // Illumination nocturne architecturale de Notre-Dame (contraste nocturne subtil + ombres riches)
+    matStoneExt.emissive.setHex(0xffd28a);
+    matStoneExt.emissiveIntensity = glow * 0.18;
+    matStoneSculpt.emissive.setHex(0xffe0a3);
+    matStoneSculpt.emissiveIntensity = glow * 0.23;
+    matStoneDark.emissive.setHex(0xdca95c);
+    matStoneDark.emissiveIntensity = glow * 0.09;
+    matPortalTympanum.emissive.setHex(0xffd58f);
+    matPortalTympanum.emissiveIntensity = glow * 0.18;
+
+    // Mise en valeur nocturne mesurée de la flèche de Viollet-le-Duc, des Apôtres & du Coq d'Or
+    matLeadRoof.emissive.setHex(0xc8a468);
+    matLeadRoof.emissiveIntensity = glow * 0.13;
+    matLeadDark.emissive.setHex(0x9e7d4a);
+    matLeadDark.emissiveIntensity = glow * 0.08;
+    matPatinaCopper.emissive.setHex(0x6ea88f);
+    matPatinaCopper.emissiveIntensity = glow * 0.14;
+    matGold.emissive.setHex(0xffcc5c);
+    matGold.emissiveIntensity = 0.16 + glow * 0.55;
+
+    // Rosaces & lancettes gothiques rayonnantes de nuit
+    matRoseWest.emissiveIntensity = 0.20 + gg * 0.88;
+    matRoseNorth.emissiveIntensity = 0.22 + gg * 0.90;
+    matRoseSouth.emissiveIntensity = 0.22 + gg * 0.93;
+    matLancetGlass.emissiveIntensity = 0.22 + gg * 0.85;
+    matWindowExt.emissiveIntensity = 0.04 + glow * 0.95;
+    matLampGlow.emissiveIntensity = 0.45 + glow * 1.75;
 
     void dt;
   }

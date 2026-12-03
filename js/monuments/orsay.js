@@ -641,10 +641,10 @@ export function buildOrsayMonument(scene) {
   });
 
   // 4 VRAIES TOILES DOMAINE PUBLIC DU MUSÉE D'ORSAY (5e étage Galerie des Impressionnistes)
-  const matNuitEtoilee = createMuseumPhotoMaterial('./photos/orsay/nuit-etoilee-rhone.jpg');
-  const matMoulinGalette = createMuseumPhotoMaterial('./photos/orsay/moulin-galette.jpg');
-  const matCoquelicots = createMuseumPhotoMaterial('./photos/orsay/coquelicots-monet.jpg');
-  const matAutoportrait = createMuseumPhotoMaterial('./photos/orsay/van-gogh-autoportrait.jpg');
+  const matNuitEtoilee = createMuseumPhotoMaterial('./photos/orsay/vangogh-nuit-rhone.webp');
+  const matMoulinGalette = createMuseumPhotoMaterial('./photos/orsay/renoir-moulin-galette.webp');
+  const matCoquelicots = createMuseumPhotoMaterial('./photos/orsay/monet-coquelicots.webp');
+  const matManetDejeuner = createMuseumPhotoMaterial('./photos/orsay/manet-dejeuner.webp');
 
   // Helpers géométrie
   function addBox(w, h, d, x, y, z, mat, opts = {}) {
@@ -1567,13 +1567,13 @@ export function buildOrsayMonument(scene) {
       interiorGroup.add(canvas);
     }
 
-    // 1) Vincent van Gogh — La Nuit étoilée sur le Rhône (1888, ratio 960/744 = 1.29) — Mur Ouest
+    // 1) Vincent van Gogh — La Nuit étoilée sur le Rhône (1888, ratio 800/620 = 1.29) — Mur Ouest
     hangOrsayPainting(matNuitEtoilee, 4.6, 3.56, -1, -26.4);
-    // 2) Vincent van Gogh — Autoportrait (1889, ratio 960/1213 = 0.79) — Mur Ouest
-    hangOrsayPainting(matAutoportrait, 2.75, 3.48, -1, -19.2);
-    // 3) Pierre-Auguste Renoir — Bal du moulin de la Galette (1876, ratio 960/715 = 1.34) — Mur Est
+    // 2) Édouard Manet — Le Déjeuner sur l'herbe (1863, ratio 800/631 = 1.27) — Mur Ouest
+    hangOrsayPainting(matManetDejeuner, 4.42, 3.48, -1, -19.2);
+    // 3) Pierre-Auguste Renoir — Bal du moulin de la Galette (1876, ratio 800/596 = 1.34) — Mur Est
     hangOrsayPainting(matMoulinGalette, 4.8, 3.58, 1, -26.4);
-    // 4) Claude Monet — Les Coquelicots (1873, ratio 960/732 = 1.31) — Mur Est
+    // 4) Claude Monet — Les Coquelicots (1873, ratio 800/610 = 1.31) — Mur Est
     hangOrsayPainting(matCoquelicots, 4.5, 3.44, 1, -19.2);
   }
 

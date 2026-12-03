@@ -894,12 +894,18 @@ export function buildSacreCoeurMonument(scene) {
     side: THREE.DoubleSide,
   });
 
+  const texMosaicPhoto = new THREE.TextureLoader().load('./photos/sacre-coeur/sc-interieur-mosaique-02.webp');
+  texMosaicPhoto.colorSpace = THREE.SRGBColorSpace;
+  texMosaicPhoto.anisotropy = 4;
+  texMosaicPhoto.repeat.set(0.88, 0.92);
+  texMosaicPhoto.offset.set(0.06, 0.04);
+
   const matMosaic = new THREE.MeshStandardMaterial({
-    map: texMosaic,
+    map: texMosaicPhoto,
     emissive: new THREE.Color(0xffd778),
-    emissiveMap: texMosaic,
-    emissiveIntensity: 0.44,
-    roughness: 0.32,
+    emissiveMap: texMosaicPhoto,
+    emissiveIntensity: 0.46,
+    roughness: 0.30,
     metalness: 0.22,
     side: THREE.BackSide,
   });

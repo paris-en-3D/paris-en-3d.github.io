@@ -2023,14 +2023,32 @@ export function buildSaintEustache(scene) {
     addBox(9.6, 0.48, 0.6, 46.8, 10.95, lz - sign * 0.46, matStoneTrim, { parent: ladyGroup });
     addBox(9.6, 0.14, 0.65, 46.8, 10.68, lz - sign * 0.46, matGold, { parent: ladyGroup });
 
-    // Grande fresque mariale de Thomas Couture encadrée d'or sur le mur bas
+    // Grande fresque mariale réelle de Thomas Couture (chapelle-vierge-01.webp) encadrée d'or sur le mur bas
+    const coutureSideTex = new THREE.TextureLoader().load('./photos/saint-eustache/chapelle-vierge-01.webp');
+    coutureSideTex.colorSpace = THREE.SRGBColorSpace;
+    coutureSideTex.anisotropy = 4;
+    const sidePlaneGeo = new THREE.PlaneGeometry(4.5, 2.6);
+    const sideUv = sidePlaneGeo.attributes.uv;
+    const su0 = sign < 0 ? 0.04 : 0.68;
+    const su1 = sign < 0 ? 0.31 : 0.95;
+    const sv0 = 0.21;
+    const sv1 = 0.72;
+    for (let k = 0; k < sideUv.count; k++) {
+      sideUv.setXY(k, su0 + sideUv.getX(k) * (su1 - su0), sv0 + sideUv.getY(k) * (sv1 - sv0));
+    }
     const frescoMat = new THREE.MeshStandardMaterial({
-      map: createCoutureFrescoTexture(sign < 0),
+      map: coutureSideTex,
+      emissive: new THREE.Color(0xfff0d8),
+      emissiveMap: coutureSideTex,
+      emissiveIntensity: 0.28,
       roughness: 0.62,
-      metalness: 0.05,
+      metalness: 0.04,
     });
     addBox(4.8, 2.9, 0.16, 46.8, 2.75, lz - sign * 0.52, matGold, { parent: ladyGroup });
-    addBox(4.5, 2.6, 0.18, 46.8, 2.75, lz - sign * 0.54, frescoMat, { parent: ladyGroup });
+    const sideFrescoMesh = new THREE.Mesh(sidePlaneGeo, frescoMat);
+    sideFrescoMesh.position.set(46.8, 2.75, lz - sign * 0.64);
+    sideFrescoMesh.rotation.y = sign < 0 ? 0 : Math.PI;
+    ladyGroup.add(sideFrescoMesh);
   });
 
   // Abside semi-circulaire de la Chapelle de la Vierge (x = 51.6, r = 5.2)
@@ -2145,20 +2163,64 @@ export function buildSaintEustache(scene) {
   addBox(0.85, 1.7, 3.2, 0.45, 1.05, 0, matMarbleVeined, { parent: retable });
   addBox(0.85, 1.25, 3.2, 0.45, 7.45, 0, matMarbleVeined, { parent: retable });
 
-  // Grande niche creuse bleu nuit lapis-lazuli mettant magnifiquement en valeur le marbre blanc de Pigalle !
+  // Grande niche cintrée ornée de la véritable fresque mariale de Thomas Couture (chapelle-vierge-02.webp)
+  const texViergeCouture = new THREE.TextureLoader().load('./photos/saint-eustache/chapelle-vierge-02.webp');
+  texViergeCouture.colorSpace = THREE.SRGBColorSpace;
+  texViergeCouture.anisotropy = 4;
+  const matViergeCouture = new THREE.MeshStandardMaterial({
+    map: texViergeCouture,
+    emissive: new THREE.Color(0xfff2da),
+    emissiveMap: texViergeCouture,
+    emissiveIntensity: 0.42,
+    roughness: 0.58,
+    metalness: 0.04,
+  });
+
+  // Coque sombre dorée en fond de niche + toile cintrée haute résolution de la fresque de Thomas Couture
+  const matNicheWarmBack = new THREE.MeshStandardMaterial({
+    color: 0x3b3022,
+    roughness: 0.78,
+    metalness: 0.08,
+    side: THREE.DoubleSide,
+  });
   const nicheBack = new THREE.Mesh(
     new THREE.CylinderGeometry(1.55, 1.55, 5.2, 24, 1, true, 0, Math.PI),
-    matLapisNicheDouble
+    matNicheWarmBack
   );
   nicheBack.position.set(0.05, 4.3, 0);
   retable.add(nicheBack);
-  // Calotte supérieure en cul-de-four bleu nuit bordée d'un arc doré
   const nicheDome = new THREE.Mesh(
     new THREE.SphereGeometry(1.55, 24, 12, Math.PI * 0.5, Math.PI, 0, Math.PI * 0.5),
-    matLapisNicheDouble
+    matNicheWarmBack
   );
   nicheDome.position.set(0.05, 6.9, 0);
   retable.add(nicheDome);
+
+  // Panneau cintré de la fresque de Thomas Couture (largeur 3.12 m, base y = 1.72 -> arc r = 1.56 à y = 6.9)
+  const archW = 3.12;
+  const archRectH = 3.62;
+  const archR = archW * 0.5;
+  const archShape = new THREE.Shape();
+  archShape.moveTo(-archR, 0);
+  archShape.lineTo(archR, 0);
+  archShape.lineTo(archR, archRectH);
+  archShape.absarc(0, archRectH, archR, 0, Math.PI, false);
+  archShape.closePath();
+  const archPaintingGeo = new THREE.ShapeGeometry(archShape, 28);
+  const apPos = archPaintingGeo.attributes.position;
+  const apUv = archPaintingGeo.attributes.uv;
+  const totalArchH = archRectH + archR;
+  for (let k = 0; k < apPos.count; k++) {
+    const nx = (apPos.getX(k) + archR) / archW;
+    const ny = apPos.getY(k) / totalArchH;
+    // Recadrage précis sur la fresque cintrée de Thomas Couture dans chapelle-vierge-02.webp
+    apUv.setXY(k, 0.14 + nx * 0.72, 0.39 + ny * 0.39);
+  }
+  const coutureBackdrop = new THREE.Mesh(archPaintingGeo, matViergeCouture);
+  coutureBackdrop.rotation.y = -Math.PI * 0.5;
+  coutureBackdrop.position.set(0.32, 1.72, 0);
+  retable.add(coutureBackdrop);
+
   const nicheArchTrim = new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.08, 8, 24, Math.PI), matGold);
   nicheArchTrim.rotation.y = Math.PI * 0.5;
   nicheArchTrim.position.set(0.04, 6.9, 0);
@@ -2171,7 +2233,7 @@ export function buildSaintEustache(scene) {
     addCylinder(0.29, 0.21, 0.48, 12, -0.15, 7.1, cz, matGold, { parent: retable });
   });
 
-  // Entablement sculpté & Fronton cintré monumental surmonté d'une croix & gloire solaire
+  // Entablement sculpté & Fronton cintré monumental surmonté d'une gloire solaire dorée
   addBox(1.35, 0.55, 6.6, 0.0, 7.62, 0, matMarbleWhite, { parent: retable });
   addBox(1.42, 0.16, 6.75, 0.0, 7.96, 0, matGold, { parent: retable });
   const archPediment = new THREE.Mesh(new THREE.TorusGeometry(2.75, 0.26, 10, 24, Math.PI), matMarbleWhite);
@@ -2180,9 +2242,10 @@ export function buildSaintEustache(scene) {
   archPediment.position.set(-0.08, 7.95, 0);
   retable.add(archPediment);
 
-  // Gloire rayonnante en bronze doré (16 rayons solaires + cœur doré autour de la Vierge de Pigalle)
+  // Gloire rayonnante en bronze doré placée dans le fronton (laisse la fresque de Couture 100 % dégagée)
   const gloryGroup = new THREE.Group();
-  gloryGroup.position.set(0.08, 5.15, 0);
+  gloryGroup.position.set(-0.08, 8.65, 0);
+  gloryGroup.scale.setScalar(0.56);
   retable.add(gloryGroup);
   const gloryCore = new THREE.Mesh(
     new THREE.CircleGeometry(0.46, 20),
@@ -2207,93 +2270,98 @@ export function buildSaintEustache(scene) {
   }
 
   // --- SCULPTURE DE LA VIERGE À L'ENFANT PAR JEAN-BAPTISTE PIGALLE (1748) ---
-  // Sculptée avec LatheGeometry pour un drapé fluide baroque en marbre de Carrare
+  // Proportions affinées et drapé baroque en marbre blanc s'harmonisant devant la fresque de Thomas Couture
   const pigalleGroup = new THREE.Group();
-  pigalleGroup.position.set(51.45, 2.38, 0);
+  pigalleGroup.position.set(51.32, 2.18, 0);
   interiorDetailGroup.add(pigalleGroup);
 
-  // Piédestal en nuée baroque (grappe de volutes nuageuses + globe & croissant doré)
+  // Piédestal mouluré en marbre veiné & cartouche doré + nuée sculptée
+  addBox(0.92, 0.34, 0.92, 0, 0.17, 0, matMarbleVeined, { parent: pigalleGroup });
+  addBox(0.76, 0.12, 0.76, 0, 0.40, 0, matGold, { parent: pigalleGroup });
   const cloudOffsets = [
-    [0, 0.35, 0, 0.56],
-    [-0.22, 0.28, 0.32, 0.38],
-    [-0.18, 0.25, -0.34, 0.36],
-    [0.18, 0.30, 0.28, 0.34],
-    [0.15, 0.32, -0.26, 0.35],
-    [-0.08, 0.58, 0.14, 0.32],
+    [0, 0.56, 0, 0.36],
+    [-0.14, 0.52, 0.22, 0.24],
+    [-0.12, 0.50, -0.22, 0.23],
+    [0.12, 0.54, 0.18, 0.22],
+    [0.10, 0.54, -0.18, 0.22],
   ];
   cloudOffsets.forEach(([cx, cy, cz, cr]) => {
     const puff = new THREE.Mesh(new THREE.SphereGeometry(cr, 14, 12), matMarbleWhite);
-    puff.scale.set(1.0, 0.68, 1.05);
+    puff.scale.set(1.0, 0.62, 1.08);
     puff.position.set(cx, cy, cz);
     puff.castShadow = true;
     pigalleGroup.add(puff);
   });
   // Croissant doré sous les pieds de la Vierge
-  const crescent = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.045, 8, 20, Math.PI * 1.1), matGold);
-  crescent.position.set(-0.32, 0.62, 0);
+  const crescent = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.032, 8, 20, Math.PI * 1.1), matGold);
+  crescent.position.set(-0.22, 0.72, 0);
   crescent.rotation.set(0, Math.PI * 0.5, -Math.PI * 0.55);
   pigalleGroup.add(crescent);
 
-  // Silhouette sculptée fluide de la Vierge (LatheGeometry du drapé de la robe)
+  // Silhouette sculptée élancée de la Vierge (contrapposto léger + taille marquée + drapé baroque)
   const robeProfile = [
     new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.56, 0.05),
-    new THREE.Vector2(0.50, 0.45),
-    new THREE.Vector2(0.42, 0.95),
-    new THREE.Vector2(0.32, 1.42),
-    new THREE.Vector2(0.24, 1.72),
-    new THREE.Vector2(0.30, 2.02),
-    new THREE.Vector2(0.26, 2.24),
-    new THREE.Vector2(0.11, 2.34),
+    new THREE.Vector2(0.42, 0.04),
+    new THREE.Vector2(0.36, 0.38),
+    new THREE.Vector2(0.28, 0.78),
+    new THREE.Vector2(0.19, 1.18),
+    new THREE.Vector2(0.24, 1.46),
+    new THREE.Vector2(0.21, 1.66),
+    new THREE.Vector2(0.09, 1.76),
   ];
   const robeMesh = new THREE.Mesh(new THREE.LatheGeometry(robeProfile, 24), matMarbleWhite);
-  robeMesh.position.y = 0.68;
+  robeMesh.position.y = 0.72;
+  robeMesh.scale.set(0.92, 1.0, 1.06);
   robeMesh.castShadow = true;
   pigalleGroup.add(robeMesh);
 
-  // Manteau drapé en diagonale (plis baroques)
-  const mantle = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.54, 1.45, 16, 1, true, 0.4, Math.PI * 1.35), matMarbleWhiteDouble);
-  mantle.position.set(0.03, 1.65, -0.02);
-  mantle.rotation.z = 0.14;
+  // Manteau drapé en diagonale (plis baroques fluides sur la hanche et les épaules)
+  const mantle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.20, 0.42, 1.18, 18, 1, true, 0.3, Math.PI * 1.45),
+    matMarbleWhiteDouble
+  );
+  mantle.position.set(0.02, 1.48, -0.02);
+  mantle.rotation.set(-0.08, 0.12, 0.16);
   pigalleGroup.add(mantle);
 
-  // Tête légèrement inclinée avec tendresse vers l'Enfant + voile retombant sur les épaules
-  const virginHead = new THREE.Mesh(new THREE.SphereGeometry(0.20, 16, 14), matMarbleWhite);
-  virginHead.scale.set(0.95, 1.12, 0.92);
-  virginHead.position.set(-0.06, 3.16, 0.03);
-  virginHead.rotation.z = 0.18;
+  // Tête inclinée avec tendresse vers l'Enfant + voile retombant sur les épaules
+  const virginHead = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 14), matMarbleWhite);
+  virginHead.scale.set(0.92, 1.14, 0.90);
+  virginHead.position.set(-0.05, 2.62, 0.04);
+  virginHead.rotation.set(-0.14, 0.12, 0.20);
   pigalleGroup.add(virginHead);
 
   const veil = new THREE.Mesh(
-    new THREE.SphereGeometry(0.24, 16, 12, -Math.PI * 0.4, Math.PI * 1.15, 0, Math.PI * 0.72),
-    matMarbleWhite
+    new THREE.CylinderGeometry(0.16, 0.25, 0.46, 16, 1, true, -Math.PI * 0.45, Math.PI * 1.25),
+    matMarbleWhiteDouble
   );
-  veil.position.set(0.01, 3.18, 0.01);
+  veil.position.set(0.04, 2.48, 0.02);
+  veil.rotation.z = 0.12;
   pigalleGroup.add(veil);
 
-  // Bras droit & bras gauche portant l'Enfant Jésus
-  const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.46, 6, 10), matMarbleWhite);
-  leftArm.position.set(-0.22, 2.55, 0.24);
-  leftArm.rotation.set(0.65, 0, 0.42);
+  // Bras portant l'Enfant Jésus sur le côté gauche (comme sur l'œuvre de Pigalle)
+  const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.36, 6, 10), matMarbleWhite);
+  leftArm.position.set(-0.17, 2.12, 0.19);
+  leftArm.rotation.set(0.68, 0, 0.42);
   pigalleGroup.add(leftArm);
 
-  const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.44, 6, 10), matMarbleWhite);
-  rightArm.position.set(-0.22, 2.48, -0.18);
-  rightArm.rotation.set(-0.55, 0, 0.45);
+  const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.34, 6, 10), matMarbleWhite);
+  rightArm.position.set(-0.16, 2.06, -0.14);
+  rightArm.rotation.set(-0.55, 0, 0.46);
   pigalleGroup.add(rightArm);
 
-  // Enfant Jésus sculpté (corps, petite tête, bras tendu)
-  const childBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.36, 8, 12), matMarbleWhite);
-  childBody.position.set(-0.34, 2.66, 0.18);
+  // Enfant Jésus sculpté
+  const childBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.28, 8, 12), matMarbleWhite);
+  childBody.position.set(-0.26, 2.22, 0.16);
   childBody.rotation.set(0.32, 0.2, 0.22);
   pigalleGroup.add(childBody);
-  const childHead = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 12), matMarbleWhite);
-  childHead.position.set(-0.36, 2.94, 0.24);
+  const childHead = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), matMarbleWhite);
+  childHead.position.set(-0.27, 2.45, 0.21);
   pigalleGroup.add(childHead);
 
-  // Couronne d'étoiles / auréole dorée
-  const virginHalo = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.025, 8, 28), matGold);
-  virginHalo.position.set(0.05, 3.24, 0.03);
+  // Fine auréole dorée
+  const virginHalo = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.018, 8, 28), matGold);
+  virginHalo.position.set(0.04, 2.68, 0.04);
   virginHalo.rotation.y = Math.PI * 0.5;
   pigalleGroup.add(virginHalo);
 
@@ -2469,97 +2537,53 @@ export function buildSaintEustache(scene) {
   colbertGroup.rotation.y = -0.62;
   interiorDetailGroup.add(colbertGroup);
 
-  // Double estrade de marbre blanc & noir
-  addBox(5.2, 0.22, 3.4, 0, 0.11, 0, matMarbleVeined, { parent: colbertGroup });
-  addBox(4.6, 0.20, 2.9, 0, 0.32, 0, matMarbleWhite, { parent: colbertGroup });
+  // Double estrade moulurée de marbre veiné & blanc
+  addBox(5.4, 0.22, 3.4, 0, 0.11, 0, matMarbleVeined, { parent: colbertGroup });
+  addBox(4.8, 0.20, 2.9, 0, 0.32, 0, matMarbleWhite, { parent: colbertGroup });
 
-  // Architecture funéraire baroque en fond : colonnes corinthiennes jumelées en marbre noir + fronton brisé & blason
-  addBox(4.8, 5.6, 0.48, 0, 3.2, -1.25, matMarbleBlack, { parent: colbertGroup });
-  [-2.05, -1.55, 1.55, 2.05].forEach((cx) => {
-    addCylinder(0.16, 0.18, 4.7, 12, cx, 3.05, -0.98, matMarbleBlack, { parent: colbertGroup });
-    addCylinder(0.22, 0.16, 0.36, 10, cx, 5.5, -0.98, matGold, { parent: colbertGroup });
+  // Niche funéraire baroque : fond marbre noir, colonnes corinthiennes jumelées, corniche dorée & blason de Colbert
+  addBox(5.2, 5.8, 0.48, 0, 3.3, -1.18, matMarbleBlack, { parent: colbertGroup });
+  [-2.35, -1.98, 1.98, 2.35].forEach((cx) => {
+    addBox(0.34, 0.42, 0.34, cx, 0.62, -0.88, matMarbleVeined, { parent: colbertGroup });
+    addCylinder(0.15, 0.17, 4.75, 14, cx, 3.18, -0.88, matMarbleBlack, { parent: colbertGroup });
+    addCylinder(0.22, 0.15, 0.38, 12, cx, 5.65, -0.88, matGold, { parent: colbertGroup });
   });
-  addBox(5.2, 0.45, 0.82, 0, 5.9, -1.12, matMarbleVeined, { parent: colbertGroup });
+  addBox(5.4, 0.42, 0.92, 0, 6.02, -0.98, matMarbleVeined, { parent: colbertGroup });
+  addBox(5.55, 0.14, 0.98, 0, 6.28, -0.96, matGold, { parent: colbertGroup });
   // Médaillon armorié doré de Colbert au fronton
-  const crest = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 12), matGold);
-  crest.scale.set(1.1, 1.35, 0.45);
-  crest.position.set(0, 6.65, -1.0);
+  const crest = new THREE.Mesh(new THREE.SphereGeometry(0.48, 14, 12), matGold);
+  crest.scale.set(1.1, 1.32, 0.42);
+  crest.position.set(0, 6.82, -0.88);
   colbertGroup.add(crest);
 
-  // Sarcophage profilé en marbre noir sur volutes dorées + table supérieure en marbre blanc
-  addBox(3.1, 0.28, 1.55, 0, 0.56, -0.1, matMarbleBlack, { parent: colbertGroup });
-  [-1.15, 1.15].forEach((cx) => {
-    addBox(0.38, 0.52, 1.2, cx, 0.94, -0.1, matGold, { parent: colbertGroup });
+  // Socle avant mouluré en marbre noir + consoles griffes de lion en bronze doré
+  addBox(3.55, 0.32, 1.15, 0, 0.58, -0.25, matMarbleBlack, { parent: colbertGroup });
+  [-1.22, 1.22].forEach((cx) => {
+    addBox(0.42, 0.44, 0.44, cx, 0.72, 0.15, matMarbleVeined, { parent: colbertGroup });
+    addBox(0.32, 0.24, 0.34, cx, 0.98, 0.18, matGold, { parent: colbertGroup });
   });
-  addBox(2.95, 0.96, 1.38, 0, 1.56, -0.1, matMarbleBlack, { parent: colbertGroup });
-  addBox(1.5, 0.55, 0.08, 0, 1.56, 0.61, matGold, { parent: colbertGroup }); // Cartouche épitaphe doré
-  addBox(3.2, 0.18, 1.58, 0, 2.12, -0.1, matMarbleWhite, { parent: colbertGroup });
 
-  // Statue agenouillée en marbre blanc de Jean-Baptiste Colbert (manteau de l'Ordre du Saint-Esprit)
-  const colbertProfile = [
-    new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.58, 0.04),
-    new THREE.Vector2(0.46, 0.48),
-    new THREE.Vector2(0.34, 0.92),
-    new THREE.Vector2(0.28, 1.24),
-    new THREE.Vector2(0.14, 1.38),
-  ];
-  const colbertBody = new THREE.Mesh(new THREE.LatheGeometry(colbertProfile, 18), matMarbleWhite);
-  colbertBody.position.set(-0.32, 2.22, -0.08);
-  colbertBody.castShadow = true;
-  colbertGroup.add(colbertBody);
-  // Coussin de prière en marbre veiné & mains jointes
-  addBox(0.52, 0.18, 0.48, -0.22, 2.28, -0.05, matMarbleVeined, { parent: colbertGroup });
-  const colbertHead = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), matMarbleWhite);
-  colbertHead.position.set(-0.24, 3.74, -0.06);
-  colbertGroup.add(colbertHead);
-  // Perruque Louis XIV sculptée
-  const wig = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.65), matMarbleWhite);
-  wig.position.set(-0.28, 3.78, -0.08);
-  colbertGroup.add(wig);
-
-  // Ange agenouillé présentant le livre ouvert à Colbert, avec deux ailes déployées
-  const angelBody = new THREE.Mesh(new THREE.LatheGeometry(colbertProfile, 14), matMarbleWhite);
-  angelBody.scale.set(0.75, 0.82, 0.75);
-  angelBody.position.set(0.76, 2.22, -0.04);
-  colbertGroup.add(angelBody);
-  const angelHead = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), matMarbleWhite);
-  angelHead.position.set(0.72, 3.45, -0.04);
-  colbertGroup.add(angelHead);
-  [-0.2, 0.2].forEach((wz) => {
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.32), matMarbleWhite);
-    wing.position.set(1.02, 3.25, wz);
-    wing.rotation.set(wz > 0 ? 0.35 : -0.35, 0, -0.45);
-    colbertGroup.add(wing);
+  // Grand panneau relief / photographique haute résolution du véritable chef-d'œuvre de Coysevox & Tuby
+  const texColbertPhoto = new THREE.TextureLoader().load('./photos/saint-eustache/tombeau-colbert-01.webp');
+  texColbertPhoto.colorSpace = THREE.SRGBColorSpace;
+  texColbertPhoto.anisotropy = 4;
+  const matColbertPhoto = new THREE.MeshStandardMaterial({
+    map: texColbertPhoto,
+    emissive: new THREE.Color(0xfff1d8),
+    emissiveMap: texColbertPhoto,
+    emissiveIntensity: 0.36,
+    roughness: 0.44,
+    metalness: 0.08,
   });
-  addBox(0.34, 0.08, 0.42, 0.34, 3.05, -0.04, matGold, { parent: colbertGroup }); // Livre ouvert
+  // Cadre architectural marbre noir & moulure bronze doré + éclairage muséal discret
+  addBox(4.32, 3.64, 0.24, 0, 2.78, -0.62, matMarbleBlack, { parent: colbertGroup });
+  addBox(4.12, 3.44, 0.28, 0, 2.78, -0.60, matGold, { parent: colbertGroup });
+  const colbertCenterpiece = new THREE.Mesh(new THREE.PlaneGeometry(3.96, 3.28), matColbertPhoto);
+  colbertCenterpiece.position.set(0, 2.78, -0.44);
+  colbertGroup.add(colbertCenterpiece);
 
-  // Deux grandes figures allégoriques drapées latérales (La Fidélité & L'Abondance)
-  const allegProfile = [
-    new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.46, 0.05),
-    new THREE.Vector2(0.38, 0.7),
-    new THREE.Vector2(0.26, 1.35),
-    new THREE.Vector2(0.30, 1.75),
-    new THREE.Vector2(0.12, 1.96),
-  ];
-  [-2.02, 2.02].forEach((ax, idx) => {
-    const alleg = new THREE.Mesh(new THREE.LatheGeometry(allegProfile, 18), matMarbleWhite);
-    alleg.position.set(ax, 0.42, 0.18);
-    alleg.castShadow = true;
-    colbertGroup.add(alleg);
-    const aHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), matMarbleWhite);
-    aHead.position.set(ax, 2.52, 0.18);
-    colbertGroup.add(aHead);
-    // Attribut doré (corne d'abondance à droite, sceptre/croix à gauche)
-    const attr = new THREE.Mesh(
-      idx === 1 ? new THREE.ConeGeometry(0.14, 0.72, 10) : new THREE.CylinderGeometry(0.03, 0.03, 1.15, 8),
-      matGold
-    );
-    attr.position.set(ax + (idx === 1 ? 0.24 : -0.24), 1.78, 0.32);
-    attr.rotation.z = idx === 1 ? -0.45 : 0.22;
-    colbertGroup.add(attr);
-  });
+  // Rampe d'éclairage muséal dorée au-dessus du tombeau
+  addBox(2.4, 0.08, 0.14, 0, 4.95, -0.35, matGold, { parent: colbertGroup });
   circleColliders.push({ x: 34.5, z: -13.2, r: 2.4 });
 
   // --- C. LE TRIPTYQUE DE KEITH HARING ("La Vie du Christ", 1990) (POI 6) ---
@@ -2567,26 +2591,58 @@ export function buildSaintEustache(scene) {
   haringGroup.position.set(-14.0, 0.405, -17.5);
   interiorDetailGroup.add(haringGroup);
 
-  // Autel contemporain sobre en pierre foncée
-  addBox(3.4, 1.05, 1.25, 0, 0.53, 0, matMarbleBlack, { collide: false, parent: haringGroup });
+  // Autel contemporain sobre en pierre foncée avec fine bordure laiton
+  addBox(3.6, 1.04, 1.26, 0, 0.52, 0, matMarbleBlack, { collide: false, parent: haringGroup });
+  addBox(3.66, 0.07, 1.32, 0, 1.06, 0, matGold, { collide: false, parent: haringGroup });
   circleColliders.push({ x: -14.0, z: -17.5, r: 1.5 });
 
+  const texHaringPhoto = new THREE.TextureLoader().load('./photos/saint-eustache/keith-haring-01.webp');
+  texHaringPhoto.colorSpace = THREE.SRGBColorSpace;
+  texHaringPhoto.anisotropy = 4;
+
   const matHaringPanel = new THREE.MeshStandardMaterial({
-    map: texHaring,
-    roughness: 0.32,
-    metalness: 0.72,
-    emissive: new THREE.Color(0x523c14),
-    emissiveIntensity: 0.25,
+    map: texHaringPhoto,
+    emissive: new THREE.Color(0xfff0cc),
+    emissiveMap: texHaringPhoto,
+    emissiveIntensity: 0.38,
+    roughness: 0.35,
+    metalness: 0.28,
+  });
+  const matHaringBronzeBack = new THREE.MeshStandardMaterial({
+    color: 0x3a3226,
+    roughness: 0.46,
+    metalness: 0.58,
   });
 
-  // Panneau central du triptyque en bronze patiné or blanc
-  addBox(1.85, 2.35, 0.14, 0, 2.38, -0.25, matHaringPanel, { parent: haringGroup });
-  // Volet gauche (légèrement replié vers l'avant)
-  const leftWing = addBox(0.95, 2.32, 0.12, -1.32, 2.38, -0.02, matHaringPanel, { parent: haringGroup });
-  leftWing.rotation.y = 0.46;
-  // Volet droit (légèrement replié vers l'avant)
-  const rightWing = addBox(0.95, 2.32, 0.12, 1.32, 2.38, -0.02, matHaringPanel, { parent: haringGroup });
-  rightWing.rotation.y = -0.46;
+  const addHaringWing = (w, h, u0, u1, v0, v1, x, y, z, rotY = 0) => {
+    const wg = new THREE.Group();
+    wg.position.set(x, y, z);
+    wg.rotation.y = rotY;
+    // Corps en bronze patiné + fine bordure dorée
+    addBox(w + 0.04, h + 0.04, 0.10, 0, 0, -0.06, matHaringBronzeBack, { parent: wg });
+    const pGeo = new THREE.PlaneGeometry(w, h);
+    const uvAttr = pGeo.attributes.uv;
+    for (let k = 0; k < uvAttr.count; k++) {
+      uvAttr.setXY(k, u0 + uvAttr.getX(k) * (u1 - u0), v0 + uvAttr.getY(k) * (v1 - v0));
+    }
+    const face = new THREE.Mesh(pGeo, matHaringPanel);
+    face.position.z = 0.002;
+    wg.add(face);
+    haringGroup.add(wg);
+    return wg;
+  };
+
+  // Panneau central + volets latéraux articulés mappés exactement sur les 3 panneaux de keith-haring-01.webp
+  addHaringWing(1.90, 2.36, 0.258, 0.480, 0.180, 0.640, 0, 2.34, -0.22, 0);
+  addHaringWing(0.98, 2.34, 0.138, 0.256, 0.165, 0.665, -1.36, 2.34, 0.0, 0.44);
+  addHaringWing(0.98, 2.34, 0.482, 0.590, 0.195, 0.618, 1.36, 2.34, 0.0, -0.44);
+
+  // Charnières dorées entre les volets
+  [-0.96, 0.96].forEach((hx) => {
+    [1.65, 3.05].forEach((hy) => {
+      addCylinder(0.025, 0.025, 0.18, 8, hx, hy, -0.20, matGold, { parent: haringGroup });
+    });
+  });
 
   // --- D. MAÎTRE-AUTEL, STALLES DU CHŒUR, CHAIRE À PRÊCHER & BANCS EN BOIS ---
   // Plateforme surélevée du sanctuaire en 3 gradins propres (zéro coplanarité avec y = 0.40)

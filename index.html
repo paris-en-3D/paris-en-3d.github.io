@@ -115,6 +115,21 @@
       </button>
     </div>
 
+    <!-- Bouton Options compact (affiché uniquement sur mobile) -->
+    <button
+      type="button"
+      id="btn-mobile-options"
+      class="icon-btn mobile-options-btn"
+      aria-expanded="false"
+      aria-controls="hud-secondary-panel"
+      title="Options (Caméra, Soleil, Qualité, Langue)"
+      aria-label="Options"
+    >
+      <span aria-hidden="true">⚙</span>
+    </button>
+
+    <!-- Contrôles secondaires (inline via display:contents sur desktop, popover ⚙ sur mobile) -->
+    <div id="hud-secondary-panel" class="hud-secondary-panel">
     <!-- Sélecteur de mode caméra -->
     <div class="hud-group" role="group" aria-label="Mode de caméra">
       <div class="segmented-control">
@@ -192,6 +207,7 @@
       <button type="button" id="btn-toggle-markers" class="chip-btn active" aria-pressed="true" data-i18n="btnMarkers" title="Afficher ou masquer les repères 3D">
         Repères
       </button>
+    </div>
     </div>
   </header>
 
@@ -641,6 +657,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js?v=20261203"></script>
 </body>
 </html>

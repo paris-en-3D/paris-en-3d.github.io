@@ -565,8 +565,8 @@ export function buildLouvreMonument(scene) {
     }
     return t;
   };
-  const texMonaLisa = loadMuseumTex('./photos/louvre/mona-lisa.jpg');
-  const texCana = loadMuseumTex('./photos/louvre/noces-de-cana.jpg');
+  const texMonaLisa = loadMuseumTex('./photos/louvre/joconde.webp');
+  const texCana = loadMuseumTex('./photos/louvre/noces-cana.webp');
   const texGalleryWall = loadMuseumTex('./photos/louvre/gallery-wall.jpg', 2);
 
   const matFacade = new THREE.MeshStandardMaterial({ map: texFacade, roughness: 0.78, metalness: 0.04 });

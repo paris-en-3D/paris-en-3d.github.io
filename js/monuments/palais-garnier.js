@@ -737,9 +737,21 @@ export function buildPalaisGarnierMonument(scene) {
     roughness: 0.34,
     metalness: 0.62,
   });
+  const texLoader = new THREE.TextureLoader();
+
+  // Vrai rideau de scène en trompe-l'œil rouge & or du Palais Garnier (recadré sur la scène centrale)
+  const texStageCurtainPhoto = texLoader.load('./photos/palais-garnier/garnier-grande-salle-chagall-01.webp');
+  texStageCurtainPhoto.colorSpace = THREE.SRGBColorSpace;
+  texStageCurtainPhoto.anisotropy = 4;
+  texStageCurtainPhoto.repeat.set(0.32, 0.76);
+  texStageCurtainPhoto.offset.set(0.34, 0.08);
+
   const matStageCurtain = new THREE.MeshStandardMaterial({
-    map: createStageCurtainTexture(),
-    roughness: 0.76,
+    map: texStageCurtainPhoto,
+    emissive: new THREE.Color(0x6b2814),
+    emissiveMap: texStageCurtainPhoto,
+    emissiveIntensity: 0.22,
+    roughness: 0.68,
   });
   const matParquet = new THREE.MeshStandardMaterial({
     map: createParquetVersaillesTexture(),
@@ -782,18 +794,31 @@ export function buildPalaisGarnierMonument(scene) {
     roughness: 0.52,
     side: THREE.DoubleSide,
   });
+  // Vraies fresques peintes de Paul Baudry (médaillon doré du plafond du Grand Foyer)
+  const texBaudryPhoto = texLoader.load('./photos/palais-garnier/garnier-grand-foyer-02.webp');
+  texBaudryPhoto.colorSpace = THREE.SRGBColorSpace;
+  texBaudryPhoto.anisotropy = 4;
+  texBaudryPhoto.wrapS = THREE.RepeatWrapping;
+  texBaudryPhoto.wrapT = THREE.MirroredRepeatWrapping;
+  texBaudryPhoto.repeat.set(3, 0.42);
+  texBaudryPhoto.offset.set(0, 0.56);
+
   const matBaudryCeiling = new THREE.MeshStandardMaterial({
-    map: createVaultCeilingTexture('baudry'),
+    map: texBaudryPhoto,
     emissive: new THREE.Color(0xffe0a6),
-    emissiveIntensity: 0.24,
-    roughness: 0.48,
+    emissiveMap: texBaudryPhoto,
+    emissiveIntensity: 0.36,
+    roughness: 0.44,
     side: THREE.DoubleSide,
   });
+
+  const texChagall = createChagallCeilingTexture();
   const matChagallCeiling = new THREE.MeshStandardMaterial({
-    map: createChagallCeilingTexture(),
+    map: texChagall,
     emissive: new THREE.Color(0xfff1cf),
-    emissiveIntensity: 0.5,
-    roughness: 0.45,
+    emissiveMap: texChagall,
+    emissiveIntensity: 0.58,
+    roughness: 0.42,
     side: THREE.DoubleSide,
   });
   const matPythieWater = new THREE.MeshStandardMaterial({
@@ -1621,13 +1646,32 @@ export function buildPalaisGarnierMonument(scene) {
     core.position.set(lx, 22.4, 68.5);
     interiorGroup.add(core);
   }
-  // Corniches à voussures dorées & plafond peint de Paul Baudry
+  // Corniches à voussures dorées & plafond peint de Paul Baudry + fresques d'Apollon & les Muses aux extrémités
   addBox(55, 0.8, 1.4, 0, 27.9, 62.2, matGold, interiorGroup, { cast: false });
   addBox(55, 0.8, 1.4, 0, 27.9, 74.8, matGold, interiorGroup, { cast: false });
   const baudryCeiling = new THREE.Mesh(new THREE.PlaneGeometry(54, 13), matBaudryCeiling);
   baudryCeiling.rotation.x = Math.PI * 0.5;
   baudryCeiling.position.set(0, 28.4, 68.5);
   interiorGroup.add(baudryCeiling);
+
+  const texBaudryLunette = texLoader.load('./photos/palais-garnier/garnier-grand-foyer-02.webp');
+  texBaudryLunette.colorSpace = THREE.SRGBColorSpace;
+  texBaudryLunette.anisotropy = 4;
+  texBaudryLunette.repeat.set(0.76, 0.28);
+  texBaudryLunette.offset.set(0.12, 0.30);
+  const matBaudryLunette = new THREE.MeshStandardMaterial({
+    map: texBaudryLunette,
+    emissive: new THREE.Color(0xffe0a6),
+    emissiveMap: texBaudryLunette,
+    emissiveIntensity: 0.34,
+    roughness: 0.48,
+  });
+  [-26.85, 26.85].forEach((lx) => {
+    const lunette = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 5.2), matBaudryLunette);
+    lunette.position.set(lx, 24.4, 68.5);
+    lunette.rotation.y = lx < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+    interiorGroup.add(lunette);
+  });
 
   // 2D. LA GRANDE SALLE À L'ITALIENNE ROUGE & OR + LOGES CLOISONNÉES + LUSTRE AJOURÉ + PLAFOND CHAGALL
   addBox(34, 0.6, 38, 0, 4.7, -2, matVelvetRed, interiorGroup, { cast: false });

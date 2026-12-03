@@ -696,7 +696,20 @@ export function buildPantheonMonument(scene) {
   });
   const matPedimentRelief = new THREE.MeshStandardMaterial({
     map: createPedimentReliefTexture(),
-    roughness: 0.80,
+    color: new THREE.Color(0xf6efe2),
+    roughness: 0.78,
+  });
+  const panTexLoader = new THREE.TextureLoader();
+  // Vrai fronton sculpté de David d'Angers (« Aux Grands Hommes — La Patrie », 1837)
+  panTexLoader.load('./photos/pantheon/pantheon-portique-fronton-01.webp', (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.repeat.set(0.96, 0.34);
+    tex.offset.set(0.02, 0.54);
+    tex.anisotropy = 8;
+    matPedimentRelief.map = tex;
+    matPedimentRelief.needsUpdate = true;
   });
   const matApseMosaic = new THREE.MeshStandardMaterial({
     map: createApseMosaicTexture(),
@@ -746,6 +759,18 @@ export function buildPantheonMonument(scene) {
     emissiveIntensity: 0.32,
     roughness: 0.72,
     side: THREE.BackSide,
+  });
+  // Vraie fresque céleste d'Antoine-Jean Gros (1824) : L'Apothéose de Sainte-Geneviève sous la coupole
+  panTexLoader.load('./photos/pantheon/pantheon-triple-coupole-01.webp', (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.MirroredRepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.repeat.set(0.68, 0.47);
+    tex.offset.set(0.16, 0.43);
+    tex.anisotropy = 8;
+    matApotheosis.map = tex;
+    matApotheosis.emissiveMap = tex;
+    matApotheosis.needsUpdate = true;
   });
   const matMuralGen = new THREE.MeshStandardMaterial({
     map: createPuvisMuralTexture('genevieve'),
@@ -1044,53 +1069,6 @@ export function buildPantheonMonument(scene) {
   tympMesh.rotation.y = -Math.PI * 0.5;
   tympMesh.position.set(-54.44, pedBaseY, 0);
   exteriorGroup.add(tympMesh);
-
-  const tympX = -54.72;
-  const addPedimentSculpture = (pz, hFig, pose = 'stand') => {
-    const g = new THREE.Group();
-    g.position.set(tympX, pedBaseY + 0.18, pz);
-    const bodyH = hFig * 0.68;
-    // Socle & drapé sculpté en calcaire clair assorti au fronton (épaules + taille + manteau)
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(hFig * 0.085, hFig * 0.155, bodyH * 0.65, 8), matStoneLight);
-    skirt.position.y = bodyH * 0.32;
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(hFig * 0.12, hFig * 0.09, bodyH * 0.42, 8), matStoneLight);
-    torso.position.y = bodyH * 0.80;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(hFig * 0.075, 8, 8), matStoneLight);
-    head.position.set(-0.12, bodyH + hFig * 0.09, 0);
-    if (pose === 'kneelL' || pose === 'kneelR') {
-      const s = pose === 'kneelL' ? 1 : -1;
-      skirt.rotation.x = s * 0.55;
-      skirt.position.set(0, hFig * 0.24, s * 0.25);
-      torso.rotation.x = s * 0.25;
-      torso.position.set(-0.06, hFig * 0.52, -s * 0.12);
-      head.position.set(-0.12, hFig * 0.78, -s * 0.22);
-    }
-    g.add(skirt, torso, head);
-    if (pose === 'patrie') {
-      // Autel de la Patrie + bras ouverts distribuant les couronnes de laurier dorées
-      addBox(0.55, 1.4, 1.3, 0.08, 0.7, 0, matStoneWarm, { cast: false, parent: g });
-      [-1, 1].forEach((s) => {
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.75, 6), matStoneLight);
-        arm.position.set(-0.22, bodyH * 0.90, s * 1.05);
-        arm.rotation.x = s * 1.28;
-        g.add(arm);
-        const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 6, 12), matGold);
-        wreath.rotation.y = Math.PI * 0.5;
-        wreath.position.set(-0.34, bodyH * 0.92, s * 1.92);
-        g.add(wreath);
-      });
-    }
-    exteriorGroup.add(g);
-  };
-  addPedimentSculpture(0, 5.8, 'patrie');     // La Patrie
-  addPedimentSculpture(-2.35, 4.7, 'stand');  // La Liberté
-  addPedimentSculpture(+2.35, 4.7, 'stand');  // L'Histoire
-  addPedimentSculpture(-4.6, 4.1, 'stand');   // Voltaire / Rousseau / Cuvier
-  addPedimentSculpture(+4.6, 4.1, 'stand');   // Bonaparte / Laplace / Monge
-  addPedimentSculpture(-7.2, 3.3, 'kneelL');  // Figures inclinées de gauche
-  addPedimentSculpture(+7.2, 3.3, 'kneelR');  // Figures inclinées de droite
-  addPedimentSculpture(-10.4, 2.3, 'kneelL'); // Écoinçon gauche
-  addPedimentSculpture(+10.4, 2.3, 'kneelR'); // Écoinçon droit
 
   // Plafond à caissons sous le Péristyle
   for (let cx = -51.5; cx <= -39.5; cx += 4.0) {
