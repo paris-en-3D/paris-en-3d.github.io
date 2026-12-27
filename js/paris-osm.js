@@ -370,6 +370,67 @@ export function buildOsmBuildingsGroup(buffer, { matHaussLOD, matZincLOD }) {
       continue;
     }
 
+    // Masquer l'îlot OSM des Galeries Lafayette Haussmann (b=23160), remplacé par galeries-lafayette-hd.js
+    if (sampleCount > 0 && Math.hypot(bcx - (-945), bcz - (-1163)) < 35) {
+      bldgSkip[b] = 1;
+      bldgTileId[b] = -1;
+      p1VertCursor += vertCount;
+      continue;
+    }
+
+    // Dégager l'angle Sud-Ouest du bloc OSM (b=23185) pour le Moulin Rouge HD (moulin-rouge-hd.js)
+    // sans créer de trou dans le reste de l'îlot Montmartre à l'arrière
+    if (sampleCount > 0 && Math.hypot(bcx - (-902.2), bcz - (-2333.7)) < 18) {
+      const m0x = -930.0;
+      const m0z = -2300.5;
+      const mRot = -0.3419;
+      const cosM = Math.cos(mRot);
+      const sinM = Math.sin(mRot);
+      for (let k = 0; k < vertCount; k++) {
+        const vi = (p1VertCursor + k) * 2;
+        const vx = vertsQ[vi] * 0.5;
+        const vz = vertsQ[vi + 1] * 0.5;
+        const dx = vx - m0x;
+        const dz = vz - m0z;
+        const lx = dx * cosM - dz * sinM;
+        const lz = dx * sinM + dz * cosM;
+        if (lx >= -21.5 && lx <= 21.5 && lz > -13.5) {
+          const clampedLz = -13.5;
+          const nx = m0x + lx * cosM + clampedLz * sinM;
+          const nz = m0z - lx * sinM + clampedLz * cosM;
+          vertsQ[vi] = Math.round(nx * 2);
+          vertsQ[vi + 1] = Math.round(nz * 2);
+        }
+      }
+    }
+
+    // Dégager la façade Nord Quai de l'Horloge de la Conciergerie dans le multipolygone OSM
+    // du Palais de Justice : on recule uniquement les sommets de la bande Nord (lz < 7.5 m)
+    // à l'intérieur du volume gothique de seine-landmarks.js, en gardant tout le Palais de Justice intact !
+    if (sampleCount > 0 && Math.hypot(bcx - (-36.7), bcz - 853.3) < 28) {
+      const c0x = 38.0;
+      const c0z = 777.5;
+      const cRot = -0.421;
+      const cosC = Math.cos(cRot);
+      const sinC = Math.sin(cRot);
+      for (let k = 0; k < vertCount; k++) {
+        const vi = (p1VertCursor + k) * 2;
+        const vx = vertsQ[vi] * 0.5;
+        const vz = vertsQ[vi + 1] * 0.5;
+        const dx = vx - c0x;
+        const dz = vz - c0z;
+        const lx = dx * cosC - dz * sinC;
+        const lz = dx * sinC + dz * cosC;
+        if (lx >= -64 && lx <= 66 && lz < 7.5) {
+          const clampedLz = 7.5;
+          const nx = c0x + lx * cosC + clampedLz * sinC;
+          const nz = c0z - lx * sinC + clampedLz * cosC;
+          vertsQ[vi] = Math.round(nx * 2);
+          vertsQ[vi + 1] = Math.round(nz * 2);
+        }
+      }
+    }
+
     const tx = Math.floor(bcx / TILE_SIZE);
     const tz = Math.floor(bcz / TILE_SIZE);
     const key = `${tx},${tz}`;
@@ -459,7 +520,9 @@ export function buildOsmBuildingsGroup(buffer, { matHaussLOD, matZincLOD }) {
     const sink = minElev > 3.2 ? 6.5 : 0.7;
     const yBot = minElev - sink;
     const yCornice = baseElev + hBody;
-    const yRoofTop = yCornice + MANSARD_H;
+    // Bâtiments bas : toit plat et seulement le bas de la texture de façade (sinon 6 étages écrasés sur 4 m)
+    const yRoofTop = yCornice + (hBody < 7 ? 0.6 : MANSARD_H);
+    const vTop = hBody < 15 ? Math.max(0.2, hBody / 19) : 1;
 
     let localVertBase = vertCursor;
     for (let r = 0; r < ringCount; r++) {
@@ -505,8 +568,8 @@ export function buildOsmBuildingsGroup(buffer, { matHaussLOD, matZincLOD }) {
         const up = baseW * 2;
         wUv[up] = 0;         wUv[up + 1] = 0;
         wUv[up + 2] = uWall; wUv[up + 3] = 0;
-        wUv[up + 4] = uWall; wUv[up + 5] = 1;
-        wUv[up + 6] = 0;     wUv[up + 7] = 1;
+        wUv[up + 4] = uWall; wUv[up + 5] = vTop;
+        wUv[up + 6] = 0;     wUv[up + 7] = vTop;
 
         wIdx[wi++] = baseW;
         wIdx[wi++] = baseW + 1;
@@ -916,8 +979,14 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
 
       if (i < nPts - 1) {
         const nextP = raw[i + 1];
-        const skipConcorde = !isBridge && isInsideConcordeOctagon((p.x + nextP.x) * 0.5, (p.z + nextP.z) * 0.5);
-        if (!skipConcorde) {
+        const midX = (p.x + nextP.x) * 0.5;
+        const midZ = (p.z + nextP.z) * 0.5;
+        const skipConcorde = !isBridge && isInsideConcordeOctagon(midX, midZ);
+        const skipAlex3Deck = isBridge && Math.hypot(midX + 2301, midZ + 27) < 76;
+        const skipConcordeBridgeDeck = isBridge && Math.hypot(midX + 1859, midZ - 2.7) < 76;
+        const skipPontNeufDeck = isBridge && Math.hypot(midX + 258.75, midZ - 678.25) < 145;
+        const skipPontRoyalDeck = isBridge && Math.hypot(midX + 1103.75, midZ - 363.35) < 68;
+        if (!skipConcorde && !skipAlex3Deck && !skipConcordeBridgeDeck && !skipPontNeufDeck && !skipPontRoyalDeck) {
           const base = vStart + i * 2;
           bucket.idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
         }
@@ -926,11 +995,15 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
     bucket.vc += nPts * 2;
 
     // Tablier 3D en pierre + trottoirs + doubles parapets sur toute l'arche du pont OSM (arrêtés proprement au bord du quai !)
-    // Exception : le Pont de Bir-Hakeim possède sa propre architecture métallique HD à 2 étages (bir-hakeim.js),
-    // on conserve donc ses 2 chaussées bitumées OSM continues sans émettre les parapets pierre génériques qui couperaient la promenade centrale.
+    // Exceptions : Bir-Hakeim (bir-hakeim.js), Alexandre-III (pont-alexandre-iii.js), Pont de la Concorde (pont-concorde-hd.js)
+    // et Pont-Neuf (pont-neuf-hd.js) possèdent leur propre architecture haute fidélité.
     const midBridgeFrame = bridgeFrames && bridgeFrames.length ? bridgeFrames[bridgeFrames.length >> 1] : null;
     const isBirHakeimBridge = midBridgeFrame && Math.hypot(midBridgeFrame.x + 4200, midBridgeFrame.z - 857) < 42;
-    if (bridgeFrames && matBridgeStone && !isBirHakeimBridge) {
+    const isAlexandre3Bridge = midBridgeFrame && Math.hypot(midBridgeFrame.x + 2301, midBridgeFrame.z + 27) < 42;
+    const isConcordeBridge = midBridgeFrame && Math.hypot(midBridgeFrame.x + 1859, midBridgeFrame.z - 2.7) < 42;
+    const isPontNeufBridge = midBridgeFrame && Math.hypot(midBridgeFrame.x + 258.75, midBridgeFrame.z - 678.25) < 145;
+    const isPontRoyalBridge = midBridgeFrame && Math.hypot(midBridgeFrame.x + 1103.75, midBridgeFrame.z - 363.35) < 42;
+    if (bridgeFrames && matBridgeStone && !isBirHakeimBridge && !isAlexandre3Bridge && !isConcordeBridge && !isPontNeufBridge && !isPontRoyalBridge) {
       const deckThick = 0.78;
       const parapetH = rcls === 4 ? 0.88 : 1.02;
       const iStart = bridgeFrames.length >= 4 ? 1 : 0;
@@ -1120,18 +1193,22 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
  * Télécharge en parallèle les 3 fichiers binaires OSM de Paris (bâtiments, rues/ponts & Seine/eau).
  */
 export async function fetchParisOsmAssets() {
-  const [bldgRes, stRes, watRes] = await Promise.all([
+  const [bldgRes, stRes, watRes, voirieRes, lampesRes] = await Promise.all([
     fetch('./data/paris-osm-buildings.bin'),
     fetch('./data/paris-osm-streets.bin'),
     fetch('./data/paris-osm-water.bin').catch(() => null),
+    fetch('./data/paris-voirie.bin').catch(() => null),
+    fetch('./data/paris-lampes.bin').catch(() => null),
   ]);
   if (!bldgRes.ok || !stRes.ok) {
     throw new Error(`Impossible de charger les données OSM (${bldgRes.status} / ${stRes.status})`);
   }
-  const [buildingsBuf, streetsBuf, waterBuf] = await Promise.all([
+  const [buildingsBuf, streetsBuf, waterBuf, voirieBuf, lampesBuf] = await Promise.all([
     bldgRes.arrayBuffer(),
     stRes.arrayBuffer(),
     watRes && watRes.ok ? watRes.arrayBuffer() : Promise.resolve(null),
+    voirieRes && voirieRes.ok ? voirieRes.arrayBuffer() : Promise.resolve(null),
+    lampesRes && lampesRes.ok ? lampesRes.arrayBuffer() : Promise.resolve(null),
   ]);
-  return { buildingsBuf, streetsBuf, waterBuf };
+  return { buildingsBuf, streetsBuf, waterBuf, voirieBuf, lampesBuf };
 }

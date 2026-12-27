@@ -24,6 +24,7 @@ function createSkyDome() {
       uSunGlowColor: { value: new THREE.Color(0xffe1a6) },
       uSunGlowStrength: { value: 0.55 },
       uStarFactor: { value: 0.0 },
+      uStars: { value: 1.0 },
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldDir;
@@ -41,6 +42,7 @@ function createSkyDome() {
       uniform vec3 uSunGlowColor;
       uniform float uSunGlowStrength;
       uniform float uStarFactor;
+      uniform float uStars;
       varying vec3 vWorldDir;
 
       float hash(vec3 p) {
@@ -58,18 +60,21 @@ function createSkyDome() {
           sky = mix(uHorizonColor, uGroundColor, clamp(-h * 4.0, 0.0, 1.0));
         }
 
+        // Couleurs du ciel converties comme celles de la ville : l'horizon se fond dans la brume
+        sky = pow(sky, vec3(mix(0.4545, 0.82, uStarFactor)));
+
         float sunCos = max(dot(dir, normalize(uSunDir)), 0.0);
         float halo = pow(sunCos, 10.0) * 0.45 * uSunGlowStrength;
         float corona = pow(sunCos, 96.0) * 0.85 * uSunGlowStrength;
         float disc = smoothstep(0.9986, 0.9994, sunCos) * 1.4 * clamp(uSunGlowStrength * 1.5, 0.0, 1.0);
-        sky += uSunGlowColor * (halo + corona + disc);
+        sky += uSunGlowColor * (halo + corona + disc) * (1.0 - 0.55 * sky);
 
         if (uStarFactor > 0.01 && h > 0.08) {
           vec3 grid = floor(dir * 260.0);
           float s = hash(grid);
           if (s > 0.9965) {
             float twinkle = (s - 0.9965) / 0.0035;
-            sky += vec3(0.88, 0.92, 1.0) * twinkle * uStarFactor * smoothstep(0.08, 0.35, h);
+            sky += vec3(0.88, 0.92, 1.0) * twinkle * uStarFactor * uStars * smoothstep(0.08, 0.35, h);
           }
         }
 
@@ -275,6 +280,7 @@ export function createLightingSystem(scene) {
     phaseLabel: 'Après-midi',
     nightFactor: 0.1,
     glassGlow: 1.0,
+    clouds: 0,
   };
 
   const cTop = new THREE.Color();
@@ -283,6 +289,7 @@ export function createLightingSystem(scene) {
   const cHemiSky = new THREE.Color();
   const cHemiGround = new THREE.Color();
   const cGlow = new THREE.Color();
+  const cGrey = new THREE.Color();
 
   function sampleKeyframes(hour) {
     const clamped = Math.max(6, Math.min(22, hour));
@@ -336,18 +343,30 @@ export function createLightingSystem(scene) {
     state.nightFactor = THREE.MathUtils.lerp(k0.nightFactor, k1.nightFactor, t);
     state.glassGlow = THREE.MathUtils.lerp(k0.glassGlow, k1.glassGlow, t);
 
+    // Ciel couvert : couleurs ramenées vers un gris de même clarté, soleil voilé
+    const c = state.clouds;
+    if (c > 0) {
+      cGrey.copy(cTop).lerp(cHorizon, 0.6);
+      const lum = cGrey.r * 0.25 + cGrey.g * 0.6 + cGrey.b * 0.15;
+      cGrey.setRGB(lum * 0.86, lum * 0.92, lum, THREE.LinearSRGBColorSpace);
+      cHorizon.lerp(cGrey, c);
+      cTop.lerp(cGrey.multiplyScalar(0.72), c);
+      cHemiSky.lerp(cGrey.multiplyScalar(1.6), c * 0.5);
+    }
+
     skyMat.uniforms.uTopColor.value.copy(cTop);
     skyMat.uniforms.uHorizonColor.value.copy(cHorizon);
     skyMat.uniforms.uSunGlowColor.value.copy(cGlow);
-    skyMat.uniforms.uSunGlowStrength.value = glowStr;
+    skyMat.uniforms.uSunGlowStrength.value = glowStr * (1 - c);
     skyMat.uniforms.uStarFactor.value = Math.max(0, (state.nightFactor - 0.55) / 0.45);
+    skyMat.uniforms.uStars.value = 1 - c;
 
     fog.color.copy(cHorizon);
     sunLight.color.copy(cSun);
-    sunLight.intensity = sunInt;
+    sunLight.intensity = sunInt * (1 - 0.86 * c);
     hemiLight.color.copy(cHemiSky);
     hemiLight.groundColor.copy(cHemiGround);
-    hemiLight.intensity = hemiInt;
+    hemiLight.intensity = hemiInt * (1 + 0.55 * c);
     ambientLight.intensity = ambInt;
 
     if (state.hour < 7.2) state.phaseLabel = tr('phaseDawn');
@@ -358,6 +377,11 @@ export function createLightingSystem(scene) {
     else state.phaseLabel = tr('phaseNight');
 
     sunDirty = true;
+  }
+
+  function setClouds(amount) {
+    state.clouds = amount;
+    setTimeOfDay(state.hour);
   }
 
   function formatHour(h) {
@@ -399,6 +423,7 @@ export function createLightingSystem(scene) {
       return d;
     },
     setTimeOfDay,
+    setClouds,
     formatHour,
     syncToCamera,
     getSunDirection: () => skyMat.uniforms.uSunDir.value,

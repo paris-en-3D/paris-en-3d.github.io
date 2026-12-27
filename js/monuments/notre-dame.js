@@ -14,7 +14,7 @@ import { mergeStaticGroupByMaterial } from '../perf-manager.js';
  * ============================================================================
  */
 
-export const NOTRE_DAME_WORLD_POS = new THREE.Vector3(359, 0.04, 1159);
+export const NOTRE_DAME_WORLD_POS = new THREE.Vector3(359.8, 0.04, 1156.4);
 export const NOTRE_DAME_ROT_Y = -0.4641;
 
 const COS_R = Math.cos(NOTRE_DAME_ROT_Y);
@@ -1928,31 +1928,31 @@ export function buildNotreDameMonument(scene) {
 
   // A. Parvis Notre-Dame — Place Jean-Paul-II & abords calés bord-à-bord sur les vraies rues OSM
   //    (de Rue de la Cité lx=-172 jusqu'à la Cathédrale, et de l'Hôtel-Dieu lz=-39 jusqu'au Pont au Double / Petit Bras lz=+68 !)
-  addBox(envGroup, 112.0, 0.16, 106.0, matParvisStone, -116.0, -0.02, 14.5, 0, 0, 0, false, true);
+  addBox(envGroup, 84.0, 0.16, 68.0, matParvisStone, -134.0, -0.02, 14.0, 0, 0, 0, false, true);
   // Esplanade pavée Sud & Nord autour de la Cathédrale raccordant le Parvis au Square Jean-XXIII et au Quai de l'Archevêché
-  addBox(envGroup, 128.0, 0.14, 38.0, matParvisStone, 4.0, -0.03, 47.0, 0, 0, 0, false, true);
-  // Rue du Cloître-Notre-Dame (bande de chaussée sombre longeant la façade Nord jusqu'aux vrais immeubles OSM Chanoinesse à lz=-44.5)
-  addBox(envGroup, 200.0, 0.14, 7.6, matAsphalt, 10.0, -0.01, -40.2, 0, 0, 0, false, true);
-  // Promenade Maurice-Carême & allée arborée longeant le Petit Bras (reçoit directement l'arrivée du Pont au Double !)
-  addBox(envGroup, 294.0, 0.15, 7.2, matAsphalt, -20.0, -0.01, 64.5, 0, 0, 0, false, true);
+  addBox(envGroup, 122.0, 0.14, 38.0, matParvisStone, 4.0, -0.03, 47.0, 0, 0, 0, false, true);
+  // La rue du Cloître, la rue d'Arcole et la rue qui traverse le parvis viennent de la carte réelle (paris-voirie.bin)
+  // Sacristie (Viollet-le-Duc), contre le flanc sud du chœur
+  addBox(envGroup, 30.0, 12.5, 18.0, matStoneExt, 28.5, 6.25, 36.5);
+  addMesh(envGroup, new THREE.ConeGeometry(12.5, 6.5, 4), matLeadRoof, 28.5, 15.7, 36.5, 0, Math.PI * 0.25, 0);
   // Tracés archéologiques au sol (ancienne Rue Neuve-Notre-Dame & Sainte-Geneviève-des-Ardents)
-  addBox(envGroup, 54.0, 0.04, 1.1, matStoneDark, -106.0, 0.08, -8.0, 0, 0, 0, false, true);
-  addBox(envGroup, 54.0, 0.04, 1.1, matStoneDark, -106.0, 0.08, 14.0, 0, 0, 0, false, true);
+  addBox(envGroup, 54.0, 0.04, 1.1, matStoneDark, -121.0, 0.08, -8.0, 0, 0, 0, false, true);
+  addBox(envGroup, 54.0, 0.04, 1.1, matStoneDark, -121.0, 0.08, 14.0, 0, 0, 0, false, true);
   addBox(envGroup, 13.0, 0.04, 13.0, matStoneDark, -118.0, 0.08, 22.0, 0, 0, 0, false, true);
   // Marches / gradins Ouest du Parvis & garde-corps Crypte archéologique
   addBox(envGroup, 3.4, 0.45, 52.0, matBridgeStone, -168.0, 0.22, 6.0, 0, 0, 0, false, true);
   addBox(envGroup, 12.0, 0.95, 0.45, matStoneSculpt, -130.0, 0.52, -14.5);
   addBox(envGroup, 0.45, 0.95, 4.8, matStoneSculpt, -124.2, 0.52, -16.8);
 
-  // Point Zéro des Routes de France (médaillon bronze octogonal à lx = -94, lz = 0)
-  addCyl(envGroup, 2.3, 2.3, 0.06, 24, matPointZero, -94.0, 0.09, 0, 0, 0, 0, false, true);
+  // Point Zéro des Routes de France (médaillon bronze octogonal à lx = -95, lz = -4)
+  addCyl(envGroup, 2.3, 2.3, 0.06, 24, matPointZero, -95.0, 0.09, -4.0, 0, 0, 0, false, true);
 
-  // Statue équestre de Charlemagne et ses Leudes (lx = -88, lz = +25)
-  addCyl(envGroup, 2.3, 2.7, 3.6, 8, matBridgeStone, -88.0, 1.85, 25.0);
-  addBox(envGroup, 2.9, 1.35, 1.1, matBronze, -88.0, 4.40, 25.0, 0, -0.3, 0); // Cheval
-  addCyl(envGroup, 0.42, 0.42, 1.45, 8, matBronze, -88.1, 5.45, 25.0); // Empereur
-  addCyl(envGroup, 0.34, 0.44, 2.2, 8, matBronze, -86.1, 2.85, 26.3); // Roland
-  addCyl(envGroup, 0.34, 0.44, 2.2, 8, matBronze, -89.8, 2.85, 23.8); // Olivier
+  // Statue équestre de Charlemagne et ses Leudes (lx = -101, lz = +32)
+  addCyl(envGroup, 2.3, 2.7, 3.6, 8, matBridgeStone, -101.0, 1.85, 32.0);
+  addBox(envGroup, 2.9, 1.35, 1.1, matBronze, -101.0, 4.40, 32.0, 0, -0.3, 0); // Cheval
+  addCyl(envGroup, 0.42, 0.42, 1.45, 8, matBronze, -101.1, 5.45, 32.0); // Empereur
+  addCyl(envGroup, 0.34, 0.44, 2.2, 8, matBronze, -99.1, 2.85, 33.3); // Roland
+  addCyl(envGroup, 0.34, 0.44, 2.2, 8, matBronze, -102.8, 2.85, 30.8); // Olivier
 
   // B. Square Jean-XXIII derrière le Chevet (lx = +62 .. +140, lz = -34 .. +54)
   addBox(envGroup, 78.0, 0.16, 86.0, matGravel, 101.0, -0.02, 10.0, 0, 0, 0, false, true);
@@ -1969,7 +1969,7 @@ export function buildNotreDameMonument(scene) {
 
   // C. Réverbères parisiens (Parvis, Rue du Cloître, Promenade Sud & Square Jean-XXIII)
   const lampPositions = [
-    [-156, -26], [-126, -26], [-94, -26], [-156, 56], [-118, 56], [-54, 56],
+    [-156, -17], [-126, -17], [-98, -17], [-156, 44], [-118, 44], [-54, 56],
     [-42, -34], [12, -34], [62, -34], [-10, 56], [42, 56], [90, 56],
     [80, -18], [108, -18], [80, 22], [108, 22],
   ];

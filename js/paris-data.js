@@ -44,7 +44,10 @@ export function getParisElevation(x, z) {
   const southFactor = 1.0 + 0.45 * THREE.MathUtils.smoothstep(mz, 56, 260);
   const dMontmartre = Math.hypot((mx + 22) * 0.88, (mz + 2) * southFactor);
   const rMontmartreEff = Math.max(0, dMontmartre - 64);
-  const hMontmartre = 90 * Math.exp(-Math.pow(rMontmartreEff / 430, 1.55));
+  const hButte = 90 * Math.exp(-Math.pow(rMontmartreEff / 430, 1.55));
+  // La place du Tertre est plate, un peu sous le parvis du Sacré-Cœur
+  const dTertre = Math.hypot(x + 307, z + 2571);
+  const hMontmartre = THREE.MathUtils.lerp(86.6, hButte, THREE.MathUtils.smoothstep(dTertre, 24, 62));
 
   // 2. Montagne Sainte-Geneviève (+102, +1913) : plateau sommital nivelé (+26 m sur rayon 98 m pour la Place du Panthéon)
   const dGenevieve = Math.hypot(x - 102, z - 1913);
@@ -167,8 +170,8 @@ const RAW_MONUMENTS = [
     lon: 2.2945,
     groundY: 0,
     defaultCameraPos: new THREE.Vector3(-3995, 92, 220),
-    defaultTarget: new THREE.Vector3(-3694, 138, 556),
-    orbit360Config: { center: new THREE.Vector3(-3694, 135, 556), rx: 285, rz: 285, baseHeight: 165, duration: 34, startAngle: -Math.PI * 0.65 },
+    defaultTarget: new THREE.Vector3(-3693.6, 138, 573),
+    orbit360Config: { center: new THREE.Vector3(-3693.6, 135, 573), rx: 285, rz: 285, baseHeight: 165, duration: 34, startAngle: -Math.PI * 0.65 },
     shadowRadius: 270,
     exclusionRadius: 560,
     summary:
@@ -239,9 +242,9 @@ const RAW_MONUMENTS = [
     lat: 48.8867,
     lon: 2.3431,
     groundY: 90,
-    defaultCameraPos: new THREE.Vector3(-69, 126, -2425),
-    defaultTarget: new THREE.Vector3(-139, 122, -2592),
-    orbit360Config: { center: new THREE.Vector3(-139, 124, -2595), rx: 148, rz: 158, baseHeight: 156, duration: 34, startAngle: 0.92 },
+    defaultCameraPos: new THREE.Vector3(-74, 126, -2431),
+    defaultTarget: new THREE.Vector3(-144, 122, -2598),
+    orbit360Config: { center: new THREE.Vector3(-144, 124, -2601), rx: 148, rz: 158, baseHeight: 156, duration: 34, startAngle: 0.92 },
     shadowRadius: 175,
     exclusionRadius: 155,
     summary:
@@ -257,9 +260,9 @@ const RAW_MONUMENTS = [
     lat: 48.8462,
     lon: 2.3464,
     groundY: 26,
-    defaultCameraPos: new THREE.Vector3(-24, 62, 1897),
-    defaultTarget: new THREE.Vector3(98, 60, 1912),
-    orbit360Config: { center: new THREE.Vector3(102, 54, 1913), rx: 142, rz: 138, baseHeight: 82, duration: 34, startAngle: 2.62 },
+    defaultCameraPos: new THREE.Vector3(-41, 62, 1894),
+    defaultTarget: new THREE.Vector3(80, 60, 1913),
+    orbit360Config: { center: new THREE.Vector3(84, 54, 1914), rx: 142, rz: 138, baseHeight: 82, duration: 34, startAngle: 2.62 },
     shadowRadius: 175,
     exclusionRadius: 145,
     summary:
@@ -532,13 +535,12 @@ const RAW_MONUMENTS = [
     shortName: 'Saint-Sulpice',
     district: '6e arr. • Place Saint-Sulpice',
     era: '1646 – 1870 • Classicisme (Servandoni & Chalgrin)',
-    status: 'discovery',
-    lat: 48.8509,
-    lon: 2.3348,
-    pinHeight: 80,
-    hitRadius: 54,
-    defaultCameraOffset: [-142, 54, 48],
-    defaultTargetY: 32,
+    status: 'detailed',
+    lat: 48.8510,
+    lon: 2.3349,
+    worldPos: { x: -740.6, z: 1379.8 },
+    defaultCameraOffset: [-150, 50, 62],
+    defaultTargetY: 30,
     shadowRadius: 165,
     exclusionRadius: 0,
     summary:
@@ -828,9 +830,9 @@ const RAW_MONUMENTS = [
     district: '1er arr. • Place du Carrousel',
     era: '1806 – 1808 • Percier & Fontaine',
     status: 'discovery',
-    lat: 48.8618,
-    lon: 2.3329,
-    worldPos: { x: -778, z: 203 },
+    lat: 48.86173,
+    lon: 2.33291,
+    worldPos: { x: -884, z: 186 },
     groundY: 0,
     pinHeight: 26,
     hitRadius: 26,

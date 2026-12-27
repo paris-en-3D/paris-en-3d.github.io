@@ -15,17 +15,31 @@ import { buildPompidouMonument } from './monuments/pompidou.js';
 import { buildOrsayMonument } from './monuments/orsay.js';
 import { buildFondationLVMonument } from './monuments/fondation-lv.js';
 import { buildLaDefenseMonument } from './monuments/la-defense.js';
+import { buildSaintSulpiceMonument } from './monuments/saint-sulpice.js';
 import { buildChampsElyseesAxe } from './monuments/champs-elysees.js';
 import { buildSeineBridgesAndQuays } from './monuments/seine-bridges.js';
+import { buildPontAlexandreIII } from './monuments/pont-alexandre-iii.js';
+import { buildPontNeufHD } from './monuments/pont-neuf-hd.js';
+import { buildPontConcordeHD } from './monuments/pont-concorde-hd.js';
+import { buildPontRoyalHD } from './monuments/pont-royal-hd.js';
+import { buildPetitPalais } from './monuments/petit-palais.js';
+import { buildMoulinRougeHD } from './monuments/moulin-rouge-hd.js';
+import { buildGaleriesLafayetteHD } from './monuments/galeries-lafayette-hd.js';
 import { buildSeineLandmarks } from './monuments/seine-landmarks.js';
+import { buildSeineAtmosphere } from './monuments/seine-atmosphere.js';
 import { createLightingSystem } from './lighting.js';
 import { createCameraController } from './controls.js';
 import { createTourSystem } from './tour.js';
 import { createLivingWorld } from './life.js';
 import { createPerfManager } from './perf-manager.js';
+import { createNightEffects, lampUniforms } from './nuit.js';
+import { createWeather } from './meteo.js';
+import { createCitySounds } from './sons.js';
+import { createAmbiancePanel } from './ambiance.js';
+import { createOpeningFilm } from './film-ouverture.js';
 import { createItineraryPlanner } from './itinerary-planner.js';
 import { createMetroLayer } from './metro-layer.js';
-import { createSeineCruise } from './seine-cruise.js?v=20261203';
+import { createSeineCruise } from './seine-cruise.js?v=20261227';
 import { initI18n, setLang, getLang, isEn, onLangChange, t, getMonumentText } from './i18n.js';
 
 /**
@@ -50,6 +64,9 @@ const ui = {
   sidebarTitle: document.getElementById('sidebar-monument-title'),
   sidebarIntro: document.getElementById('sidebar-intro'),
   audioGuideBox: document.getElementById('audio-guide-box'),
+  sidebarPracticalDetails: document.getElementById('sidebar-practical-details'),
+  sidebarPracticalPill: document.getElementById('sidebar-practical-pill'),
+  sidebarPracticalBody: document.getElementById('sidebar-practical-body'),
   sidebarFooter: document.getElementById('sidebar-footer'),
 
   btnMonumentsMenu: document.getElementById('btn-monuments-menu'),
@@ -120,6 +137,7 @@ const ui = {
   lightboxCredit: document.getElementById('lightbox-credit'),
   cardHistory: document.getElementById('poi-card-history'),
   cardAnecdote: document.getElementById('poi-card-anecdote'),
+  poiPracticalBox: document.getElementById('poi-practical-box'),
   btnCardSpeak: document.getElementById('btn-card-speak'),
   btnCloseCard: document.getElementById('btn-close-card'),
   poiCardActions: document.getElementById('poi-card-actions'),
@@ -196,6 +214,13 @@ const ui = {
   btnCruiseMute: document.getElementById('btn-cruise-mute'),
   btnCruiseSubtitles: document.getElementById('btn-cruise-subtitles'),
   btnCruiseSubtitleClose: document.getElementById('btn-cruise-subtitle-close'),
+  btnCruisePhoto: document.getElementById('btn-cruise-photo'),
+  btnCruiseCinema: document.getElementById('btn-cruise-cinema'),
+  cruiseCinemaPill: document.getElementById('cruise-cinema-pill'),
+  btnCruiseCinemaPhoto: document.getElementById('btn-cruise-cinema-photo'),
+  btnCruiseCinemaExit: document.getElementById('btn-cruise-cinema-exit'),
+  cruiseShutterFlash: document.getElementById('cruise-shutter-flash'),
+  cruisePhotoToast: document.getElementById('cruise-photo-toast'),
   btnCruiseExit: document.getElementById('btn-cruise-exit'),
   cruiseTimeBtns: [...document.querySelectorAll('.cruise-time-btn[data-cruise-time]')],
 };
@@ -325,6 +350,9 @@ async function initApp() {
   setLoading(93, 'Élévation de la Grande Arche de La Défense, du CNIT et de la skyline des tours…');
   const laDefense = buildLaDefenseMonument(scene);
 
+  // 4f7. Monument complet #14 : L'Église Saint-Sulpice, sa nef, son grand orgue & la fontaine des Quatre-Évêques
+  const saintSulpice = buildSaintSulpiceMonument(scene);
+
   // 4g. Axe Historique complet : Avenue des Champs-Élysées → Rond-Point → Jardins, Palais & Concorde
   setLoading(93, "Déploiement de l'Avenue des Champs-Élysées jusqu'à la Concorde…");
   const champsElysees = buildChampsElyseesAxe(scene);
@@ -332,8 +360,18 @@ async function initApp() {
   // 4h. Ponts emblématiques & Quais de Seine vivants (Bouquinistes, Henri IV, Zouave, lanternes)
   const seineBridges = buildSeineBridgesAndQuays(scene);
 
-  // 4i. Grands monuments riverains de la Seine (Conciergerie, Institut de France, Assemblée Nationale)
+  // 4h-bis. Ponts & Palais haute fidélité (Alexandre-III, Pont-Neuf, Pont de la Concorde, Pont Royal, Petit Palais)
+  const pontAlexandreIII = buildPontAlexandreIII(scene);
+  const pontNeufHD = buildPontNeufHD(scene);
+  const pontConcordeHD = buildPontConcordeHD(scene);
+  const pontRoyalHD = buildPontRoyalHD(scene);
+  const petitPalais = buildPetitPalais(scene);
+  const moulinRougeHD = buildMoulinRougeHD(scene);
+  const galeriesLafayetteHD = buildGaleriesLafayetteHD(scene);
+
+  // 4i. Grands monuments riverains de la Seine & Vie fluviale (péniches, guinguettes, platanes, mouettes)
   const seineLandmarks = buildSeineLandmarks(scene);
+  const seineAtmosphere = buildSeineAtmosphere(scene);
 
   const detailedModules = {
     'saint-eustache': saintEustache,
@@ -349,6 +387,7 @@ async function initApp() {
     'orsay': orsay,
     'fondation-lv': fondationLV,
     'la-defense': laDefense,
+    'saint-sulpice': saintSulpice,
   };
 
   // 4. Système solaire & ombres dynamiques
@@ -439,6 +478,7 @@ async function initApp() {
     'orsay': 64,
     'fondation-lv': 72,
     'la-defense': 136,
+    'saint-sulpice': 98,
   };
   const grandBeaconsGroup = new THREE.Group();
   grandBeaconsGroup.name = 'GrandMonumentBeacons3D';
@@ -589,6 +629,7 @@ async function initApp() {
     orsay,
     fondationLV,
     laDefense,
+    saintSulpice,
     livingWorld,
     ui,
   });
@@ -783,7 +824,8 @@ async function initApp() {
     'pompidou': 'orsay',
     'orsay': 'fondation-lv',
     'fondation-lv': 'la-defense',
-    'la-defense': 'saint-eustache',
+    'la-defense': 'saint-sulpice',
+    'saint-sulpice': 'saint-eustache',
   };
 
   function syncActiveMonumentLabels() {
@@ -838,6 +880,7 @@ async function initApp() {
         colliders: detail.colliders,
         circleColliders: detail.circleColliders,
         worldBounds: detail.worldBounds,
+        collisionFrame: detail.collisionFrame,
         getFloorHeightAt: detail.getFloorHeightAt,
         fpsSpawnPos: detail.fpsSpawnPos,
         fpsSpawnTarget: detail.fpsSpawnTarget,
@@ -1045,6 +1088,7 @@ async function initApp() {
   seineCruise = createSeineCruise({
     scene,
     camera,
+    renderer,
     domElement: ui.canvas,
     controller,
     lighting,
@@ -1086,6 +1130,62 @@ async function initApp() {
     },
   });
 
+  // 11. Nuit : vrais réverbères, reflets dans la Seine et halos
+  const nuit = createNightEffects({ renderer, scene, camera, perf: perfManager, lampesBuf: osmAssets?.lampesBuf });
+
+  // 11b. Météo : beau temps, pluie, brume, neige
+  const meteo = createWeather({ renderer, scene, camera, lighting, perf: perfManager, lampUniforms });
+
+  // 11c. Sons de la ville, plus discrets pendant une narration
+  const sons = createCitySounds({
+    camera,
+    controller,
+    lighting,
+    meteo,
+    isBusy: () => film.state.active || tour.state.isSpeaking || Boolean(seineCruise?.isActive?.()) || Boolean(itinerary?.state?.preview?.active),
+  });
+  const ambiance = createAmbiancePanel({
+    meteo,
+    sons,
+    onOpen() {
+      setMonumentsDrawerOpen(false);
+      setMobileOptionsOpen(false);
+    },
+  });
+
+  // 12. Film d'ouverture (premier lancement, puis bouton « Film »)
+  let weatherBeforeFilm = 'clair';
+  const film = createOpeningFilm({
+    scene,
+    camera,
+    controller,
+    lighting,
+    tour,
+    metro,
+    selectMonument,
+    onSyncSunUI() {
+      syncSunSliderUI(lighting);
+      updatePlayButtonUI();
+    },
+    onStart() {
+      perfManager.setFilmMode(true);
+      weatherBeforeFilm = meteo.state.kind;
+      meteo.setWeather('clair', { immediate: true });
+      ambiance.setOpen(false);
+      if (seineCruise?.isActive?.()) seineCruise.stop({ restoreCamera: false });
+      if (itinerary?.state?.preview?.active) itinerary.stopDayPreview({ restoreDrawer: false });
+      if (itinerary?.state?.isOpen) itinerary.setOpen(false);
+      setMobileOptionsOpen(false);
+      setMonumentsDrawerOpen(false);
+      tour.stopAutoTour();
+      if (ui.poiCard?.open) ui.poiCard.close();
+    },
+    onEnd() {
+      perfManager.setFilmMode(false);
+      meteo.setWeather(weatherBeforeFilm, { immediate: true });
+    },
+  });
+
   // --- BOUCLE D'ANIMATION PRINCIPALE ---
   const clock = new THREE.Clock();
   let lastZoneCheck = 0;
@@ -1110,6 +1210,7 @@ async function initApp() {
 
     controller.update(dt);
     seineCruise.update(dt);
+    film.update(dt);
     lighting.syncToCamera(camera.position);
     tour.update(dt);
     metro.update(dt);
@@ -1140,9 +1241,18 @@ async function initApp() {
     if (orsay.root?.visible !== false) orsay.update(dt, nf, gg, activeMonumentId === 'orsay');
     if (fondationLV.root?.visible !== false) fondationLV.update(dt, nf, gg, activeMonumentId === 'fondation-lv');
     if (laDefense.root?.visible !== false) laDefense.update(dt, nf, gg, activeMonumentId === 'la-defense');
+    if (saintSulpice.root?.visible !== false) saintSulpice.update(dt, nf);
     champsElysees.update(dt, nf, camera.position);
     seineBridges.update(dt, nf);
+    pontAlexandreIII.update(dt, nf);
+    pontNeufHD.update(dt, nf);
+    pontConcordeHD.update(dt, nf);
+    pontRoyalHD.update(dt, nf);
+    petitPalais.update(dt, nf);
+    moulinRougeHD.update(dt, nf);
+    galeriesLafayetteHD.update(dt, nf);
     seineLandmarks.update(dt, nf);
+    seineAtmosphere.update(dt, nf, seineCruise.getBoatPosition());
     updateGrandBeacons(dt, nf);
     parisWorld.update(dt, nf, sunDir, scene.fog.color, scene.fog.density);
     if (livingWorld.root?.visible !== false) livingWorld.update(dt, nf, activeMonumentId);
@@ -1153,12 +1263,17 @@ async function initApp() {
       ui.zoneText.textContent = controller.getZoneName();
     }
 
+    meteo.update(dt);
+    sons.update(dt);
+    nuit.beforeRender(dt, nf);
     renderer.render(scene, camera);
     perfManager.afterRender(dt);
+    nuit.afterRender(nf);
   }
 
   animate();
   itinerary.restoreFromUrlHash();
+  film.autoStart();
 
   onLangChange(() => {
     renderMonumentsMenu(ui.monumentsSearch ? ui.monumentsSearch.value : '');
@@ -1179,6 +1294,10 @@ async function initApp() {
     seineCruise,
     grandMonumentBeacons: grandBeacons.map((b) => ({ id: b.id, holder: b.holder, baseY: b.baseY })),
     perf: perfManager,
+    nuit,
+    meteo,
+    sons,
+    film,
     selectMonument,
     setLang,
     getLang,

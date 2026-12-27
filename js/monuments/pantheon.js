@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { mergeStaticGroupByMaterial } from '../perf-manager.js';
+import { ARBRES } from './arbres-quartiers.js';
+import { buildArbres } from './arbres.js';
 
 /**
  * ============================================================================
  * MONUMENT COMPLET #7 : LE PANTHÉON DE PARIS (MONTAGNE SAINTE-GENEVIÈVE)
- * Position GPS : 48.8462° N, 2.3464° E -> (+102, +26, +1913)
+ * Position GPS : 48.8462° N, 2.3464° E -> (+84,5 ; +26 ; +1914)
  * Orientation : Portique corinthien Ouest (-X) exactement dans l'axe Rue Soufflot
  *               vers le Jardin du Luxembourg (rotY = -0.263 rad)
  *
@@ -24,8 +26,8 @@ import { mergeStaticGroupByMaterial } from '../perf-manager.js';
  * ============================================================================
  */
 
-export const PANTHEON_WORLD_POS = new THREE.Vector3(102, 26, 1913);
-export const PANTHEON_ROT_Y = -0.263;
+export const PANTHEON_WORLD_POS = new THREE.Vector3(84.5, 26, 1914); // calé sur l'emprise OSM (way 16407465)
+export const PANTHEON_ROT_Y = -0.29;
 
 const COS_PAN = Math.cos(PANTHEON_ROT_Y);
 const SIN_PAN = Math.sin(PANTHEON_ROT_Y);
@@ -1490,13 +1492,8 @@ export function buildPantheonMonument(scene) {
    *    - Lycée Henri-IV & Tour Clovis (vestige roman de l'Abbaye Sainte-Geneviève)
    * ==========================================================================
    */
-  // Grand plateau pavé de la Place du Panthéon (calé à +0,01 m pour laisser les rues OSM arriver sans jamais passer dessous)
-  addBox(228, 3.0, 174, -8, -1.49, 0, matCobble, { cast: false, parent: envGroup });
-  // Chaussée circulaire entourant le Panthéon & raccordement axial de la Rue Soufflot (-X) à niveau exact des rues OSM (+0,075 m)
-  addBox(74, 0.10, 24, -104, 0.025, 0, matAsphalt, { cast: false, parent: envGroup });
-  addBox(140, 0.10, 15, 4, 0.025, -56, matAsphalt, { cast: false, parent: envGroup });
-  addBox(140, 0.10, 15, 4, 0.025, +56, matAsphalt, { cast: false, parent: envGroup });
-  addBox(15, 0.10, 126, +66, 0.025, 0, matAsphalt, { cast: false, parent: envGroup });
+  // Parvis pavé au pied du monument. Autour, rues, trottoirs et immeubles viennent de la carte réelle.
+  addBox(150, 3.0, 100, -8, -1.49, 0, matCobble, { cast: false, parent: envGroup });
 
   // Grille basse en fer forgé & bornes en pierre entourant le parvis immédiat
   for (let gx = -66; gx <= 56; gx += 6) {
@@ -1507,51 +1504,14 @@ export function buildPantheonMonument(scene) {
   addBox(122, 0.14, 0.16, -5, 1.25, -46, matIronFence, { cast: false, parent: envGroup });
   addBox(122, 0.14, 0.16, -5, 1.25, +46, matIronFence, { cast: false, parent: envGroup });
 
-  // A. Les 2 Façades Courbes Symétriques de Soufflot (Faculté de Droit au Nord-Ouest & Mairie du 5e au Sud-Ouest)
-  [-1, 1].forEach((sideZ) => {
-    const wing = new THREE.Group();
-    wing.position.set(-82, 0, sideZ * 62);
-    // Courbure concave tournée vers le centre de la Place du Panthéon !
-    wing.rotation.y = -sideZ * 0.48;
-    // Corps principal avec fondation profonde (-4 m)
-    addBox(48, 22, 22, 0, 7.0, 0, matCivicTex, { parent: wing });
-    addBox(49, 1.0, 23, 0, 18.2, 0, matStoneLight, { parent: wing });
-    addBox(46, 4.4, 19, 0, 20.6, 0, matSlate, { parent: wing });
-    // Portique central à 4 colonnes ioniques, socle & fronton triangulaire face à la place !
-    const portZ = -sideZ * 12.2;
-    addBox(16.5, 2.2, 3.6, 0, -0.6, portZ, matStoneWarm, { parent: wing });
-    [-6, -2, 2, 6].forEach((px) => {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 13.5, 10), matStoneLight);
-      col.position.set(px, 7.2, portZ);
-      wing.add(col);
-    });
-    addBox(16, 1.4, 3.2, 0, 14.5, portZ + sideZ * 0.6, matStoneLight, { parent: wing });
-    const pedS = new THREE.Shape();
-    pedS.moveTo(-8.2, 0);
-    pedS.lineTo(8.2, 0);
-    pedS.lineTo(0, 3.0);
-    pedS.closePath();
-    const pedM = new THREE.Mesh(new THREE.ExtrudeGeometry(pedS, { depth: 2.2, bevelEnabled: false }), matStoneLight);
-    pedM.position.set(0, 15.2, portZ - 1.1);
-    wing.add(pedM);
-    envGroup.add(wing);
-  });
-
-  // B. Bibliothèque Sainte-Geneviève (Henri Labrouste, 1850 — bordure Nord z = -75, x = -20..+64)
-  {
-    const lib = new THREE.Group();
-    lib.position.set(22, 0, -76);
-    addBox(86, 20, 20, 0, 6.5, 0, matLibraryTex, { parent: lib });
-    addBox(87.5, 1.1, 21.5, 0, 16.8, 0, matStoneLight, { parent: lib });
-    addBox(84, 3.8, 17.5, 0, 19.2, 0, matSlate, { parent: lib });
-    envGroup.add(lib);
-  }
-
   // C. Église Saint-Étienne-du-Mont (angle Nord-Est : façade Renaissance à 3 pignons superposés & Clocher !)
   {
+    // Calée sur l'emprise OSM (way 55343672) : 76 m de long, façade tournée vers la place
     const sem = new THREE.Group();
-    sem.position.set(86, 0, -56);
-    sem.rotation.y = 0.28;
+    const semAt = worldToPantheonLocal(214.2, 1877.6);
+    sem.position.set(semAt.lx, 0, semAt.lz);
+    sem.rotation.y = -0.175 - PANTHEON_ROT_Y;
+    sem.scale.set(1.63, 1, 1.3);
     // Nef principale & toiture ardoise pentue à double versant (prisme triangulaire propre, fondation -5 m)
     addBox(44, 24, 22, 8, 7.0, 0, matStoneWarm, { parent: sem });
     const semGableShape = new THREE.Shape();
@@ -1585,33 +1545,22 @@ export function buildPantheonMonument(scene) {
     envGroup.add(sem);
   }
 
-  // D. Lycée Henri-IV & la célèbre Tour Clovis (côté Sud-Est, x = +86, z = +46)
+  // D. Tour Clovis (clocher de l'ancienne abbaye, XIIe siècle) dans la cour du lycée Henri-IV
   {
-    const h4 = new THREE.Group();
-    h4.position.set(86, 0, 46);
-    addBox(46, 20, 42, 6, 6.0, 0, matCivicTex, { parent: h4 });
-    addBox(44, 4.5, 40, 6, 18.2, 0, matSlate, { parent: h4 });
-    // Tour Clovis (clocher roman-gothique carré du XIIe siècle — 38 m !)
-    addBox(8.6, 34, 8.6, -12, 13.5, -14, matStoneWarm, { parent: h4 });
+    const clovis = new THREE.Group();
+    const at = worldToPantheonLocal(246, 1916);
+    clovis.position.set(at.lx, 0, at.lz);
+    addBox(8.6, 34, 8.6, 0, 13.5, 0, matStoneWarm, { parent: clovis });
     const clovisSpire = new THREE.Mesh(new THREE.ConeGeometry(5.6, 9.5, 4), matSlate);
-    clovisSpire.position.set(-12, 35.2, -14);
+    clovisSpire.position.set(0, 35.2, 0);
     clovisSpire.rotation.y = Math.PI * 0.25;
-    h4.add(clovisSpire);
-    envGroup.add(h4);
-  }
-
-  // E. Immeubles Quartier Latin encadrant le côté Sud de la Place (z = +76, x = -22..+44)
-  {
-    const southRow = new THREE.Group();
-    southRow.position.set(12, 0, 76);
-    addBox(78, 21, 20, 0, 7.0, 0, matCivicTex, { parent: southRow });
-    addBox(76, 4.2, 18, 0, 19.6, 0, matSlate, { parent: southRow });
-    envGroup.add(southRow);
+    clovis.add(clovisSpire);
+    envGroup.add(clovis);
   }
 
   // F. Réverbères parisiens, bancs & alignement d'arbres autour de la Place du Panthéon & Rue Soufflot
   const lampCoords = [
-    [-72, -14], [-72, 14], [-96, -14], [-96, 14], [-118, -14], [-118, 14],
+    [-72, -14], [-72, 14],
     [-46, -48], [-12, -48], [22, -48], [52, -48],
     [-46, +48], [-12, +48], [22, +48], [52, +48],
   ];
@@ -1624,39 +1573,14 @@ export function buildPantheonMonument(scene) {
     envGroup.add(globe);
   });
 
-  const treeCoords = [
-    [-78, -17], [-96, -17], [-114, -17],
-    [-78, +17], [-96, +17], [-114, +17],
-    [-28, -62], [6, -62], [40, -62],
-    [-28, +62], [6, +62], [40, +62],
-    [60, -28], [60, 0], [60, +28],
-  ];
-  const matTrunk = new THREE.MeshStandardMaterial({ color: 0x4f3d2e, roughness: 0.92 });
-  const matLeaf = new THREE.MeshStandardMaterial({ color: 0x497139, roughness: 0.86 });
-  const trunksInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.38, 4.4, 7), matTrunk, treeCoords.length);
-  const crownsInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.9, 1), matLeaf, treeCoords.length * 2);
-  const td = new THREE.Object3D();
-  const cTint = new THREE.Color();
-  treeCoords.forEach(([tx, tz], idx) => {
-    td.position.set(tx, 2.2, tz);
-    td.scale.set(1, 1, 1);
-    td.updateMatrix();
-    trunksInst.setMatrixAt(idx, td.matrix);
-    [[0, 6.2, 0, 1.1], [1.2, 5.4, -0.8, 0.8]].forEach(([ox, oy, oz, sc], s) => {
-      td.position.set(tx + ox, oy, tz + oz);
-      td.scale.set(sc, sc * 0.88, sc);
-      td.updateMatrix();
-      const ci = idx * 2 + s;
-      crownsInst.setMatrixAt(ci, td.matrix);
-      const shade = 0.86 + ((ci * 23) % 14) * 0.016;
-      cTint.setRGB(shade * 0.92, shade * 1.06, shade * 0.8);
-      crownsInst.setColorAt(ci, cTint);
-    });
-  });
-  trunksInst.instanceMatrix.needsUpdate = true;
-  crownsInst.instanceMatrix.needsUpdate = true;
-  if (crownsInst.instanceColor) crownsInst.instanceColor.needsUpdate = true;
-  envGroup.add(trunksInst, crownsInst);
+  // Arbres réels de la place et des rues voisines
+  const arbres = buildArbres(
+    ARBRES.pantheon.map(([x, z, h]) => {
+      const p = worldToPantheonLocal(x, z);
+      return [p.lx, p.lz, h];
+    })
+  );
+  envGroup.add(arbres);
 
   mergeStaticGroupByMaterial(envGroup);
 

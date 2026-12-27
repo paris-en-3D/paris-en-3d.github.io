@@ -352,45 +352,46 @@ function createTeakDeckTexture() {
   return tex;
 }
 
-function createWakeFoamTexture() {
+function createWakeRibbonTexture() {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 512;
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, 256, 512);
 
-  const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0.0, 'rgba(230, 245, 255, 0.0)');
-  grad.addColorStop(0.14, 'rgba(235, 248, 255, 0.55)');
-  grad.addColorStop(0.55, 'rgba(215, 238, 250, 0.28)');
-  grad.addColorStop(1.0, 'rgba(200, 230, 245, 0.0)');
+  // Bande d'écume principale adoucie latéralement (alpha-feathered) pour ruban de sillage en V
+  const horizGrad = ctx.createLinearGradient(0, 0, 256, 0);
+  horizGrad.addColorStop(0.0, 'rgba(235, 248, 255, 0.0)');
+  horizGrad.addColorStop(0.24, 'rgba(240, 250, 255, 0.36)');
+  horizGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.84)');
+  horizGrad.addColorStop(0.76, 'rgba(238, 249, 255, 0.34)');
+  horizGrad.addColorStop(1.0, 'rgba(225, 244, 255, 0.0)');
+  ctx.fillStyle = horizGrad;
+  ctx.fillRect(0, 0, 256, 512);
 
-  ctx.strokeStyle = grad;
-  ctx.lineWidth = 14;
-  ctx.beginPath();
-  ctx.moveTo(128, 12);
-  ctx.quadraticCurveTo(86, 170, 18, 495);
-  ctx.moveTo(128, 12);
-  ctx.quadraticCurveTo(170, 170, 238, 495);
-  ctx.stroke();
+  // Ondulations longitudinales d'écume qui bouclent parfaitement sur Y (0..512)
+  for (let i = 0; i < 6; i++) {
+    const xBase = 58 + i * 28;
+    ctx.strokeStyle = i === 2 || i === 3 ? 'rgba(255, 255, 255, 0.58)' : 'rgba(225, 245, 255, 0.32)';
+    ctx.lineWidth = i === 2 || i === 3 ? 6 : 3.5;
+    ctx.beginPath();
+    for (let y = 0; y <= 512; y += 16) {
+      const wave = Math.sin((y / 512) * Math.PI * 4 + i * 1.1) * 10;
+      if (y === 0) ctx.moveTo(xBase + wave, y);
+      else ctx.lineTo(xBase + wave, y);
+    }
+    ctx.stroke();
+  }
 
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
-  ctx.beginPath();
-  ctx.moveTo(128, 24);
-  ctx.lineTo(54, 460);
-  ctx.moveTo(128, 24);
-  ctx.lineTo(202, 460);
-  ctx.stroke();
-
-  for (let i = 0; i < 240; i++) {
-    const tNorm = (i * 19.3) % 1;
-    const spread = 12 + tNorm * 92;
-    const side = i % 2 === 0 ? 1 : -1;
-    const x = 128 + side * (spread * (0.65 + ((i * 7) % 10) * 0.04));
-    const y = 24 + tNorm * 460;
-    const r = 1.5 + (1 - tNorm) * 4.2;
-    ctx.fillStyle = `rgba(240, 250, 255, ${(1 - tNorm) * 0.32})`;
+  // Bulles & embruns d'écume répétés de façon homogène
+  for (let i = 0; i < 220; i++) {
+    const tNorm = ((i * 37.7) % 1000) / 1000;
+    const xJitter = ((((i * 19.3) % 100) / 100) - 0.5) * 168;
+    const x = 128 + xJitter;
+    const y = tNorm * 512;
+    const r = 1.4 + ((i * 7) % 5) * 1.05;
+    const edgeFade = Math.max(0, 1 - Math.abs(xJitter) / 96);
+    ctx.fillStyle = `rgba(255, 255, 255, ${(0.22 + edgeFade * 0.45).toFixed(2)})`;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
@@ -399,6 +400,50 @@ function createWakeFoamTexture() {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 3.2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createBowSprayTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 256, 256);
+
+  // Croissant d'écume douce devant l'étrave du Bateau-Mouche
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 18;
+  ctx.lineCap = 'round';
+  ctx.filter = 'blur(4px)';
+  ctx.beginPath();
+  ctx.moveTo(32, 210);
+  ctx.quadraticCurveTo(128, 18, 224, 210);
+  ctx.stroke();
+  ctx.filter = 'none';
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(46, 200);
+  ctx.quadraticCurveTo(128, 34, 210, 200);
+  ctx.stroke();
+
+  for (let i = 0; i < 70; i++) {
+    const a = (i / 70) * Math.PI;
+    const x = 128 + Math.cos(a) * (74 + ((i * 11) % 24));
+    const y = 188 - Math.sin(a) * (135 + ((i * 7) % 18));
+    const r = 1.6 + (i % 4) * 1.1;
+    ctx.fillStyle = `rgba(245, 252, 255, ${(0.28 + (i % 3) * 0.16).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -574,24 +619,75 @@ function buildCruiseBoatMesh() {
   });
   root.add(flagGroup);
 
-  const wakeTex = createWakeFoamTexture();
-  const matWake = new THREE.MeshBasicMaterial({
+  // Sillage en V animé : 2 rubans latéraux d'écume + remous central arrière + embrun d'étrave (y = 0.08 m)
+  const wakeTex = createWakeRibbonTexture();
+  const matWakeRibbon = new THREE.MeshBasicMaterial({
     map: wakeTex,
     transparent: true,
     opacity: 0.72,
     depthWrite: false,
+    side: THREE.DoubleSide,
   });
-  const bowWakeGeo = new THREE.PlaneGeometry(14, 34);
-  bowWakeGeo.rotateX(-Math.PI * 0.5);
-  const bowWake = new THREE.Mesh(bowWakeGeo, matWake);
-  bowWake.position.set(0, 0.05, -2.5);
-  root.add(bowWake);
+
+  // Géométrie ruban effilé à l'avant & évasé à l'arrière avec fondu alpha naturel aux extrémités
+  const makeWakeRibbonGeo = (len, wFront, wBack) => {
+    const geo = new THREE.PlaneGeometry(1, len, 2, 16);
+    const pos = geo.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const yLocal = pos.getY(i); // +len/2 (avant) -> -len/2 (arrière)
+      const tBack = (len * 0.5 - yLocal) / len; // 0 avant -> 1 arrière
+      const w = wFront + (wBack - wFront) * tBack;
+      pos.setX(i, pos.getX(i) * w);
+      const fade = Math.sin(Math.min(1, tBack * 5.0) * Math.PI * 0.5) * Math.pow(Math.max(0, 1 - tBack), 0.75);
+      colors[i * 3] = fade;
+      colors[i * 3 + 1] = fade;
+      colors[i * 3 + 2] = fade;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.rotateX(-Math.PI * 0.5);
+    return geo;
+  };
+
+  matWakeRibbon.vertexColors = true;
+  const sideRibbonGeo = makeWakeRibbonGeo(42, 1.45, 5.4);
+  const portWake = new THREE.Mesh(sideRibbonGeo, matWakeRibbon);
+  portWake.position.set(6.8, 0.08, -7.2);
+  portWake.rotation.y = -0.26;
+  root.add(portWake);
+
+  const stbdWake = new THREE.Mesh(sideRibbonGeo, matWakeRibbon);
+  stbdWake.position.set(-6.8, 0.08, -7.2);
+  stbdWake.rotation.y = 0.26;
+  root.add(stbdWake);
+
+  const sternRibbonGeo = makeWakeRibbonGeo(28, 3.2, 6.2);
+  const sternWake = new THREE.Mesh(sternRibbonGeo, matWakeRibbon);
+  sternWake.position.set(0, 0.075, -18.5);
+  root.add(sternWake);
+
+  const bowSprayTex = createBowSprayTexture();
+  const matBowSpray = new THREE.MeshBasicMaterial({
+    map: bowSprayTex,
+    transparent: true,
+    opacity: 0.68,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const bowSprayGeo = new THREE.PlaneGeometry(7.6, 6.6);
+  bowSprayGeo.rotateX(-Math.PI * 0.5);
+  const bowSpray = new THREE.Mesh(bowSprayGeo, matBowSpray);
+  bowSpray.position.set(0, 0.095, 11.4);
+  root.add(bowSpray);
 
   root.visible = false;
   return {
     root,
     flagGroup,
     wakeTex,
+    matWakeRibbon,
+    matBowSpray,
+    bowSpray,
     matSearchlight,
     matBeam,
     beamMeshes,
@@ -738,6 +834,7 @@ function createCruiseMusicPlayer() {
 export function createSeineCruise({
   scene,
   camera,
+  renderer = null,
   domElement,
   controller,
   lighting,
@@ -800,6 +897,7 @@ export function createSeineCruise({
     speed: 1, // 1 | 2
     muted: false,
     subtitlesVisible: true,
+    cinemaMode: false,
     progress: 0, // [0..1]
     chapterIndex: -1,
     chapterAudioFinished: false,
@@ -1037,6 +1135,23 @@ export function createSeineCruise({
     if (ui.cruiseSubtitleCard && state.active) {
       ui.cruiseSubtitleCard.hidden = !state.subtitlesVisible;
     }
+    if (ui.btnCruiseCinema) {
+      ui.btnCruiseCinema.classList.toggle('active', state.cinemaMode);
+      ui.btnCruiseCinema.setAttribute('aria-pressed', String(state.cinemaMode));
+      ui.btnCruiseCinema.title = t('cruiseCinema');
+      ui.btnCruiseCinema.setAttribute('aria-label', t('cruiseCinema'));
+    }
+    if (ui.btnCruisePhoto) {
+      ui.btnCruisePhoto.title = t('cruisePhoto');
+      ui.btnCruisePhoto.setAttribute('aria-label', t('cruisePhoto'));
+    }
+    if (ui.btnCruiseCinemaPhoto) {
+      ui.btnCruiseCinemaPhoto.title = t('cruisePhoto');
+      ui.btnCruiseCinemaPhoto.setAttribute('aria-label', t('cruisePhoto'));
+    }
+    if (ui.cruiseCinemaPill) {
+      ui.cruiseCinemaPill.hidden = !(state.active && state.cinemaMode);
+    }
 
     syncTimePresetButtons();
   }
@@ -1120,7 +1235,11 @@ export function createSeineCruise({
     if (!state.active) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (e.key === 'Escape') {
-      stop();
+      if (state.cinemaMode) {
+        setCinemaMode(false);
+      } else {
+        stop();
+      }
     } else if (e.key === ' ') {
       e.preventDefault();
       // À la fin de la croisière (progress >= 1), Espace ne relance jamais le chapitre 1 par surprise
@@ -1199,6 +1318,135 @@ export function createSeineCruise({
       setSubtitlesVisible(false);
     });
   }
+  function setCinemaMode(enabled) {
+    const next = Boolean(enabled) && state.active;
+    state.cinemaMode = next;
+    document.body.classList.toggle('cruise-cinema-mode', next);
+    if (ui.cruiseCinemaPill) {
+      ui.cruiseCinemaPill.hidden = !next;
+    }
+    if (ui.btnCruiseCinema) {
+      ui.btnCruiseCinema.classList.toggle('active', next);
+      ui.btnCruiseCinema.setAttribute('aria-pressed', String(next));
+    }
+  }
+
+  let photoToastTimer = null;
+  function capturePostcard() {
+    if (!state.active) return false;
+    const lang = getLang();
+    const idx = Math.max(0, state.chapterIndex);
+    const ch = chapters[idx] || chapters[0];
+    const chTitle = ch?.title?.[lang] || ch?.title?.fr || 'Croisière sur la Seine';
+    const chSlug = ch?.id || 'seine';
+
+    // Flash obturateur 180 ms
+    if (ui.cruiseShutterFlash) {
+      ui.cruiseShutterFlash.classList.add('flashing');
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          ui.cruiseShutterFlash?.classList.remove('flashing');
+        }, 30);
+      });
+    }
+
+    // Toast discret de confirmation
+    if (ui.cruisePhotoToast) {
+      ui.cruisePhotoToast.textContent = t('cruisePhotoSaved');
+      ui.cruisePhotoToast.hidden = false;
+      if (photoToastTimer) clearTimeout(photoToastTimer);
+      photoToastTimer = setTimeout(() => {
+        if (ui.cruisePhotoToast) ui.cruisePhotoToast.hidden = true;
+      }, 2400);
+    }
+
+    try {
+      if (renderer && typeof renderer.render === 'function') {
+        renderer.render(scene, camera);
+      }
+      const srcCanvas = renderer?.domElement || domElement;
+      const w = srcCanvas?.width || window.innerWidth || 1280;
+      const h = srcCanvas?.height || window.innerHeight || 720;
+      const offscreen = document.createElement('canvas');
+      offscreen.width = w;
+      offscreen.height = h;
+      const ctx = offscreen.getContext('2d');
+      if (!ctx || !srcCanvas) return false;
+
+      ctx.drawImage(srcCanvas, 0, 0, w, h);
+
+      // Filigrane élégant en bas à droite : « Paris 3D • <Titre du chapitre> »
+      const watermark = `Paris 3D • ${chTitle}`;
+      const fontSize = Math.max(14, Math.round(h * 0.022));
+      ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif`;
+      const textW = ctx.measureText(watermark).width;
+      const padX = Math.round(fontSize * 0.9);
+      const padY = Math.round(fontSize * 0.5);
+      const boxW = textW + padX * 2;
+      const boxH = fontSize + padY * 2;
+      const margin = Math.max(18, Math.round(w * 0.02));
+      const bx = w - boxW - margin;
+      const by = h - boxH - margin;
+      const r = Math.round(boxH * 0.5);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(bx + r, by);
+      ctx.arcTo(bx + boxW, by, bx + boxW, by + boxH, r);
+      ctx.arcTo(bx + boxW, by + boxH, bx, by + boxH, r);
+      ctx.arcTo(bx, by + boxH, bx, by, r);
+      ctx.arcTo(bx, by, bx + boxW, by, r);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.58)';
+      ctx.fill();
+      ctx.lineWidth = Math.max(1, fontSize * 0.07);
+      ctx.strokeStyle = 'rgba(229, 185, 108, 0.55)';
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(248, 240, 224, 0.94)';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(watermark, bx + padX, by + boxH * 0.5 + 1);
+      ctx.restore();
+
+      const dataUrl = offscreen.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `paris-3d-croisiere-${chSlug}.png`;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  if (ui.btnCruiseCinema) {
+    ui.btnCruiseCinema.addEventListener('click', () => {
+      ui.btnCruiseCinema.blur();
+      setCinemaMode(!state.cinemaMode);
+    });
+  }
+  if (ui.btnCruiseCinemaExit) {
+    ui.btnCruiseCinemaExit.addEventListener('click', () => {
+      ui.btnCruiseCinemaExit.blur();
+      setCinemaMode(false);
+    });
+  }
+  if (ui.btnCruisePhoto) {
+    ui.btnCruisePhoto.addEventListener('click', () => {
+      ui.btnCruisePhoto.blur();
+      capturePostcard();
+    });
+  }
+  if (ui.btnCruiseCinemaPhoto) {
+    ui.btnCruiseCinemaPhoto.addEventListener('click', () => {
+      ui.btnCruiseCinemaPhoto.blur();
+      capturePostcard();
+    });
+  }
+
   if (ui.btnCruiseExit) {
     ui.btnCruiseExit.addEventListener('click', () => {
       ui.btnCruiseExit.blur();
@@ -1305,14 +1553,21 @@ export function createSeineCruise({
     boat.root.position.set(tmpPos.x, WATER_Y + bobY, tmpPos.z);
     boat.root.rotation.set(pitch, headingYaw, roll, 'YXZ');
 
-    // Animation pavillon & sillage
+    // Animation pavillon & sillage en V dynamique lié à currentSpeedMps
     boat.flagGroup.rotation.y = Math.sin(tW * 5.2) * 0.16;
+    const speedNorm = state.paused ? 0 : THREE.MathUtils.clamp(state.currentSpeedMps / 12.5, 0.18, 2.2);
     if (!state.paused && dt > 0) {
-      boat.wakeTex.offset.y -= dt * (0.65 * state.speed);
+      boat.wakeTex.offset.y -= dt * (state.currentSpeedMps * 0.085);
     }
+    const nf = lighting ? lighting.state.nightFactor : 0;
+    // L'écume blanche reste nette de jour, dorée/argentée au coucher de soleil & nuit
+    const wakeOpacityBase = state.paused ? 0.18 : (0.58 + Math.min(0.24, speedNorm * 0.14));
+    boat.matWakeRibbon.opacity = wakeOpacityBase * (1 - nf * 0.22);
+    boat.matBowSpray.opacity = (state.paused ? 0.12 : 0.62) * (0.9 + Math.sin(tW * 4.2) * 0.1) * (1 - nf * 0.2);
+    const sprayScale = 0.94 + Math.sin(tW * 3.8) * 0.05;
+    boat.bowSpray.scale.set(sprayScale, 1, 0.95 + speedNorm * 0.06);
 
     // Éclairage nocturne des projecteurs de proue
-    const nf = lighting ? lighting.state.nightFactor : 0;
     boat.matSearchlight.emissiveIntensity = 0.55 + nf * 2.6;
     const beamOpacity = Math.max(0, (nf - 0.3) / 0.7) * 0.14;
     boat.matBeam.opacity = beamOpacity;
@@ -1512,6 +1767,7 @@ export function createSeineCruise({
     state.paused = false;
     state.isDragging = false;
     state.manualOverride = false;
+    setCinemaMode(false);
     stopNarration({ resetSrc: true });
     waltzMusic.stop();
     musicEl.muted = true;
@@ -1678,6 +1934,8 @@ export function createSeineCruise({
     getTelemetry,
     _debugGetAudioElements: () => ({ narration: audioEl, music: musicEl }),
     setSubtitlesVisible,
+    setCinemaMode,
+    capturePostcard,
     start,
     stop,
     togglePause,

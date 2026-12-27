@@ -2177,6 +2177,38 @@
         "caption": "Le bassin Takis et ses signaux lumineux face à l’Axe Historique",
         "credit": "Wikimedia Commons (Didier Descouens) • Public domain"
       }
+    ],
+    "saint-sulpice/saint-sulpice-facade": [
+      {
+        "file": "photos/saint-sulpice/intro-01.webp",
+        "badge": "Tours asymétriques",
+        "caption": "Les deux tours asymétriques (73 m et 68 m) de l'église Saint-Sulpice",
+        "credit": "Wikimedia Commons (couscouschocolat from Issy-Les-Moulineaux, Fr…) • CC BY 2.0"
+      }
+    ],
+    "saint-sulpice/saint-sulpice-fontaine": [
+      {
+        "file": "photos/saint-sulpice/intro-02.webp",
+        "badge": "Place Saint-Sulpice",
+        "caption": "La fontaine des Quatre-Évêques de Visconti devant le parvis",
+        "credit": "Wikimedia Commons (Coyau) • CC BY-SA 3.0"
+      }
+    ],
+    "saint-sulpice/saint-sulpice-nef": [
+      {
+        "file": "photos/saint-sulpice/intro-03.webp",
+        "badge": "Nef & Orgue",
+        "caption": "La vaste nef classique et le grand orgue Cavaillé-Coll",
+        "credit": "Wikimedia Commons (Diliff) • CC BY-SA 3.0"
+      }
+    ],
+    "saint-sulpice/saint-sulpice-orgue": [
+      {
+        "file": "photos/saint-sulpice/intro-03.webp",
+        "badge": "Nef & Orgue",
+        "caption": "La vaste nef classique et le grand orgue Cavaillé-Coll",
+        "credit": "Wikimedia Commons (Diliff) • CC BY-SA 3.0"
+      }
     ]
   },
   "la-defense": {

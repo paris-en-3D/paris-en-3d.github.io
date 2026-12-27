@@ -244,67 +244,152 @@ function createGrandPalaisMosaicFriezeTexture() {
   return tex;
 }
 
-function createVerriereGlassTexture() {
-  const s = 512;
-  const c = document.createElement('canvas');
-  c.width = s;
-  c.height = s;
-  const ctx = c.getContext('2d');
+function createVerriereTextures() {
+  const s = 1024;
+  const cMap = document.createElement('canvas');
+  const cAlpha = document.createElement('canvas');
+  const cRough = document.createElement('canvas');
+  const cEmissive = document.createElement('canvas');
+  [cMap, cAlpha, cRough, cEmissive].forEach((c) => {
+    c.width = s;
+    c.height = s;
+  });
 
-  // Vitrage opalin bleu-argenté Belle Époque reflétant le ciel parisien (densité réaliste 1900)
-  const g = ctx.createLinearGradient(0, 0, s, s);
-  g.addColorStop(0, '#adc9d8');
-  g.addColorStop(0.45, '#8db2c4');
-  g.addColorStop(0.8, '#a6c4d4');
-  g.addColorStop(1, '#c6dce7');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, s, s);
+  const ctxM = cMap.getContext('2d');
+  const ctxA = cAlpha.getContext('2d');
+  const ctxR = cRough.getContext('2d');
+  const ctxE = cEmissive.getContext('2d');
 
-  // Reflets lumineux diagonaux sur les panneaux de verre
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-  for (let i = -s; i < s * 2; i += 64) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i + 20, 0);
-    ctx.lineTo(i - 92, s);
-    ctx.lineTo(i - 112, s);
-    ctx.closePath();
-    ctx.fill();
+  // 1. Fond vitrage opalin bleu-argenté parisien froid (zéro teinte beige le jour !)
+  const g = ctxM.createLinearGradient(0, 0, s, s);
+  g.addColorStop(0.0, '#c6dae6');
+  g.addColorStop(0.35, '#a8c3d4');
+  g.addColorStop(0.7, '#bdd4e2');
+  g.addColorStop(1.0, '#d8e6ef');
+  ctxM.fillStyle = g;
+  ctxM.fillRect(0, 0, s, s);
+
+  // Alpha verre (~92.5 % opaque : solide et métallique de l'extérieur, lumineux de l'intérieur)
+  ctxA.fillStyle = 'rgb(236, 236, 236)';
+  ctxA.fillRect(0, 0, s, s);
+
+  // Rugosité verre (~0.16 brillant)
+  ctxR.fillStyle = 'rgb(42, 42, 42)';
+  ctxR.fillRect(0, 0, s, s);
+
+  // Émissive nocturne dorée sur le verre uniquement (les fers resteront 100 % noirs en silhouette)
+  ctxE.fillStyle = '#ffd48a';
+  ctxE.fillRect(0, 0, s, s);
+
+  // Variations subtiles carreau par carreau (32 × 16 petits-bois)
+  const paneW = 32;
+  const paneH = 64;
+  for (let row = 0; row < s / paneH; row++) {
+    for (let col = 0; col < s / paneW; col++) {
+      const hVal = ((row * 31 + col * 17 + row * col * 7) % 19) - 9;
+      if (hVal !== 0) {
+        ctxM.fillStyle = hVal > 0 ? `rgba(255,255,255,${(hVal * 0.011).toFixed(3)})` : `rgba(38,64,78,${(-hVal * 0.012).toFixed(3)})`;
+        ctxM.fillRect(col * paneW, row * paneH, paneW, paneH);
+      }
+      const eTone = 228 + hVal * 2;
+      ctxE.fillStyle = `rgb(255, ${Math.min(242, Math.max(185, eTone - 14))}, ${Math.min(185, Math.max(105, eTone - 86))})`;
+      ctxE.fillRect(col * paneW + 1, row * paneH + 1, paneW - 2, paneH - 2);
+    }
   }
 
-  // Quadrillage métallique net en VERT RÉSÉDA foncé (#3f5b4e) !
-  ctx.strokeStyle = '#3f5b4e';
-  ctx.lineWidth = 9;
-  for (let x = 0; x <= s; x += 64) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, s);
-    ctx.stroke();
-  }
-  ctx.lineWidth = 5;
-  for (let y = 0; y <= s; y += 32) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(s, y);
-    ctx.stroke();
-  }
-  // Fine trame secondaire de petits-bois bien lisible
-  ctx.strokeStyle = 'rgba(63, 91, 78, 0.72)';
-  ctx.lineWidth = 2.4;
-  for (let x = 16; x < s; x += 16) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, s);
-    ctx.stroke();
+  // Doux reflets diagonaux du ciel parisien sur le vitrage
+  ctxM.fillStyle = 'rgba(255, 255, 255, 0.22)';
+  for (let i = -s; i < s * 2; i += 128) {
+    ctxM.beginPath();
+    ctxM.moveTo(i, 0);
+    ctxM.lineTo(i + 34, 0);
+    ctxM.lineTo(i - 165, s);
+    ctxM.lineTo(i - 199, s);
+    ctxM.closePath();
+    ctxM.fill();
   }
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(10, 4);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+  // Helper pour tracer une barre métallique vert réséda sur les 4 cartes simultanément
+  const drawSteelBar = (x0, y0, x1, y1, width, colorCore, colorHi) => {
+    ctxM.strokeStyle = colorCore;
+    ctxM.lineWidth = width;
+    ctxM.beginPath();
+    ctxM.moveTo(x0, y0);
+    ctxM.lineTo(x1, y1);
+    ctxM.stroke();
+    if (colorHi && width >= 4) {
+      ctxM.strokeStyle = colorHi;
+      ctxM.lineWidth = Math.max(1.2, width * 0.26);
+      ctxM.beginPath();
+      ctxM.moveTo(x0 + 1.5, y0 + 1.5);
+      ctxM.lineTo(x1 + 1.5, y1 + 1.5);
+      ctxM.stroke();
+    }
+    ctxA.strokeStyle = 'rgb(255, 255, 255)';
+    ctxA.lineWidth = width + 0.6;
+    ctxA.beginPath();
+    ctxA.moveTo(x0, y0);
+    ctxA.lineTo(x1, y1);
+    ctxA.stroke();
+
+    ctxR.strokeStyle = 'rgb(132, 132, 132)';
+    ctxR.lineWidth = width + 0.6;
+    ctxR.beginPath();
+    ctxR.moveTo(x0, y0);
+    ctxR.lineTo(x1, y1);
+    ctxR.stroke();
+
+    ctxE.strokeStyle = '#000000';
+    ctxE.lineWidth = width + 0.8;
+    ctxE.beginPath();
+    ctxE.moveTo(x0, y0);
+    ctxE.lineTo(x1, y1);
+    ctxE.stroke();
+  };
+
+  // 2. Fine trame serrée de petits-bois verticaux (32 / tuile) & traverses horizontales (16 / tuile)
+  for (let x = 0; x <= s; x += 32) {
+    if (x % 128 === 0) continue;
+    drawSteelBar(x, 0, x, s, 3.2, '#436051', null);
+  }
+  for (let y = 0; y <= s; y += 64) {
+    if (y % 256 === 0) continue;
+    drawSteelBar(0, y, s, y, 5.2, '#3d584a', '#597a68');
+  }
+  // 3. Fermes principales verticales (8 / tuile) & pannes majeures horizontales (4 / tuile)
+  for (let x = 0; x <= s; x += 128) {
+    drawSteelBar(x, 0, x, s, 10.0, '#364f42', '#5c7f6c');
+  }
+  for (let y = 0; y <= s; y += 256) {
+    drawSteelBar(0, y, s, y, 10.5, '#364f42', '#5c7f6c');
+  }
+
+  const makeTex = (canvas, isSRGB) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(1, 1);
+    if (isSRGB) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  };
+
+  return {
+    map: makeTex(cMap, true),
+    alphaMap: makeTex(cAlpha, false),
+    roughnessMap: makeTex(cRough, false),
+    emissiveMap: makeTex(cEmissive, true),
+  };
+}
+
+function scaleGeoUV(geo, uScale, vScale) {
+  const uv = geo.attributes.uv;
+  if (!uv) return geo;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, uv.getX(i) * uScale, uv.getY(i) * vScale);
+  }
+  uv.needsUpdate = true;
+  return geo;
 }
 
 function createSlateRoofTexture() {
@@ -417,7 +502,7 @@ export function buildGrandPalaisMonument(scene) {
   // --- MATÉRIAUX PARTAGÉS (fusionnés par matériau pour < 26 Draw Calls !) ---
   const texStone = createGrandPalaisStoneTexture();
   const texMosaic = createGrandPalaisMosaicFriezeTexture();
-  const texVerriere = createVerriereGlassTexture();
+  const verriereTex = createVerriereTextures();
   const texSlate = createSlateRoofTexture();
   const texNaveFloor = createNaveFloorTexture();
   const texParvis = createParvisPavingTexture();
@@ -435,30 +520,37 @@ export function buildGrandPalaisMonument(scene) {
     metalness: 0.58,
   });
 
-  // Verrière translucide double-face : reflets opalin-argentés le jour, rayonnement doré la nuit !
+  // Grande Verrière haute fidélité : fers vert réséda 100 % opaques, verre opalin ~93 % opaque,
+  // depthWrite: true (zéro effet fantôme), émissive = 0 le jour et dorée uniquement au crépuscule/nuit !
   const matVerriereGlass = new THREE.MeshStandardMaterial({
-    map: texVerriere,
-    color: 0xc2dce8,
+    map: verriereTex.map,
+    alphaMap: verriereTex.alphaMap,
+    roughnessMap: verriereTex.roughnessMap,
+    emissiveMap: verriereTex.emissiveMap,
+    color: 0xdbe9f2,
     emissive: new THREE.Color(0xffca72),
-    emissiveIntensity: 0.08,
-    roughness: 0.18,
-    metalness: 0.34,
+    emissiveIntensity: 0.0,
+    roughness: 1.0,
+    metalness: 0.28,
     transparent: true,
-    opacity: 0.74,
+    opacity: 0.96,
     side: THREE.DoubleSide,
-    depthWrite: false,
+    depthWrite: true,
   });
 
-  // Coupole vitrée plus opaque du Palais de la Découverte (évite l'effet bulle transparente sur le tambour)
+  // Coupole vitrée du Palais de la Découverte (même quadrillage fin vert réséda & opacité réaliste)
   const matAntinDomeGlass = new THREE.MeshStandardMaterial({
-    map: texVerriere,
-    color: 0xb6d3e2,
+    map: verriereTex.map,
+    alphaMap: verriereTex.alphaMap,
+    roughnessMap: verriereTex.roughnessMap,
+    emissiveMap: verriereTex.emissiveMap,
+    color: 0xd6e6f0,
     emissive: new THREE.Color(0xffca72),
-    emissiveIntensity: 0.08,
-    roughness: 0.20,
-    metalness: 0.38,
+    emissiveIntensity: 0.0,
+    roughness: 1.0,
+    metalness: 0.30,
     transparent: true,
-    opacity: 0.88,
+    opacity: 0.98,
     side: THREE.DoubleSide,
     depthWrite: true,
   });
@@ -745,7 +837,7 @@ export function buildGrandPalaisMonument(scene) {
 
     // A. Grande voûte vitrée longitudinale Nord–Sud (2 demi-cylindres de part et d'autre de la coupole centrale)
     [-58.5, 58.5].forEach((vz) => {
-      const bGeo = new THREE.CylinderGeometry(V_R, V_R, 69.0, 24, 1, true, 0, Math.PI);
+      const bGeo = scaleGeoUV(new THREE.CylinderGeometry(V_R, V_R, 69.0, 28, 1, true, 0, Math.PI), 4.0, 4.3);
       bGeo.rotateZ(Math.PI * 0.5);
       bGeo.rotateY(Math.PI * 0.5);
       const mesh = new THREE.Mesh(bGeo, matVerriereGlass);
@@ -757,12 +849,12 @@ export function buildGrandPalaisMonument(scene) {
       exteriorGroup.add(mesh);
     });
 
-    // B. Voûtes vitrées transversales Est & Ouest (transepts reliant la Coupole au Porche Est & au Grand Escalier Ouest)
+    // B. Voûtes vitrées transversales Est & Ouest (arrêtées net au bord de la croisée centrale — zéro débordement interne !)
     [
-      { tx: -24.0, len: 40.0 },
-      { tx: 48.0, len: 44.0 },
-    ].forEach(({ tx, len }) => {
-      const tGeo = new THREE.CylinderGeometry(20.5, 20.5, len, 20, 1, true, 0, Math.PI);
+      { tx: -25.5, len: 22.0, capX: -36.5 },
+      { tx: 50.75, len: 40.5, capX: 70.8 },
+    ].forEach(({ tx, len, capX }) => {
+      const tGeo = scaleGeoUV(new THREE.CylinderGeometry(20.5, 20.5, len, 24, 1, true, 0, Math.PI), 3.5, len / 16.0);
       tGeo.rotateZ(Math.PI * 0.5);
       const tMesh = new THREE.Mesh(tGeo, matVerriereGlass);
       tMesh.position.set(tx, V_Y, 0);
@@ -770,11 +862,54 @@ export function buildGrandPalaisMonument(scene) {
       tMesh.castShadow = false;
       tMesh.userData.noMerge = true;
       exteriorGroup.add(tMesh);
+
+      // Fermes cintrées vert réséda & 4 pannes longitudinales strictement dans la portée du transept
+      const xStart = tx - len * 0.45;
+      const xEnd = tx + len * 0.45;
+      for (let rx = xStart; rx <= xEnd + 0.1; rx += 7.5) {
+        const trRib = new THREE.Mesh(new THREE.TorusGeometry(20.55, 0.30, 6, 22, Math.PI), matResedaSteel);
+        trRib.position.set(rx, V_Y, 0);
+        trRib.rotation.y = Math.PI * 0.5;
+        trRib.scale.set(1.0, 0.78, 1.0);
+        exteriorGroup.add(trRib);
+      }
+      [-15.5, -8.5, 8.5, 15.5].forEach((oz) => {
+        const py = V_Y + 20.5 * 0.78 * Math.sqrt(Math.max(0.05, 1 - (oz / 20.5) ** 2));
+        addBox(len, 0.38, 0.38, tx, py, oz, matResedaSteel, exteriorGroup, { cast: false });
+      });
+
+      // Tympan vitré demi-circulaire fermant proprement l'extrémité du transept
+      const capGeo = scaleGeoUV(new THREE.CircleGeometry(20.4, 24, 0, Math.PI), 2.6, 1.3);
+      const capMesh = new THREE.Mesh(capGeo, matVerriereGlass);
+      capMesh.position.set(capX, V_Y, 0);
+      capMesh.rotation.y = Math.PI * 0.5;
+      capMesh.scale.set(1.0, 0.78, 1.0);
+      capMesh.userData.noMerge = true;
+      exteriorGroup.add(capMesh);
     });
 
-    // C. Demi-coupoles vitrées aux 2 extrémités Nord & Sud de la Nef (lz = ±93)
+    // B2. Toitures zinc/ardoise fermant hermétiquement les 4 bas-côtés entre la Nef vitrée et les façades pierre !
+    [-61.25, 61.25].forEach((sz) => {
+      // Bas-côté Est (entre Nef lx=31.0 et Colonnade Est lx=60.0)
+      addBox(30.0, 0.9, 83.5, 45.5, V_Y - 0.15, sz, matSlate, exteriorGroup, { cast: false });
+      addBox(30.4, 0.45, 84.0, 45.5, V_Y + 0.35, sz, matStoneLight, exteriorGroup, { cast: false });
+      // Bas-côté Ouest (entre Aile Ouest lx=-31.0 et Nef lx=-15.0)
+      addBox(16.8, 0.9, 83.5, -22.8, V_Y - 0.15, sz, matSlate, exteriorGroup, { cast: false });
+      addBox(17.2, 0.45, 84.0, -22.8, V_Y + 0.35, sz, matStoneLight, exteriorGroup, { cast: false });
+    });
+    // 4 raccords d'angle de toiture autour de la croisée centrale (zéro jour visible)
+    [
+      [36.5, -22.5, 13.0, 9.0],
+      [36.5, 22.5, 13.0, 9.0],
+      [-18.8, -22.5, 10.5, 9.0],
+      [-18.8, 22.5, 10.5, 9.0],
+    ].forEach(([cx, cz, cw, cd]) => {
+      addBox(cw, 0.9, cd, cx, V_Y - 0.15, cz, matSlate, exteriorGroup, { cast: false });
+    });
+
+    // C. Demi-coupoles vitrées aux 2 extrémités Nord & Sud de la Nef (lz = ±93) + nervures radiales & anneaux
     [-1, 1].forEach((side) => {
-      const apseGeo = new THREE.SphereGeometry(V_R, 20, 12, 0, Math.PI, 0, Math.PI * 0.5);
+      const apseGeo = scaleGeoUV(new THREE.SphereGeometry(V_R, 24, 12, 0, Math.PI, 0, Math.PI * 0.5), 4.0, 2.0);
       const apse = new THREE.Mesh(apseGeo, matVerriereGlass);
       apse.position.set(NAVE_CX, V_Y, side * 93.0);
       apse.rotation.y = side > 0 ? 0 : Math.PI;
@@ -782,29 +917,54 @@ export function buildGrandPalaisMonument(scene) {
       apse.castShadow = false;
       apse.userData.noMerge = true;
       exteriorGroup.add(apse);
+
+      // 7 nervures radiales + 2 anneaux courbes en acier vert réséda sur chaque abside vitrée
+      for (let k = 1; k <= 7; k++) {
+        const ang = (k / 8) * Math.PI + (side > 0 ? 0 : Math.PI);
+        const aRib = new THREE.Mesh(new THREE.TorusGeometry(V_R + 0.1, 0.24, 6, 16, Math.PI * 0.5), matResedaSteel);
+        aRib.position.set(NAVE_CX, V_Y, side * 93.0);
+        aRib.rotation.y = ang;
+        aRib.scale.set(1.0, 0.72, 0.65);
+        exteriorGroup.add(aRib);
+      }
+      [0.35, 0.68].forEach((frac) => {
+        const rr = V_R * Math.cos(frac * Math.PI * 0.5);
+        const ry = V_Y + V_R * 0.72 * Math.sin(frac * Math.PI * 0.5);
+        const aRing = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.24, 6, 20, Math.PI), matResedaSteel);
+        aRing.rotation.x = Math.PI * 0.5;
+        aRing.rotation.z = side > 0 ? 0 : Math.PI;
+        aRing.position.set(NAVE_CX, ry, side * 93.0);
+        aRing.scale.set(1.0, 0.65, 1.0);
+        exteriorGroup.add(aRing);
+      });
     });
 
     // D. GRANDE COUPOLE CENTRALE DE LA CROISÉE (lx = +8, lz = 0, culminant à 45,5 m !)
     {
-      // Tambour métallique ajouré vert réséda + anneau vitré
-      const drumGeo = new THREE.CylinderGeometry(23.8, 25.0, 4.8, 24, 1, true);
+      // Tambour métallique ajouré vert réséda + anneau vitré + 24 meneaux verticaux
+      const drumGeo = scaleGeoUV(new THREE.CylinderGeometry(23.8, 25.0, 4.8, 28, 1, true), 9.5, 0.35);
       const drum = new THREE.Mesh(drumGeo, matVerriereGlass);
       drum.position.set(NAVE_CX, V_Y + 13.8, 0);
       drum.userData.noMerge = true;
       exteriorGroup.add(drum);
+      for (let m = 0; m < 24; m++) {
+        const ang = (m / 24) * Math.PI * 2;
+        addBox(0.32, 4.9, 0.42, NAVE_CX + Math.cos(ang) * 24.45, V_Y + 13.8, Math.sin(ang) * 24.45, matResedaSteel, exteriorGroup, { rotY: -ang, cast: false });
+      }
 
       // Calotte vitrée monumentale bombée culminant à y = 44,5 m
-      const domeGeo = new THREE.SphereGeometry(23.8, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.52);
+      const domeGeo = scaleGeoUV(new THREE.SphereGeometry(23.8, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), 9.4, 2.0);
       const dome = new THREE.Mesh(domeGeo, matVerriereGlass);
       dome.position.set(NAVE_CX, V_Y + 15.6, 0);
       dome.scale.set(1.0, 0.44, 1.0);
       dome.userData.noMerge = true;
       exteriorGroup.add(dome);
 
-      // 16 grands arcs méridiens en acier VERT RÉSÉDA sculptant la coupole
-      for (let k = 0; k < 16; k++) {
-        const ang = (k / 16) * Math.PI * 2;
-        const ribGeo = new THREE.TorusGeometry(23.9, 0.34, 6, 18, Math.PI * 0.5);
+      // 24 grands arcs méridiens en acier VERT RÉSÉDA sculptant la coupole
+      for (let k = 0; k < 24; k++) {
+        const ang = (k / 24) * Math.PI * 2;
+        const tube = k % 3 === 0 ? 0.34 : 0.22;
+        const ribGeo = new THREE.TorusGeometry(23.92, tube, 6, 18, Math.PI * 0.5);
         const rib = new THREE.Mesh(ribGeo, matResedaSteel);
         rib.position.set(NAVE_CX, V_Y + 15.6, 0);
         rib.rotation.y = ang;
@@ -812,10 +972,21 @@ export function buildGrandPalaisMonument(scene) {
         exteriorGroup.add(rib);
       }
 
-      // Anneaux structurels horizontaux vert réséda autour de la coupole
-      [V_Y + 11.5, V_Y + 15.8, V_Y + 23.2].forEach((ry, idx) => {
-        const rRad = idx === 0 ? 25.2 : idx === 1 ? 24.0 : 12.0;
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(rRad, 0.45, 8, 32), matResedaSteel);
+      // Anneaux structurels horizontaux vert réséda plaqués mathématiquement sur l'ellipsoïde exacte du dôme !
+      [
+        { ry: V_Y + 11.5, rRad: 25.1, tube: 0.48 },
+        { ry: V_Y + 15.65, rRad: 23.95, tube: 0.44 },
+      ].forEach(({ ry, rRad, tube }) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(rRad, tube, 8, 36), matResedaSteel);
+        ring.rotation.x = Math.PI * 0.5;
+        ring.position.set(NAVE_CX, ry, 0);
+        exteriorGroup.add(ring);
+      });
+      [0.32, 0.64, 0.96, 1.28].forEach((phi) => {
+        const domeR = 23.92;
+        const rRad = domeR * Math.sin(phi);
+        const ry = V_Y + 15.6 + domeR * 0.44 * Math.cos(phi);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(rRad, 0.26, 8, 36), matResedaSteel);
         ring.rotation.x = Math.PI * 0.5;
         ring.position.set(NAVE_CX, ry, 0);
         exteriorGroup.add(ring);
@@ -827,11 +998,13 @@ export function buildGrandPalaisMonument(scene) {
       addCyl(0.16, 0.24, 9.5, 8, NAVE_CX, V_Y + 33.8, 0, matGold, exteriorGroup); // Mât du drapeau
     }
 
-    // E. 18 GRANDS ARCS MÉTALLIQUES VERT RÉSÉDA DE LA NEF (visibles de l'extérieur ET depuis l'intérieur de la Nef !)
+    // E. FERMES PRINCIPALES (11,5 m) & ARCS SECONDAIRES (5,75 m) VERT RÉSÉDA DE LA NEF
     const archRibGeo = new THREE.TorusGeometry(V_R, 0.42, 6, 28, Math.PI);
-    for (let rz = -92; rz <= 92; rz += 11.5) {
+    const subArchRibGeo = new THREE.TorusGeometry(V_R + 0.05, 0.22, 5, 24, Math.PI);
+    for (let rz = -92; rz <= 92; rz += 5.75) {
       if (Math.abs(rz) < 22) continue;
-      const arch = new THREE.Mesh(archRibGeo, matResedaSteel);
+      const isMain = Math.abs(Math.round(rz / 5.75)) % 2 === 0;
+      const arch = new THREE.Mesh(isMain ? archRibGeo : subArchRibGeo, matResedaSteel);
       arch.position.set(NAVE_CX, V_Y, rz);
       arch.scale.set(1.0, 0.72, 1.0);
       exteriorGroup.add(arch);
@@ -844,11 +1017,12 @@ export function buildGrandPalaisMonument(scene) {
       exteriorGroup.add(majorArch);
     });
 
-    // Crête faîtière dorée & pannes longitudinales en acier vert réséda sur toute la longueur de la nef
+    // Crête faîtière dorée & 6 pannes longitudinales en acier vert réséda épousant le profil elliptique
     [-58.5, 58.5].forEach((vz) => {
       addBox(0.95, 1.4, 69.0, NAVE_CX, V_Y + V_R * 0.72 + 0.5, vz, matGold, exteriorGroup, { cast: false });
-      [-15.5, 15.5].forEach((ox) => {
-        addBox(0.55, 0.55, 69.0, NAVE_CX + ox, V_Y + V_R * 0.54, vz, matResedaSteel, exteriorGroup, { cast: false });
+      [-19.8, -14.2, -7.6, 7.6, 14.2, 19.8].forEach((ox) => {
+        const py = V_Y + V_R * 0.72 * Math.sqrt(Math.max(0.05, 1 - (ox / V_R) ** 2));
+        addBox(0.42, 0.42, 69.0, NAVE_CX + ox, py, vz, matResedaSteel, exteriorGroup, { cast: false });
       });
     });
 
@@ -894,7 +1068,8 @@ export function buildGrandPalaisMonument(scene) {
 
     // Rotonde elliptique d'Antin & Coupole vitrée nervurée du Palais de la Découverte (lx = -98, lz = -5, y = 24..36 m)
     addCyl(18.5, 19.5, 5.2, 24, -98.0, 22.8, -5.0, matStoneLight, exteriorGroup);
-    const antinDome = new THREE.Mesh(new THREE.SphereGeometry(18.2, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), matAntinDomeGlass);
+    const antinDomeGeo = scaleGeoUV(new THREE.SphereGeometry(18.2, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), 7.5, 1.6);
+    const antinDome = new THREE.Mesh(antinDomeGeo, matAntinDomeGlass);
     antinDome.position.set(-98.0, 25.2, -5.0);
     antinDome.scale.set(1.0, 0.52, 1.15);
     antinDome.userData.noMerge = true;
@@ -1388,9 +1563,11 @@ export function buildGrandPalaisMonument(scene) {
     flagTime += dt * 2.4;
     flagGroup.rotation.y = Math.sin(flagTime) * 0.16;
 
-    // Illumination nocturne spectaculaire de la Grande Verrière (tel un écrin de cristal doré !)
-    matVerriereGlass.emissiveIntensity = 0.08 + glassGlow * 0.56 + (isActiveMonument ? 0.06 : 0);
-    matAntinDomeGlass.emissiveIntensity = 0.08 + glassGlow * 0.50 + (isActiveMonument ? 0.05 : 0);
+    // Illumination nocturne strictement pilotée par nightFactor : 0 le jour (verre bleu-argenté pur),
+    // rayonnement doré chaleureux derrière le fin quadrillage vert réséda au coucher de soleil & de nuit !
+    const nightGlow = THREE.MathUtils.smoothstep(nightFactor, 0.15, 0.85);
+    matVerriereGlass.emissiveIntensity = nightGlow * 0.65;
+    matAntinDomeGlass.emissiveIntensity = nightGlow * 0.55;
     matMosaicFrieze.emissiveIntensity = 0.16 + nightFactor * 0.28;
     matLampGlow.emissiveIntensity = 0.30 + nightFactor * 2.6;
 

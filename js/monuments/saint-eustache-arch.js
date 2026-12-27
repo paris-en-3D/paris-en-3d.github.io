@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { buildParisEnvironment } from './saint-eustache-env.js';
 import { mergeStaticGroupByMaterial } from '../perf-manager.js';
 
+// Calage sur l'emprise OpenStreetMap (way 53762963) : l'axe de l'église est tourné de 12° vers le sud-est
+export const SAINT_EUSTACHE_WORLD_POS = new THREE.Vector3(9.6, 0, 1);
+export const SAINT_EUSTACHE_ROT_Y = -THREE.MathUtils.degToRad(12);
+
 /**
  * ============================================================================
  * TEXTURES PROCÉDURALES (CanvasTexture)
@@ -956,6 +960,8 @@ function createSundialTexture() {
 export function buildSaintEustache(scene) {
   const root = new THREE.Group();
   root.name = 'SaintEustacheRoot';
+  root.position.copy(SAINT_EUSTACHE_WORLD_POS);
+  root.rotation.y = SAINT_EUSTACHE_ROT_Y;
   scene.add(root);
 
   // Séparation stricte Extérieur + Enveloppe (toujours visibles en LOD 0/1) vs Mobilier & Sculptures Intérieures (LOD 0 uniquement)
@@ -2750,7 +2756,7 @@ export function buildSaintEustache(scene) {
   });
 
   // Limite douce du périmètre d'exploration piéton élargie jusqu'au Jardin Nelson-Mandela & rues adjacentes
-  const worldBounds = { minX: -84, maxX: 82, minZ: -48, maxZ: 98 };
+  const worldBounds = { minX: -100, maxX: 100, minZ: -70, maxZ: 150 };
 
   return {
     root,

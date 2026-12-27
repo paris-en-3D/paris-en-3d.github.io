@@ -4,8 +4,10 @@ import { getParisElevation } from './paris-data.js';
 import { champsLocalToWorld } from './monuments/champs-elysees.js';
 import { GARNIER_WORLD_POS, GARNIER_ROT_Y, GARNIER_SCALE_XZ } from './monuments/palais-garnier.js';
 import { NOTRE_DAME_WORLD_POS, NOTRE_DAME_ROT_Y } from './monuments/notre-dame.js';
-import { SACRE_COEUR_WORLD_POS, SACRE_COEUR_ROT_Y } from './monuments/sacre-coeur.js';
+import { SACRE_COEUR_WORLD_POS, SACRE_COEUR_ROT_Y, TERTRE } from './monuments/sacre-coeur.js';
 import { PANTHEON_WORLD_POS, PANTHEON_ROT_Y } from './monuments/pantheon.js';
+import { SAINT_EUSTACHE_WORLD_POS, SAINT_EUSTACHE_ROT_Y } from './monuments/saint-eustache-arch.js';
+import { EIFFEL_WORLD_POS, EIFFEL_ROT_Y } from './monuments/tour-eiffel.js';
 
 /**
  * ============================================================================
@@ -26,11 +28,17 @@ export function createLivingWorld(scene) {
   scene.add(lifeRoot);
 
   const eustacheLifeGroup = new THREE.Group();
+  eustacheLifeGroup.position.copy(SAINT_EUSTACHE_WORLD_POS);
+  eustacheLifeGroup.rotation.y = SAINT_EUSTACHE_ROT_Y;
   lifeRoot.add(eustacheLifeGroup);
 
+  const eustacheTrafficGroup = new THREE.Group();
+  const pantheonTrafficGroup = new THREE.Group();
+  lifeRoot.add(eustacheTrafficGroup, pantheonTrafficGroup);
+
   const eiffelLifeGroup = new THREE.Group();
-  eiffelLifeGroup.position.set(-3694, 0, 556);
-  eiffelLifeGroup.rotation.y = Math.atan2(136, 141);
+  eiffelLifeGroup.position.copy(EIFFEL_WORLD_POS);
+  eiffelLifeGroup.rotation.y = EIFFEL_ROT_Y;
   lifeRoot.add(eiffelLifeGroup);
 
   const arcLifeGroup = new THREE.Group();
@@ -655,28 +663,47 @@ export function createLivingWorld(scene) {
   // --- SECTEUR 1 : SAINT-EUSTACHE / LES HALLES ---
   const updateEustacheLife = createSectorLife({
     parentGroup: eustacheLifeGroup,
+    worldTrafficGroup: eustacheTrafficGroup,
     pedRoutes: [
-      { y: 0.04, speed: 1.45, pts: [[-57, -20], [-57, 22], [-64, 22], [-64, -20]] },
-      { y: 0.04, speed: 1.35, pts: [[-63, 18], [-63, -24], [-55, -24], [-55, 18]] },
-      { y: 0.04, speed: 1.4, pts: [[-54, 28], [-38, 28], [-38, 35], [-54, 35]] },
-      { y: 0.04, speed: 1.5, pts: [[-36, 29], [14, 29], [14, 34], [-36, 34]] },
-      { y: 0.06, speed: 1.45, pts: [[0.2, 34], [0.2, 54], [-1.0, 63], [0.2, 74], [0.2, 90], [7.8, 90], [7.8, 74], [9.0, 63], [7.8, 54], [7.8, 34]] },
-      { y: 0.06, speed: 1.5, pts: [[-48, 62], [-8, 62], [-8, 66], [-48, 66]] },
-      { y: 0.06, speed: 1.6, pts: [[16, 34], [16, 42], [28, 42], [28, 34]] },
-      { y: 0.04, speed: 1.5, pts: [[-48, -28], [46, -28], [46, -25], [-48, -25]] },
+      { y: 0.1, speed: 1.35, pts: [[-54, 12], [-54, 26], [-60, 26], [-60, 12]] },
+      { y: 0.1, speed: 1.4, pts: [[-54, 28], [-20, 28], [-20, 35], [-54, 35]] },
+      { y: 0.1, speed: 1.5, pts: [[-16, 29], [30, 29], [30, 34], [-16, 34]] },
+      { y: 0.1, speed: 1.45, pts: [[-10, 40], [-12, 70], [-9, 70], [-7, 40]] },
+      { y: 0.1, speed: 1.5, pts: [[34, 34], [54, 34], [54, 40], [34, 40]] },
       { y: 0.40, speed: 0.92, pts: [[-40, -1.2], [-4, -1.2], [-4, 1.2], [-40, 1.2]] },
       { y: 0.40, speed: 0.88, pts: [[-36, -9.2], [-4, -9.2], [-4, -10.5], [-36, -10.5]] },
       { y: 0.40, speed: 0.85, pts: [[14, -9.2], [28, -9.2], [38, -3.0], [42, 0], [38, 3.0], [28, 9.2], [14, 9.2], [14, -9.2]] },
       { y: 0.04, speed: 1.1, isPortalWalker: true, pts: [[-56, 0.8], [-32, 0.8], [-32, -0.8], [-56, -0.8]] },
     ],
     vehicleSpecs: [
-      { type: 'bus',   axis: 'x', fixed: -33.6, dir: 1,  min: -68, max: 68, start: -28, speed: 6.4 },
-      { type: 'taxi',  axis: 'x', fixed: -38.4, dir: -1, min: -68, max: 68, start: 42,  speed: 9.2, color: 0x1c222b },
-      { type: 'sedan', axis: 'x', fixed: -33.6, dir: 1,  min: -68, max: 68, start: 26,  speed: 8.6, color: 0x6f242c },
-      { type: 'velib', axis: 'x', fixed: -31.4, dir: 1,  min: -66, max: 66, start: -52, speed: 4.5 },
-      { type: 'bus',   axis: 'z', fixed: -76.4, dir: 1,  min: -30, max: 92, start: -10, speed: 6.2 },
-      { type: 'taxi',  axis: 'z', fixed: -71.6, dir: -1, min: -30, max: 92, start: 48,  speed: 8.8, color: 0x263242 },
-      { type: 'sedan', axis: 'z', fixed: 69.6,  dir: 1,  min: -30, max: 94, start: 22,  speed: 9.5, color: 0x385075 },
+      // Vraies rues ouvertes aux voitures : Coquillière puis rue du Jour, Montmartre, Turbigo
+      {
+        type: 'taxi',
+        worldPath: [[-193, -55], [-172, -32], [-144, -17], [-124, -8], [-93, 3], [-76, 8], [-67, 3], [-47, -13], [-41, -23], [30, -79]],
+        startFrac: 0.15,
+        speed: 5.2,
+        color: 0x1c222b,
+      },
+      {
+        type: 'velib',
+        worldPath: [[-193, -55], [-172, -32], [-144, -17], [-124, -8], [-93, 3], [-76, 8], [-67, 3], [-47, -13], [-41, -23], [30, -79]],
+        startFrac: 0.6,
+        speed: 4.2,
+      },
+      {
+        type: 'sedan',
+        worldPath: [[71, 10], [47, -50], [35, -83], [14, -141]],
+        startFrac: 0.3,
+        speed: 5.6,
+        color: 0x6f242c,
+      },
+      {
+        type: 'sedan',
+        worldPath: [[213, -26], [175, -14], [104, 11]],
+        startFrac: 0.4,
+        speed: 6.2,
+        color: 0x385075,
+      },
     ],
     birdFlocks: [
       { cx: -28, cz: -4, rx: 34, rz: 24, baseY: 42, count: 6, speed: 0.26, dir: 1 },
@@ -692,14 +719,14 @@ export function createLivingWorld(scene) {
       // Visiteurs sous les 4 grands arcs du parvis
       { y: 0.14, speed: 1.45, pts: [[-24, -24], [24, -24], [24, 24], [-24, 24]] },
       { y: 0.14, speed: 1.35, pts: [[20, 20], [-20, 20], [-20, -20], [20, -20]] },
-      { y: 0.14, speed: 1.5, pts: [[-10, -78], [10, -78], [10, 78], [-10, 78]] },
-      { y: 0.14, speed: 1.4, pts: [[8, 70], [-8, 70], [-8, -70], [8, -70]] },
+      { y: 0.14, speed: 1.5, pts: [[-10, -78], [10, -78], [10, 56], [-10, 56]] },
+      { y: 0.14, speed: 1.4, pts: [[8, 54], [-8, 54], [-8, -70], [8, -70]] },
       // Promeneurs sur le Champ-de-Mars
-      { y: 0.12, speed: 1.45, pts: [[-42, 130], [-42, 380], [42, 380], [42, 130]] },
-      { y: 0.12, speed: 1.5, pts: [[40, 350], [40, 140], [-40, 140], [-40, 350]] },
+      { y: 0.12, speed: 1.45, pts: [[-30, 90], [-30, 298], [30, 298], [30, 90]] },
+      { y: 0.12, speed: 1.5, pts: [[28, 696], [28, 400], [-28, 400], [-28, 696]] },
       // Promeneurs dans les Jardins du Trocadéro
-      { y: 0.36, speed: 1.4, pts: [[-24, -374], [-24, -472], [-42, -472], [-42, -374]] },
-      { y: 0.36, speed: 1.35, pts: [[24, -472], [24, -374], [42, -374], [42, -472]] },
+      { y: 0.02, speed: 1.4, pts: [[-47, -408], [-47, -560], [-54, -560], [-54, -408]] },
+      { y: 0.02, speed: 1.35, pts: [[49, -560], [49, -408], [58, -408], [58, -560]] },
     ],
     vehicleSpecs: [
       // 100 % calés sur les VRAIES chaussées OSM rendues (Quai Jacques-Chirac, Av. de New-York, Pont d'Iéna, Suffren, Bourdonnais) !
@@ -1039,25 +1066,26 @@ export function createLivingWorld(scene) {
 
   // --- SECTEUR 6 : BASILIQUE DU SACRÉ-CŒUR & VILLAGE DE MONTMARTRE (-139, +90, -2591) ---
   const scSlopeY = (lx, lz) => getParisElevation(SACRE_COEUR_WORLD_POS.x + lx, SACRE_COEUR_WORLD_POS.z + lz) - SACRE_COEUR_WORLD_POS.y + 1.85;
+  const tertreY = () => TERTRE.y + 0.3;
   const updateSacreCoeurLife = createSectorLife({
     parentGroup: sacreCoeurLifeGroup,
     worldTrafficGroup: sacreCoeurWorldTrafficGroup,
     pedRoutes: [
       // Flâneurs & photographes sur le grand Parvis panoramique devant le Triple Portique
-      { y: 0.1, speed: 1.18, pts: [[-34, 52], [34, 52], [34, 68], [-34, 68]] },
-      { y: 0.1, speed: 1.24, pts: [[26, 65], [-26, 65], [-26, 54], [26, 54]] },
-      { y: 0.1, speed: 1.05, pts: [[-14, 50], [14, 50], [14, 69], [-14, 69]] },
+      { y: 0.1, speed: 1.18, pts: [[-26, 52], [30, 52], [30, 59], [-26, 59]] },
+      { y: 0.1, speed: 1.24, pts: [[26, 58], [-24, 58], [-24, 53], [26, 53]] },
+      { y: 0.1, speed: 1.05, pts: [[-14, 50], [14, 50], [14, 60], [-14, 60]] },
       // Visiteurs dans la Grande Nef vers la Mosaïque d'Or du Christ
       { y: 2.53, speed: 0.85, pts: [[-1.6, 26], [-1.6, -12], [1.6, -12], [1.6, 26]] },
       { y: 2.53, speed: 0.82, pts: [[-10.5, 22], [-10.5, -6], [-12.5, -6], [-12.5, 22]] },
       // Promeneurs sur les terrasses du Square Louise-Michel
-      { y: 0, yFn: scSlopeY, speed: 1.08, pts: [[-24, 96], [24, 96], [24, 102], [-24, 102]] },
-      { y: 0, yFn: scSlopeY, speed: 1.12, pts: [[-28, 134], [28, 134], [28, 140], [-28, 140]] },
-      { y: 0, yFn: (lx, lz) => getParisElevation(SACRE_COEUR_WORLD_POS.x + lx, SACRE_COEUR_WORLD_POS.z + lz) - SACRE_COEUR_WORLD_POS.y + 1.55, speed: 1.2, pts: [[-36, 214], [12, 214], [12, 224], [-36, 224]] },
+      { y: 0, yFn: scSlopeY, speed: 1.08, pts: [[-9, 128], [39, 128], [39, 132], [-9, 132]] },
+      { y: 0, yFn: scSlopeY, speed: 1.12, pts: [[-13, 162], [43, 162], [43, 167], [-13, 167]] },
+      { y: 0, yFn: (lx, lz) => getParisElevation(SACRE_COEUR_WORLD_POS.x + lx, SACRE_COEUR_WORLD_POS.z + lz) - SACRE_COEUR_WORLD_POS.y + 1.55, speed: 1.2, pts: [[-15, 230], [25, 230], [25, 240], [-15, 240]] },
       // Visiteurs & artistes déambulant sur la Place du Tertre (très animée !)
-      { y: 0.1, speed: 1.05, count: 4, pts: [[-122, 0.5], [-96, 0.5], [-96, 27.5], [-122, 27.5]] },
-      { y: 0.1, speed: 0.98, count: 4, pts: [[-98, 26.5], [-121, 26.5], [-121, 1.5], [-98, 1.5]] },
-      { y: 0.28, speed: 0.85, count: 4, pts: [[-116, 7.5], [-104, 7.5], [-104, 20.5], [-116, 20.5]] },
+      { y: 0, yFn: tertreY, speed: 1.05, count: 4, pts: [[-175, 12], [-149, 12], [-149, 39], [-175, 39]] },
+      { y: 0, yFn: tertreY, speed: 0.98, count: 4, pts: [[-151, 38], [-174, 38], [-174, 13], [-151, 13]] },
+      { y: 0, yFn: tertreY, speed: 0.85, count: 4, pts: [[-169, 19], [-157, 19], [-157, 32], [-169, 32]] },
     ],
     vehicleSpecs: [
       // Rue Tardieu / Rue d'Orsel en contrebas de la Butte (100 % OSM ways 5317 + 1440)
@@ -1085,22 +1113,45 @@ export function createLivingWorld(scene) {
   });
 
   // --- SECTEUR 7 : LE PANTHÉON & PLACE DU PANTHÉON (+102, +26, +1913) ---
+  // Tour réel de la place, dans le sens de circulation
+  const TOUR_PLACE_PANTHEON = [
+    [-37, 1874], [-9, 1928], [-13, 1938], [-5, 1947], [60, 1968], [88, 1977], [132, 1992], [159, 1895],
+    [164, 1879], [142, 1870], [95, 1854], [24, 1830], [17, 1846], [-37, 1874],
+  ];
   const updatePantheonLife = createSectorLife({
     parentGroup: pantheonLifeGroup,
+    worldTrafficGroup: pantheonTrafficGroup,
     pedRoutes: [
       // Étudiants & visiteurs sur la Place du Panthéon devant le Péristyle
       { y: 0.06, speed: 1.18, count: 3, pts: [[-66, -24], [-66, 24], [-86, 24], [-86, -24]] },
-      { y: 0.06, speed: 1.12, count: 3, pts: [[-105, -16], [-64, -16], [-64, -36], [-105, -36]] },
-      { y: 0.06, speed: 1.10, count: 3, pts: [[-105, 16], [-64, 16], [-64, 36], [-105, 36]] },
+      { y: 0.06, speed: 1.12, count: 3, pts: [[-88, -16], [-64, -16], [-64, -30], [-88, -30]] },
+      { y: 0.06, speed: 1.10, count: 3, pts: [[-88, 16], [-64, 16], [-64, 30], [-88, 30]] },
       // Visiteurs intérieurs admirant le Pendule de Foucault & les fresques de Puvis de Chavannes !
       { y: 2.42, speed: 0.78, count: 3, pts: [[-28, -5.5], [-8, -8.5], [14, -8.5], [14, 8.5], [-8, 8.5], [-28, 5.5]] },
       { y: 2.42, speed: 0.72, count: 2, pts: [[-8.5, -24], [8.5, -24], [8.5, -9], [-8.5, -9]] },
       { y: 2.42, speed: 0.72, count: 2, pts: [[-8.5, 9], [8.5, 9], [8.5, 24], [-8.5, 24]] },
     ],
     vehicleSpecs: [
-      { type: 'bus',   axis: 'x', fixed: -56, y: 0.14, dir: 1,  min: -62, max: 58, start: -40, speed: 6.4 },
-      { type: 'taxi',  axis: 'x', fixed: +56, y: 0.14, dir: -1, min: -62, max: 58, start: 34,  speed: 7.8, color: 0x1c222b },
-      { type: 'sedan', axis: 'z', fixed: +66, y: 0.14, dir: 1,  min: -52, max: 52, start: -30, speed: 7.2, color: 0x385075 },
+      {
+        type: 'taxi',
+        worldPath: TOUR_PLACE_PANTHEON,
+        startFrac: 0.1,
+        speed: 7.2,
+        color: 0x1c222b,
+      },
+      {
+        type: 'sedan',
+        worldPath: TOUR_PLACE_PANTHEON,
+        startFrac: 0.45,
+        speed: 6.8,
+        color: 0x385075,
+      },
+      {
+        type: 'velib',
+        worldPath: TOUR_PLACE_PANTHEON,
+        startFrac: 0.75,
+        speed: 4.6,
+      },
     ],
     birdFlocks: [
       { cx: 0, cz: 0, rx: 40, rz: 40, baseY: 86, count: 7, speed: 0.21, dir: 1 },
@@ -1142,6 +1193,9 @@ export function createLivingWorld(scene) {
     sacreCoeurLifeGroup.visible = activeMonumentId === 'sacre-coeur';
     sacreCoeurWorldTrafficGroup.visible = sacreCoeurLifeGroup.visible;
     pantheonLifeGroup.visible = activeMonumentId === 'pantheon';
+
+    eustacheTrafficGroup.visible = eustacheLifeGroup.visible;
+    pantheonTrafficGroup.visible = pantheonLifeGroup.visible;
 
     if (eustacheLifeGroup.visible) updateEustacheLife(clampedDt, elapsed);
     if (eiffelLifeGroup.visible) updateEiffelLife(clampedDt, elapsed);

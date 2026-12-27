@@ -1,9 +1,27 @@
 import * as THREE from 'three';
-import { buildSaintEustache } from './saint-eustache-arch.js';
+import { buildSaintEustache, SAINT_EUSTACHE_WORLD_POS, SAINT_EUSTACHE_ROT_Y } from './saint-eustache-arch.js';
+
+const COS_SE = Math.cos(SAINT_EUSTACHE_ROT_Y);
+const SIN_SE = Math.sin(SAINT_EUSTACHE_ROT_Y);
+
+/** Coordonnées monde -> repère de l'église (axe de la nef = X) */
+export function worldToSaintEustacheLocal(x, z) {
+  const dx = x - SAINT_EUSTACHE_WORLD_POS.x;
+  const dz = z - SAINT_EUSTACHE_WORLD_POS.z;
+  return { x: dx * COS_SE - dz * SIN_SE, z: dx * SIN_SE + dz * COS_SE };
+}
+
+function localToWorld(x, y, z) {
+  return new THREE.Vector3(
+    SAINT_EUSTACHE_WORLD_POS.x + x * COS_SE + z * SIN_SE,
+    y,
+    SAINT_EUSTACHE_WORLD_POS.z - x * SIN_SE + z * COS_SE
+  );
+}
 
 /**
  * ============================================================================
- * MONUMENT COMPLET #1 : ÉGLISE SAINT-EUSTACHE (Origine 0, 0, 0)
+ * MONUMENT COMPLET #1 : ÉGLISE SAINT-EUSTACHE (calée sur son plan réel)
  * Architecture intérieure/extérieure + Quartier des Halles + Lumières chaudes
  * + Prologue 360° & 7 Points d'Intérêt historiques.
  * ============================================================================
@@ -35,10 +53,10 @@ export const SAINT_EUSTACHE_POIS = [
     shortTitle: 'Façade Occidentale',
     era: '1754 – 1788 • Classicisme',
     location: 'Parvis Ouest • Rue du Jour',
-    markerPos: new THREE.Vector3(-51.4, 14.2, 0),
-    cameraPos: new THREE.Vector3(-82, 20, 15),
-    target: new THREE.Vector3(-46.5, 17.5, 0),
-    fpsPos: new THREE.Vector3(-64, 1.75, 4),
+    markerPos: localToWorld(-51.4, 14.2, 0),
+    cameraPos: localToWorld(-74, 27, 18),
+    target: localToWorld(-46.5, 17.5, 0),
+    fpsPos: localToWorld(-64, 1.75, 4),
     history:
       "Conçue au XVIIIe siècle par l'architecte Jean Hardouin-Mansart de Jouy pour remplacer une façade Renaissance menaçant ruine, cette façade monumentale tranche avec le reste de l'édifice par son pur style classique : deux ordres superposés — dorique au rez-de-chaussée, ionique à l'étage — couronnés d'un puissant fronton triangulaire.",
     anecdote:
@@ -50,10 +68,10 @@ export const SAINT_EUSTACHE_POIS = [
     shortTitle: 'Grande Nef (33,5 m)',
     era: '1532 – 1637 • Gothique & Renaissance',
     location: 'Vaisseau central • Intérieur',
-    markerPos: new THREE.Vector3(-16, 4.2, 0),
-    cameraPos: new THREE.Vector3(-36.5, 4.8, 0),
-    target: new THREE.Vector3(6, 17.5, 0),
-    fpsPos: new THREE.Vector3(-34.5, 2.15, 0),
+    markerPos: localToWorld(-16, 4.2, 0),
+    cameraPos: localToWorld(-36.5, 4.8, 0),
+    target: localToWorld(6, 17.5, 0),
+    fpsPos: localToWorld(-34.5, 2.15, 0),
     history:
       "Longue de 105 mètres et large de 43 mètres, l'église Saint-Eustache rivalise avec les plus grandes cathédrales. Elle réalise une synthèse unique à Paris : son plan en croix latine à doubles bas-côtés, ses arcs-boutants et ses voûtes sur croisées d'ogives culminant à 33,46 m sont gothiques, tandis que ses piliers fasciculés, pilastres corinthiens et clés pendantes célèbrent la Renaissance.",
     anecdote:
@@ -65,10 +83,10 @@ export const SAINT_EUSTACHE_POIS = [
     shortTitle: 'Grand Orgue (8 000 tuyaux)',
     era: '1854 / 1989 • Buffet Baltard & Van den Heuvel',
     location: 'Tribune Ouest • Au-dessus du portail',
-    markerPos: new THREE.Vector3(-40.2, 13.8, 0),
-    cameraPos: new THREE.Vector3(-20.5, 7.6, 0),
-    target: new THREE.Vector3(-42.5, 15.2, 0),
-    fpsPos: new THREE.Vector3(-25.5, 2.15, 0),
+    markerPos: localToWorld(-40.2, 13.8, 0),
+    cameraPos: localToWorld(-20.5, 7.6, 0),
+    target: localToWorld(-42.5, 15.2, 0),
+    fpsPos: localToWorld(-25.5, 2.15, 0),
     history:
       "Dressé sur sa tribune Renaissance au-dessus de l'entrée principale, le buffet monumental dessiné par Victor Baltard abrite depuis 1989 un instrument symphonique exceptionnel construit par le facteur néerlandais Jan van den Heuvel : 8 000 tuyaux, 101 jeux et 5 claviers, faisant de lui l'un des plus puissants orgues de France.",
     anecdote:
@@ -80,10 +98,10 @@ export const SAINT_EUSTACHE_POIS = [
     shortTitle: 'Chapelle de la Vierge',
     era: '1748 / 1804 • Jean-Baptiste Pigalle',
     location: 'Chapelle axiale • Fond de l’abside Est',
-    markerPos: new THREE.Vector3(48.8, 4.1, 0),
-    cameraPos: new THREE.Vector3(41.0, 3.6, 0),
-    target: new THREE.Vector3(51.5, 4.1, 0),
-    fpsPos: new THREE.Vector3(45.2, 2.15, 0),
+    markerPos: localToWorld(48.8, 4.1, 0),
+    cameraPos: localToWorld(41.0, 3.6, 0),
+    target: localToWorld(51.5, 4.1, 0),
+    fpsPos: localToWorld(45.2, 2.15, 0),
     history:
       "Située tout à l'est dans le prolongement du déambulatoire, la chapelle axiale néoclassique fut inaugurée par le pape Pie VII en décembre 1804. Ornée des fresques mariales de Thomas Couture sur ses murs latéraux, son grand retable corinthien à gloire dorée accueille la célèbre Vierge à l'Enfant en marbre blanc de Jean-Baptiste Pigalle.",
     anecdote:
@@ -95,10 +113,10 @@ export const SAINT_EUSTACHE_POIS = [
     shortTitle: 'Tombeau de Colbert',
     era: '1685 – 1687 • Le Brun & Coysevox',
     location: 'Déambulatoire Nord-Est',
-    markerPos: new THREE.Vector3(33.2, 3.6, -11.6),
-    cameraPos: new THREE.Vector3(30.4, 2.75, -11.2),
-    target: new THREE.Vector3(34.5, 2.4, -13.2),
-    fpsPos: new THREE.Vector3(30.8, 2.15, -11.4),
+    markerPos: localToWorld(33.2, 3.6, -11.6),
+    cameraPos: localToWorld(30.4, 2.75, -11.2),
+    target: localToWorld(34.5, 2.4, -13.2),
+    fpsPos: localToWorld(30.8, 2.15, -11.4),
     history:
       "Paroissien fidèle de Saint-Eustache, Jean-Baptiste Colbert, célèbre contrôleur général des finances de Louis XIV, repose dans ce monument funéraire baroque conçu par le Premier peintre du roi Charles Le Brun et sculpté dans le marbre par Antoine Coysevox et Jean-Baptiste Tuby.",
     anecdote:
@@ -110,10 +128,10 @@ export const SAINT_EUSTACHE_POIS = [
     shortTitle: 'Triptyque Keith Haring',
     era: '1990 • Art Contemporain',
     location: 'Chapelle Saint-Vincent-de-Paul • Bas-côté Nord',
-    markerPos: new THREE.Vector3(-14.0, 3.8, -16.1),
-    cameraPos: new THREE.Vector3(-14.0, 2.8, -12.6),
-    target: new THREE.Vector3(-14.0, 2.7, -17.5),
-    fpsPos: new THREE.Vector3(-14.0, 2.15, -13.5),
+    markerPos: localToWorld(-14.0, 3.8, -16.1),
+    cameraPos: localToWorld(-14.0, 2.8, -12.6),
+    target: localToWorld(-14.0, 2.7, -17.5),
+    fpsPos: localToWorld(-14.0, 2.15, -13.5),
     history:
       "Installé dans une chapelle latérale du bas-côté Nord, « La Vie du Christ » (1990) est un triptyque monumental en bronze patiné recouvert d'or blanc signé par l'artiste américain Keith Haring. Il illustre la tradition vivante de dialogue entre Saint-Eustache et la création contemporaine.",
     anecdote:
@@ -125,10 +143,10 @@ export const SAINT_EUSTACHE_POIS = [
     shortTitle: 'Transept Sud & Méridien',
     era: 'XVIIe siècle • Philippe de Champaigne',
     location: 'Bras Sud du Transept • Côté Jardin Nelson-Mandela',
-    markerPos: new THREE.Vector3(4.0, 4.2, 14.5),
-    cameraPos: new THREE.Vector3(4.0, 4.8, 3.5),
-    target: new THREE.Vector3(4.0, 14.2, 22.0),
-    fpsPos: new THREE.Vector3(4.0, 2.15, 7.5),
+    markerPos: localToWorld(4.0, 4.2, 14.5),
+    cameraPos: localToWorld(4.0, 4.8, 3.5),
+    target: localToWorld(4.0, 14.2, 22.0),
+    fpsPos: localToWorld(4.0, 2.15, 7.5),
     history:
       "Ouvert vers le Jardin Nelson-Mandela, le transept Sud impressionne par sa rosace flamboyante et son cadran solaire / méridien tourné vers le midi parisien. À l'Est, les verrières hautes du chœur, exécutées dès 1631 d'après les cartons de Philippe de Champaigne, baignent le sanctuaire d'une lumière polychrome éclatante.",
     anecdote:
@@ -166,7 +184,8 @@ export function buildSaintEustacheMonument(scene) {
   facadeUplight.position.set(-56, 7.5, 0);
   built.root.add(facadeUplight);
 
-  function getFloorHeightAt(x, z) {
+  function getFloorHeightAt(wx, wz) {
+    const { x, z } = worldToSaintEustacheLocal(wx, wz);
     const inNave = x > -46.5 && x < 26.5 && Math.abs(z) < 19.2;
     const inTransept = x > -2.5 && x < 10.5 && Math.abs(z) < 22.8;
     const inApse = x >= 26.0 && Math.hypot(x - 26, z) < 19.2;
@@ -227,8 +246,10 @@ export function buildSaintEustacheMonument(scene) {
     colliders: built.colliders,
     circleColliders: built.circleColliders,
     worldBounds: built.worldBounds,
-    fpsSpawnPos: new THREE.Vector3(-59, 1.75, 0),
-    fpsSpawnTarget: new THREE.Vector3(-30, 6.5, 0),
+    // Murs et limites sont dans le repère de l'église, tourné de 12°
+    collisionFrame: { x: SAINT_EUSTACHE_WORLD_POS.x, z: SAINT_EUSTACHE_WORLD_POS.z, rotY: SAINT_EUSTACHE_ROT_Y },
+    fpsSpawnPos: localToWorld(-59, 1.75, 0),
+    fpsSpawnTarget: localToWorld(-30, 6.5, 0),
     getFloorHeightAt,
     setLodLevel,
     introChapter: SAINT_EUSTACHE_INTRO,

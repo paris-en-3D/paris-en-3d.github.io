@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeStaticGroupByMaterial } from './perf-manager.js';
 import { buildOsmBuildingsGroup, buildOsmStreetsGroup, buildOsmWaterGroup } from './paris-osm.js';
+import { buildParisVoirieGroup } from './paris-voirie.js';
+import { weatherUniforms, WEATHER_PARS } from './meteo.js';
 import { buildBirHakeimComplex } from './monuments/bir-hakeim.js';
 import {
   MONUMENTS,
@@ -734,6 +736,10 @@ export function buildParisWorld(scene, osmAssets = null) {
       uSkyZenith: { value: new THREE.Color(0x4779a8) },
       uFogColor: { value: new THREE.Color(0xcfdce8) },
       uFogDensity: { value: 0.00018 },
+      uRefl: { value: null },
+      uReflMat: { value: new THREE.Matrix4() },
+      uReflOn: { value: 0 },
+      ...weatherUniforms,
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldPos;
@@ -753,6 +759,10 @@ export function buildParisWorld(scene, osmAssets = null) {
       uniform vec3 uSkyZenith;
       uniform vec3 uFogColor;
       uniform float uFogDensity;
+      uniform sampler2D uRefl;
+      uniform mat4 uReflMat;
+      uniform float uReflOn;
+      ${WEATHER_PARS}
 
       varying vec3 vWorldPos;
       varying vec2 vUv;
@@ -761,44 +771,93 @@ export function buildParisWorld(scene, osmAssets = null) {
         vec3 p = vWorldPos;
         float t = uTime;
         float camDist = length(cameraPosition - p);
-        float detailFade = 1.0 - smoothstep(180.0, 2400.0, camDist);
+        float detailFade = 1.0 - smoothstep(160.0, 1800.0, camDist);
 
-        float w1 = sin(p.x * 0.16 + p.z * 0.11 + t * 1.35) * cos(p.z * 0.14 - t * 1.05);
-        float w2 = sin(p.x * 0.38 - p.z * 0.27 + t * 2.1);
-        float nxW = cos(p.x * 0.16 + p.z * 0.11 + t * 1.35) * 0.042 + cos(p.x * 0.38 - p.z * 0.27 + t * 2.1) * 0.026;
-        float nzW = cos(p.x * 0.13 + p.z * 0.22 - t * 1.25) * 0.042 - cos(p.x * 0.38 - p.z * 0.27 + t * 2.1) * 0.024;
-        vec3 N = normalize(vec3(nxW * detailFade, 1.0, nzW * detailFade));
+        // 3 ondes organiques à directions obliques incommensurables (zéro motif périodique / zéro damier en vue aérienne)
+        float d1 = dot(p.xz, vec2(0.113, 0.071)) + t * 1.15;
+        float d2 = dot(p.xz, vec2(-0.187, 0.143)) - t * 1.48;
+        float d3 = dot(p.xz, vec2(0.311, -0.229)) + t * 2.05;
+        float w1 = sin(d1);
+        float w2 = sin(d2);
+        float w3 = sin(d3);
+        float nxW = (cos(d1) * 0.028 - cos(d2) * 0.022 + cos(d3) * 0.012) * detailFade;
+        float nzW = (cos(d1) * 0.018 + cos(d2) * 0.024 - cos(d3) * 0.011) * detailFade;
+        vec3 N = normalize(vec3(nxW, 1.0, nzW));
 
         vec3 V = normalize(cameraPosition - p);
         float NoV = max(dot(N, V), 0.0);
-        float fresnel = clamp(pow(1.0 - NoV, 3.2) * 0.85 + 0.06, 0.0, 1.0);
+        float fresnel = clamp(pow(1.0 - NoV, 3.2) * 0.82 + 0.06, 0.0, 1.0);
 
         vec3 R = reflect(-V, N);
         float rSky = clamp(R.y, 0.0, 1.0);
-        vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, pow(rSky, 0.65));
+        vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, pow(rSky, 0.68));
 
-        float edgeDist = 0.58 + 0.36 * sin(p.x * 0.018 - p.z * 0.014);
-        vec3 dayShallow = vec3(0.09, 0.24, 0.27);
-        vec3 dayDeep = vec3(0.07, 0.19, 0.26);
-        vec3 waterDay = mix(dayShallow, dayDeep, edgeDist) + vec3(0.015, 0.025, 0.025) * w1 * detailFade;
-        vec3 waterNight = vec3(0.018, 0.04, 0.065);
+        // Teinte ardoise parisienne soyeuse le jour, bleu nuit profond le soir
+        float toneVar = 0.5 + 0.5 * sin(dot(p.xz, vec2(0.009, -0.013)));
+        vec3 dayShallow = vec3(0.11, 0.23, 0.30);
+        vec3 dayDeep = vec3(0.08, 0.18, 0.27);
+        vec3 waterDay = mix(dayShallow, dayDeep, toneVar) + vec3(0.010, 0.016, 0.020) * (w1 * 0.6 + w2 * 0.4) * detailFade;
+        vec3 waterNight = vec3(0.018, 0.038, 0.068);
         vec3 waterBody = mix(waterDay, waterNight, uNightFactor);
 
         vec3 col = mix(waterBody, skyRefl, fresnel * 0.72);
 
+        // Ruban solaire soyeux strictement aligné vers le soleil couchant (jamais envahissant)
         vec3 L = normalize(uSunDir);
-        float sunVis = smoothstep(-0.04, 0.15, L.y);
-        float specPow = mix(115.0, 36.0, 1.0 - detailFade);
-        float spec = pow(max(dot(R, L), 0.0), specPow);
-        vec3 sunCol = mix(vec3(1.0, 0.68, 0.36), vec3(1.0, 0.96, 0.88), clamp(L.y * 2.6, 0.0, 1.0));
-        col += sunCol * spec * sunVis * 1.15 * (0.45 + 0.55 * detailFade);
+        float sunVis = smoothstep(-0.04, 0.12, L.y);
+        float sunsetGlow = smoothstep(0.0, 0.40, 1.0 - abs(L.y - 0.12) * 3.4) * sunVis;
+        float specSharp = pow(max(dot(R, L), 0.0), mix(145.0, 58.0, 1.0 - detailFade));
+        float specRibbon = pow(max(dot(R, L), 0.0), 38.0) * (0.72 + 0.28 * (0.5 + 0.5 * (w2 * 0.6 + w3 * 0.4)));
+        vec3 sunCol = mix(vec3(1.0, 0.65, 0.30), vec3(1.0, 0.95, 0.86), clamp(L.y * 2.6, 0.0, 1.0));
+        col += sunCol * specSharp * sunVis * 0.55 * (0.45 + 0.55 * detailFade);
+        col += vec3(1.0, 0.72, 0.34) * specRibbon * sunsetGlow * 0.44 * (0.45 + 0.55 * detailFade);
 
-        // Reflets chauds des réverbères parisiens le long des quais la nuit
-        float bankShimmer = (1.0 - edgeDist * 0.7) * uNightFactor * (0.45 + 0.55 * clamp(w1 + w2 * 0.5, 0.0, 1.0));
-        col += vec3(1.0, 0.68, 0.3) * bankShimmer * 0.42;
+        // Reflet nocturne des quais très doux, dépendant de l'angle rasant & atténué en altitude (zéro scintillement excessif)
+        float nearFade = 1.0 - smoothstep(180.0, 880.0, camDist);
+        float graze = pow(1.0 - NoV, 2.6);
+        float evening = clamp(uNightFactor + sunsetGlow * 0.35, 0.0, 1.0);
+        float softWave = 0.65 + 0.35 * (0.5 + 0.5 * (w1 * 0.55 + w2 * 0.45));
+        col += vec3(1.0, 0.72, 0.38) * evening * graze * nearFade * softWave * 0.10;
+
+        // Reflet de la ville la nuit (js/nuit.js) : image miroir ondulée, étirée vers le spectateur
+        if (uReflOn > 0.01) {
+          vec4 rc = uReflMat * vec4(p, 1.0);
+          vec2 ruv = rc.xy / rc.w;
+          float ride = 1.0 - smoothstep(60.0, 700.0, camDist);
+          vec2 g = p.xz + vec2(sin(p.z * 0.17 + t * 0.4), sin(p.x * 0.23 - t * 0.3)) * 2.6;
+          float r1 = sin(dot(g, vec2(0.93, 0.61)) + t * 2.3 + w1 * 1.7) * 0.6 + sin(dot(g, vec2(-1.7, 2.3)) + t * 3.1) * 0.4;
+          float r2 = sin(dot(g, vec2(-0.57, 1.21)) - t * 1.9 + w2 * 1.3) * 0.6 + sin(dot(g, vec2(2.9, 0.8)) - t * 2.7) * 0.4;
+          vec2 onde = vec2(r1 * 0.55 + w3 * 0.45, r2 * 0.6 + w2 * 0.4) * mix(0.0035, 0.011, ride);
+          float etire = mix(0.006, 0.020, ride);
+          vec3 refl = vec3(0.0);
+          for (int i = 0; i < 6; i++) {
+            float k = float(i) - 2.0;
+            vec2 q = ruv + onde * (0.7 + 0.18 * float(i)) + vec2(0.0, k * etire * (0.8 + 0.2 * r1));
+            refl += texture2D(uRefl, clamp(q, 0.002, 0.998)).rgb;
+          }
+          refl /= 6.0;
+          col = mix(col, waterBody * 0.55 + refl * (0.62 + 0.38 * fresnel) * 1.15, uReflOn);
+        }
+
+        // Ronds de pluie, visibles de près
+        if (uMeteo.x > 0.01 && camDist < 90.0) {
+          float ronds = 0.0;
+          for (int k = 0; k < 2; k++) {
+            vec2 g2 = p.xz * (k == 0 ? 0.9 : 1.45) + float(k) * 7.3;
+            vec2 cel = floor(g2);
+            float ph = fract(t * 1.1 + mHash(cel));
+            vec2 ctr = vec2(mHash(cel + 3.1), mHash(cel + 8.7)) * 0.5 + 0.25;
+            float r = length(fract(g2) - ctr) - ph * 0.34;
+            ronds += smoothstep(0.045, 0.0, abs(r)) * (1.0 - ph);
+          }
+          col += (pow(uFogColor, vec3(0.4545)) * 0.24 + 0.03) * ronds * uMeteo.x * aCielOuvert(p) * smoothstep(90.0, 20.0, camDist);
+        }
+        // Par temps couvert, l'eau prend la couleur du ciel
+        col = mix(col, pow(uFogColor, vec3(0.4545)) * (0.45 + 0.45 * fresnel), max(uMeteo.x, max(uMeteo.y, uMeteo.z)) * 0.62 * (1.0 - uReflOn));
 
         float fogFactor = clamp(1.0 - exp(-uFogDensity * uFogDensity * camDist * camDist), 0.0, 1.0);
-        col = mix(col, uFogColor, fogFactor);
+        col = mix(col, pow(uFogColor, vec3(0.4545)), fogFactor);
+        if (uMeteo.z > 0.01) col = mix(col, uBrumeCol, brumeSeine(p));
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -1329,28 +1388,19 @@ export function buildParisWorld(scene, osmAssets = null) {
     const slopeDip = 0.22 * THREE.MathUtils.smoothstep(rawElev, 0.20, 3.6);
     let elev = rawElev - 0.09 - slopeDip;
 
-    // Dépression locale à -0,38 m (avec transition 18 m) sous les dalles basses Saint-Eustache, Tour Eiffel & Palais Garnier
-    const eustRectD = Math.max(
-      Math.min(
-        Math.max(-144 - wx, wx - 140, -116 - wz, wz - 146),
-        Math.max(-20 - wx, wx - 92, -156 - wz, wz + 116)
-      ),
-      0
-    );
-    const eustBlend = 1.0 - THREE.MathUtils.smoothstep(eustRectD, 0, 18);
-
+    // Dépression locale à -0,38 m (avec transition 18 m) sous les dalles basses Tour Eiffel & Palais Garnier
     const edx = wx - tourEiffelCenter.x;
     const edz = wz - tourEiffelCenter.z;
     const elx = edx * cosEI + edz * sinEI;
     const elz = -edx * sinEI + edz * cosEI;
-    const eiffRectD = Math.max(Math.abs(elx) - 248, -648 - elz, elz - 895, 0);
+    const eiffRectD = Math.max(Math.abs(elx) - 92, -70 - elz, elz - 66, 0);
     const eiffBlend = 1.0 - THREE.MathUtils.smoothstep(eiffRectD, 0, 18);
 
     const { lx: glx, lz: glz } = toGarnierLocal(wx, wz);
     const garnierRectD = Math.max(Math.abs(glx - 6.5) - 46, -72 - glz, glz - 84, 0);
     const garnierBlend = 1.0 - THREE.MathUtils.smoothstep(garnierRectD, 0, 12);
 
-    const localDepress = Math.max(eustBlend, eiffBlend, garnierBlend);
+    const localDepress = Math.max(eiffBlend, garnierBlend);
     elev = THREE.MathUtils.lerp(elev, rawElev - 0.38, localDepress);
 
     // Plateau plat sous tout le Jardin des Plantes (annule la pente Sainte-Geneviève côté Ouest -> zéro percée beige)
@@ -1473,71 +1523,7 @@ export function buildParisWorld(scene, osmAssets = null) {
     // Bassin de l'Arsenal, Bassin de la Villette & tous les quais pierre 100 % OpenStreetMap 1:1 (2 Draw Calls !)
     const osmWater = buildOsmWaterGroup(osmAssets.waterBuf, { waterMat, matQuayStone });
     worldGroup.add(osmWater.group);
-
-    // 4 pylônes monumentaux de 17 m + Pégases ailés dorés + 14 candélabres Belle Époque du Pont Alexandre-III
-    // Calés au centimètre sur le vrai tablier OSM (way 14307 : (-2307.0, 47.5) -> (-2295.0, -101.5), halfW=9.2, parapet=±10.05 m)
-    const a3Ax = -2307.0;
-    const a3Az = 47.5;
-    const a3Bx = -2295.0;
-    const a3Bz = -101.5;
-    const a3Dx = a3Bx - a3Ax;
-    const a3Dz = a3Bz - a3Az;
-    const a3Len = Math.hypot(a3Dx, a3Dz) || 1;
-    const a3Ux = a3Dx / a3Len;
-    const a3Uz = a3Dz / a3Len;
-    const a3Nx = -a3Uz;
-    const a3Nz = a3Ux;
-    const a3Yaw = Math.atan2(a3Ux, a3Uz);
-    [
-      [a3Ax + a3Ux * 4.5 + a3Nx * 12.6, a3Az + a3Uz * 4.5 + a3Nz * 12.6, a3Yaw],
-      [a3Ax + a3Ux * 4.5 - a3Nx * 12.6, a3Az + a3Uz * 4.5 - a3Nz * 12.6, a3Yaw],
-      [a3Bx - a3Ux * 4.5 + a3Nx * 12.6, a3Bz - a3Uz * 4.5 + a3Nz * 12.6, a3Yaw + Math.PI],
-      [a3Bx - a3Ux * 4.5 - a3Nx * 12.6, a3Bz - a3Uz * 4.5 - a3Nz * 12.6, a3Yaw + Math.PI],
-    ].forEach(([px, pz, pyaw]) => {
-      const pg = new THREE.Group();
-      pg.position.set(px, 0, pz);
-      pg.rotation.y = pyaw;
-      // Socle rustique + fût cannelé 17 m + chapiteau corinthien + guirlandes dorées
-      const b0 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.8, 5.2), matBridgeStone);
-      b0.position.y = 1.9;
-      const shaft = new THREE.Mesh(new THREE.BoxGeometry(3.4, 11.8, 3.4), matParisWhite);
-      shaft.position.y = 9.6;
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.6, 4.4), matParisWhite);
-      cap.position.y = 16.0;
-      const frieze = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.9, 3.8), matGold);
-      frieze.position.y = 14.6;
-      // Pégase ailé cabré & Renommée en bronze doré (4,8 m au sommet du pylône !)
-      const pBody = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 3.2), matGold);
-      pBody.position.set(0, 18.2, 0.3);
-      pBody.rotation.x = -0.35;
-      const pNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.46, 1.7, 7), matGold);
-      pNeck.position.set(0, 19.6, 1.4);
-      pNeck.rotation.x = 0.45;
-      const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.4, 2.6), matGold);
-      wingL.position.set(-1.1, 19.6, -0.2);
-      wingL.rotation.set(-0.25, -0.35, 0.42);
-      const wingR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.4, 2.6), matGold);
-      wingR.position.set(1.1, 19.6, -0.2);
-      wingR.rotation.set(-0.25, 0.35, -0.42);
-      const fame = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 2.5, 8), matGold);
-      fame.position.set(0, 18.4, -1.2);
-      pg.add(b0, shaft, cap, frieze, pBody, pNeck, wingL, wingR, fame);
-      staticCityLandmarks.add(pg);
-    });
-    // 14 candélabres Art nouveau dorés posés exactement sur les 2 parapets en pierre du Pont Alexandre-III (±10,05 m)
-    for (let k = 1; k <= 7; k++) {
-      const t = k / 8;
-      const archY = 1.05 + Math.pow(Math.sin(t * Math.PI), 0.30) * 7.1;
-      [-10.05, 10.05].forEach((lat) => {
-        const lx = a3Ax + a3Dx * t + a3Nx * lat;
-        const lz = a3Az + a3Dz * t + a3Nz * lat;
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 4.2, 6), matPatinaCopper);
-        pole.position.set(lx, archY + 2.1, lz);
-        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), matGold);
-        globe.position.set(lx, archY + 4.4, lz);
-        staticCityLandmarks.add(pole, globe);
-      });
-    }
+    // Le Pont Alexandre-III est désormais modélisé en haute fidélité Belle Époque dans js/monuments/pont-alexandre-iii.js !
   } else {
   // Berges 3D rive droite & rive gauche (repli procédural sans paris-osm-water.bin)
   [-1, 1].forEach((sideSign) => {
@@ -1574,7 +1560,7 @@ export function buildParisWorld(scene, osmAssets = null) {
 
   // Île de la Cité (repli procédural)
   const citeRingPts = [
-    gpsToMeters(48.8577, 2.3396), // Pointe Ouest Vert-Galant
+    gpsToMeters(48.85745, 2.34065), // Pointe Ouest Vert-Galant (calée sur pont-neuf-hd.js)
     gpsToMeters(48.8567, 2.3411), // Pont-Neuf sud
     gpsToMeters(48.8550, 2.3426), // Quai des Orfèvres Ouest
     gpsToMeters(48.8537, 2.3451), // Quai des Orfèvres / Pont Saint-Michel
@@ -1618,13 +1604,13 @@ export function buildParisWorld(scene, osmAssets = null) {
     { name: 'Pont Notre-Dame',                ax:  246.9, az:  854.7, bx:  280.0, bz:  750.6, width: 19 },
     { name: 'Pont Saint-Michel',              ax:  -51.9, az: 1057.2, bx:   -4.6, bz: 1018.8, width: 22 },
     { name: 'Pont au Change',                 ax:  156.5, az:  698.8, bx:  106.0, bz:  791.5, width: 22 },
-    { name: 'Pont-Neuf',                      ax: -325.8, az:  798.1, bx: -191.7, bz:  558.4, width: 21 },
+    // Pont-Neuf modélisé en haute fidélité dans js/monuments/pont-neuf-hd.js
     { name: 'Pont des Arts',                  ax: -567.2, az:  621.4, bx: -519.1, bz:  477.7, width: 11, pedestrian: true, iron: true },
     { name: 'Pont du Carrousel',              ax: -914.4, az:  518.2, bx: -858.5, bz:  383.4, width: 22 },
-    { name: 'Pont Royal',                     ax: -1125.3, az: 425.8, bx: -1082.2, bz: 300.9, width: 17 },
+    // Pont Royal modélisé en haute fidélité dans js/monuments/pont-royal-hd.js
     { name: 'Passerelle Léopold-Sédar-Senghor', ax: -1516.0, az: 242.4, bx: -1455.6, bz: 114.9, width: 11, pedestrian: true, iron: true },
-    { name: 'Pont de la Concorde',            ax: -1817.3, az: -63.5, bx: -1900.7, bz:  68.9, width: 26 },
-    { name: 'Pont Alexandre-III',             ax: -2306.9, az:  47.4, bx: -2278.6, bz: -106.8, width: 40, ornate: true },
+    // Pont de la Concorde modélisé en haute fidélité dans js/monuments/pont-concorde-hd.js
+    // Pont Alexandre-III modélisé en haute fidélité dans js/monuments/pont-alexandre-iii.js
     { name: 'Pont des Invalides',             ax: -2528.8, az:  54.9, bx: -2541.9, bz: -93.6, width: 18 },
     { name: "Pont de l'Alma",                 ax: -3173.6, az:  65.3, bx: -3154.1, bz: -79.0, width: 26 },
     { name: 'Passerelle Debilly',             ax: -3483.8, az: 155.5, bx: -3548.9, bz:  31.1, width: 9, pedestrian: true, iron: true },
@@ -2563,7 +2549,7 @@ export function buildParisWorld(scene, osmAssets = null) {
   addCircularPlaza({ lat: 48.8343, lon: 2.3324, r: 62, ornament: 'lion' });          // Place Denfert-Rochereau
   addCircularPlaza({ lat: 48.8842, lon: 2.3702, r: 58, ornament: 'rotunda' });       // Stalingrad / Rotonde de la Villette
   addCircularPlaza({ lat: 48.8754, lon: 2.3198, r: 48, ornament: 'dome' });          // Place Saint-Augustin
-  addCircularPlaza({ lat: 48.8509, lon: 2.3335, r: 52, ornament: 'fountain' });      // Place Saint-Sulpice
+  cityPlaces.push({ x: -850, z: 1390, r: 44 }); // Place Saint-Sulpice (modélisée dans monuments/saint-sulpice.js)
   addCircularPlaza({ lat: 48.8696, lon: 2.2852, r: 44, ornament: 'fountain' });      // Place Victor-Hugo
   addCircularPlaza({ lat: 48.86914, lon: 2.34137, r: 54, ornament: 'brongniart' });    // Place de la Bourse (Palais Brongniart — calé OSM WAY 54657155)
   addCircularPlaza({ lat: 48.8782, lon: 2.2828, r: 56, ornament: 'fountain' });      // Place de la Porte-Maillot
@@ -3431,64 +3417,8 @@ export function buildParisWorld(scene, osmAssets = null) {
     staticCityLandmarks.add(mpGroup);
   }
 
-  // Église Saint-Sulpice (façade classique de Servandoni à double colonnade superposée & 2 tours asymétriques 73 m / 68 m)
-  {
-    const ssPos = gpsToMeters(48.8509, 2.3348);
-    const ssY = getParisElevation(ssPos.x, ssPos.z);
-    cityParks.push({ x: ssPos.x, z: ssPos.z, rx: 64, rz: 48 });
-    const ssG = new THREE.Group();
-    ssG.position.set(ssPos.x, ssY, ssPos.z);
-    // Grande nef classique, bas-côtés & toit à double pente
-    const ssBody = new THREE.Mesh(createTiledBoxGeo(88, 27, 46, 22), matMonumentFacade);
-    ssBody.position.set(28, 13.5, 0);
-    ssG.add(ssBody);
-    addMonumentGableRoof(ssG, 86, 8.5, 34, 28, 27, 0, matSlate, 'x');
-    const ssApse = new THREE.Mesh(createTiledCylGeo(16, 16, 25, 14, 22), matMonumentFacade);
-    ssApse.position.set(72, 12.5, 0);
-    const ssApseCap = new THREE.Mesh(new THREE.ConeGeometry(16.4, 7.5, 14), matSlate);
-    ssApseCap.position.set(72, 28.5, 0);
-    ssG.add(ssApse, ssApseCap);
-    // Double péristyle superposé de Servandoni (ordre dorique en bas, ionique à l'étage, loggia & balustrade !)
-    const ssPortico = new THREE.Mesh(new THREE.BoxGeometry(10, 31, 34), matParisWhite);
-    ssPortico.position.set(-15, 15.5, 0);
-    const ssCorniceMid = new THREE.Mesh(new THREE.BoxGeometry(13.5, 1.8, 48), matParisWhite);
-    ssCorniceMid.position.set(-17.5, 15.2, 0);
-    const ssCorniceTop = new THREE.Mesh(new THREE.BoxGeometry(13.8, 2.4, 48), matParisWhite);
-    ssCorniceTop.position.set(-17.5, 30.8, 0);
-    ssG.add(ssPortico, ssCorniceMid, ssCorniceTop);
-    for (let cz = -12; cz <= 12; cz += 4.0) {
-      const colLow = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.74, 13.5, 8), matParisWhite);
-      colLow.position.set(-22.2, 7.2, cz);
-      const colHigh = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.62, 13.5, 8), matParisWhite);
-      colHigh.position.set(-22.2, 22.8, cz);
-      ssG.add(colLow, colHigh);
-    }
-    // Tour Nord (73 m, achevée par Chalgrin : étage octogonal à colonnes + coupole) & Tour Sud (68 m, inachevée à couronnement plat)
-    [-20, 20].forEach((tz, ti) => {
-      const isNorth = ti === 0;
-      const baseT = new THREE.Mesh(new THREE.BoxGeometry(13.0, 48, 13.0), matMonumentFacade);
-      baseT.position.set(-15, 24, tz);
-      const midRing = new THREE.Mesh(new THREE.BoxGeometry(14.0, 1.6, 14.0), matParisWhite);
-      midRing.position.set(-15, 48.2, tz);
-      ssG.add(baseT, midRing);
-      if (isNorth) {
-        const oct1 = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.2, 13.5, 8), matParisWhite);
-        oct1.position.set(-15, 55.5, tz);
-        const oct2 = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.8, 8.5, 8), matParisWhite);
-        oct2.position.set(-15, 66.2, tz);
-        const capN = new THREE.Mesh(new THREE.SphereGeometry(4.2, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), matSlate);
-        capN.position.set(-15, 70.2, tz);
-        ssG.add(oct1, oct2, capN);
-      } else {
-        const topS = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 6.0, 18.5, 8), matLimestone);
-        topS.position.set(-15, 58.0, tz);
-        const flatRim = new THREE.Mesh(new THREE.CylinderGeometry(6.0, 6.0, 1.2, 8), matParisWhite);
-        flatRim.position.set(-15, 67.6, tz);
-        ssG.add(topS, flatRim);
-      }
-    });
-    staticCityLandmarks.add(ssG);
-  }
+  // Église Saint-Sulpice, sa place et sa fontaine : voir monuments/saint-sulpice.js
+  cityParks.push({ x: -741, z: 1380, rx: 66, rz: 44 });
 
   // Parc Monceau (grand parc vert arboré conformé au relief)
   const monceauPos = gpsToMeters(48.8794, 2.3088);
@@ -3673,71 +3603,19 @@ export function buildParisWorld(scene, osmAssets = null) {
       return m;
     };
 
-    // 1. Grande esplanade octogonale en granit clair (y = 0,28 m -> masque 100 % les voies OSM enchevêtrées à 0,06..0,22 m)
-    const octShape = new THREE.Shape();
-    const ox = 122;
-    const oz = 108;
-    const chamf = 34;
-    octShape.moveTo(-ox + chamf, -oz);
-    octShape.lineTo(ox - chamf, -oz);
-    octShape.lineTo(ox, -oz + chamf);
-    octShape.lineTo(ox, oz - chamf);
-    octShape.lineTo(ox - chamf, oz);
-    octShape.lineTo(-ox + chamf, oz);
-    octShape.lineTo(-ox, oz - chamf);
-    octShape.lineTo(-ox, -oz + chamf);
-    octShape.closePath();
-    const octGeo = new THREE.ExtrudeGeometry(octShape, { depth: 0.34, bevelEnabled: false });
-    octGeo.rotateX(Math.PI * 0.5);
-    const octPlaza = new THREE.Mesh(octGeo, matCTGranite);
-    octPlaza.position.y = 0.28;
-    octPlaza.receiveShadow = true;
-    concStatic.add(octPlaza);
-
-    // 2. Voirie périphérique parisienne ordonnée & symétrique (y = 0,305 m : anneau extérieur + 4 débouchés nets)
-    const addConcRoad = (w, d, x, z, ry = 0) => {
-      const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), matCTRoad);
-      r.position.set(x, 0.305, z);
-      if (ry) r.rotation.y = ry;
-      r.receiveShadow = true;
-      concStatic.add(r);
-    };
-    // Cadre routier propre ceinturant l'esplanade centrale (laissant l'Obélisque et les 2 Fontaines sur un grand îlot unifié)
-    addConcRoad(216, 15, 0, -96);   // Chaussée Nord (devant Crillon & Marine)
-    addConcRoad(216, 15, 0, 96);    // Chaussée Sud (côté Seine / Pont de la Concorde)
-    addConcRoad(15, 192, -108, 0);  // Chaussée Ouest (débouché Champs-Élysées)
-    addConcRoad(15, 192, 108, 0);   // Chaussée Est (devant la Grille des Tuileries)
-    // Anneau central circulaire propre autour de l'îlot de l'Obélisque (r = 25..36 m)
-    const obRingGeo = new THREE.RingGeometry(24.6, 35.8, 36);
-    obRingGeo.rotateX(-Math.PI * 0.5);
-    const obRing = new THREE.Mesh(obRingGeo, matCTRoad);
-    obRing.position.y = 0.312;
-    obRing.receiveShadow = true;
-    concStatic.add(obRing);
-    // Îlot central granit surélevé sous l'Obélisque & 2 îlots piétons sous les Fontaines Hittorff (affleurants à 0,32 m)
-    const obIsland = new THREE.Mesh(new THREE.CylinderGeometry(24.4, 24.8, 0.14, 32), matCTGranite);
-    obIsland.position.set(0, 0.32, 0);
-    obIsland.receiveShadow = true;
-    concStatic.add(obIsland);
-    [-54, 52].forEach((fz) => {
-      const fIsland = new THREE.Mesh(new THREE.CylinderGeometry(13.6, 14.0, 0.14, 24), matCTGranite);
-      fIsland.position.set(8, 0.32, fz);
-      fIsland.receiveShadow = true;
-      concStatic.add(fIsland);
+    // 1. La chaussée, les trottoirs et les passages piétons viennent de la carte réelle (paris-voirie.bin).
+    //    Ici, les trois îlots pavés de l'Obélisque et des deux fontaines, à leurs emplacements OpenStreetMap.
+    [[0, 19, 22], [1, -45, 14], [0, 83, 14]].forEach(([ix, iz, r]) => {
+      const island = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.3, 0.3, 36), matCTGranite);
+      island.position.set(ix, 0.14, iz);
+      island.receiveShadow = true;
+      concStatic.add(island);
     });
-    // 4 raccords routiers axiaux propres (Champs-Élysées Ouest, Rue Royale Nord, Pont de la Concorde Sud)
-    addConcRoad(76, 16, -72, 0);    // Axe Champs-Élysées -> Anneau Obélisque
-    addConcRoad(15, 64, 0, -66);    // Axe Rue Royale (entre Crillon & Marine)
-    addConcRoad(16, 64, 0, 66);     // Axe Pont de la Concorde
 
-    // 3. Balustrades octogonales & Fossés de Gabriel (parterres verts bordés de pierre aux 4 pans coupés)
+    // 3. Balustrades de Gabriel, en bordure de trottoir côté Champs-Élysées et côté Tuileries
     const balustradeSegs = [
-      [-86, -108, -22, -108], [22, -108, 86, -108],
-      [-86, 108, -22, 108],   [22, 108, 86, 108],
-      [-122, -74, -122, -22], [-122, 22, -122, 74],
-      [122, -74, 122, -22],   [122, 22, 122, 74],
-      [-122, -74, -86, -108], [86, -108, 122, -74],
-      [-122, 74, -86, 108],   [86, 108, 122, 74],
+      [-110, -86, -110, -4], [-110, 38, -110, 96],
+      [111, -112, 109, 2], [109, 36, 106, 150],
     ];
     for (const [x0, z0, x1, z1] of balustradeSegs) {
       const l = Math.hypot(x1 - x0, z1 - z0);
@@ -3745,28 +3623,20 @@ export function buildParisWorld(scene, osmAssets = null) {
       addCPart(new THREE.BoxGeometry(l, 1.15, 0.72), matCTStone, (x0 + x1) * 0.5, 0.86, (z0 + z1) * 0.5, 0, ang, 0);
       addCPart(new THREE.BoxGeometry(l + 0.2, 0.18, 0.96), matCTStone, (x0 + x1) * 0.5, 1.50, (z0 + z1) * 0.5, 0, ang, 0);
     }
-    // 4 pelouses géométriques des anciens fossés de Gabriel dans les angles de la place
-    [[-92, -82], [92, -82], [-92, 82], [92, 82]].forEach(([gx, gz]) => {
-      const lawn = new THREE.Mesh(new THREE.BoxGeometry(22, 0.14, 16), matCTLawn);
-      lawn.position.set(gx, 0.34, gz);
-      lawn.receiveShadow = true;
-      concStatic.add(lawn);
-    });
-
-    // 4. Jets d'eau écumeux & lueur dorée sur les 2 Fontaines de Hittorff (Nord z = -54, Sud z = +52)
-    [-54, 52].forEach((fz) => {
+    // 4. Jets d'eau écumeux & lueur dorée sur les 2 Fontaines de Hittorff (vraies positions : z = -45 et z = +83)
+    [-45, 83].forEach((fz) => {
       // Bassin d'eau ardoise raffiné + couronne de 8 jets blancs jaillissants
       const wDisk = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.2, 0.28, 24), matCTWater);
-      wDisk.position.set(8, 1.16, fz);
+      wDisk.position.set(0.5, 1.16, fz);
       wDisk.receiveShadow = true;
       concStatic.add(wDisk);
-      addCPart(new THREE.TorusGeometry(6.8, 0.22, 6, 20), matCTFoam, 8, 1.32, fz, Math.PI * 0.5, 0, 0);
-      addCPart(new THREE.CylinderGeometry(0.18, 0.65, 3.6, 8), matCTFoam, 8, 10.6, fz);
-      addCPart(new THREE.CylinderGeometry(3.2, 4.2, 0.45, 16), matCTFoam, 8, 5.1, fz);
-      addCPart(new THREE.TorusGeometry(4.5, 0.18, 6, 16), matConcordeWarmGlow, 8, 1.38, fz, Math.PI * 0.5, 0, 0);
+      addCPart(new THREE.TorusGeometry(6.8, 0.22, 6, 20), matCTFoam, 0.5, 1.32, fz, Math.PI * 0.5, 0, 0);
+      addCPart(new THREE.CylinderGeometry(0.18, 0.65, 3.6, 8), matCTFoam, 0.5, 10.6, fz);
+      addCPart(new THREE.CylinderGeometry(3.2, 4.2, 0.45, 16), matCTFoam, 0.5, 5.1, fz);
+      addCPart(new THREE.TorusGeometry(4.5, 0.18, 6, 16), matConcordeWarmGlow, 0.5, 1.38, fz, Math.PI * 0.5, 0, 0);
     });
     // Éclairage nocturne subtil au pied de l'Obélisque de Louxor & des colonnades Gabriel
-    addCPart(new THREE.TorusGeometry(8.2, 0.22, 6, 24), matConcordeWarmGlow, 0, 0.32, 0, Math.PI * 0.5, 0, 0);
+    addCPart(new THREE.TorusGeometry(8.2, 0.22, 6, 24), matConcordeWarmGlow, 0, 0.32, 19, Math.PI * 0.5, 0, 0);
     [-58, 58].forEach((gx) => {
       addCPart(new THREE.BoxGeometry(82, 0.55, 1.2), matConcordeWarmGlow, gx, 7.2, -162);
     });
@@ -3776,11 +3646,9 @@ export function buildParisWorld(scene, osmAssets = null) {
 
     // 5. 20 COLONNES ROSTRALES BRONZE & OR CEINTURANT LA PLACE (2 InstancedMesh)
     const rostralCoords = [
-      [-86, -104], [-44, -104], [44, -104], [86, -104],
-      [-86, 104],  [-44, 104],  [44, 104],  [86, 104],
-      [-118, -72], [-118, -28], [-118, 28], [-118, 72],
-      [118, -72],  [118, -28],  [118, 28],  [118, 72],
-      [-26, -34],  [26, -34],   [-26, 34],  [26, 34],
+      [-108, -84], [-108, -56], [-108, -30], [-108, -6], [-108, 40], [-108, 66], [-108, 92],
+      [109.5, -110], [109, -74], [108.5, -38], [108, 0], [107.5, 38], [107, 74], [106.5, 110], [106, 148],
+      [-16, 3], [16, 3], [-16, 35], [16, 35], [0, -8],
     ];
     const rPostGeo = new THREE.CylinderGeometry(0.24, 0.44, 7.2, 8);
     rPostGeo.translate(0, 3.6, 0);
@@ -3797,7 +3665,7 @@ export function buildParisWorld(scene, osmAssets = null) {
     const rGlobesInst = new THREE.InstancedMesh(rGlobeGeo, matConcordeRostralGlobe, rostralCoords.length);
     const cDummy = new THREE.Object3D();
     for (let i = 0; i < rostralCoords.length; i++) {
-      cDummy.position.set(rostralCoords[i][0], 0.28, rostralCoords[i][1]);
+      cDummy.position.set(rostralCoords[i][0], 0.1, rostralCoords[i][1]);
       cDummy.rotation.set(0, 0, 0);
       cDummy.scale.set(1, 1, 1);
       cDummy.updateMatrix();
@@ -3826,9 +3694,9 @@ export function buildParisWorld(scene, osmAssets = null) {
       return m;
     };
 
-    // 1. Socle du jardin à la française (804 × 214 m, vert olive parisien harmonisé) + Grande Allée sablée
-    const tBase = new THREE.Mesh(new THREE.BoxGeometry(804, 0.16, 214), matCTLawn);
-    tBase.position.set(0, 0.08, 0);
+    // 1. Socle du jardin à la française (688 × 214 m, de la Concorde à l'avenue du Général-Lemonnier, vert olive parisien harmonisé) + Grande Allée sablée
+    const tBase = new THREE.Mesh(new THREE.BoxGeometry(688, 0.16, 214), matCTLawn);
+    tBase.position.set(-60, 0.08, 0);
     tBase.receiveShadow = true;
     tuilStatic.add(tBase);
 
@@ -3838,19 +3706,19 @@ export function buildParisWorld(scene, osmAssets = null) {
       p.receiveShadow = true;
       tuilStatic.add(p);
     };
-    addTGravel(800, 26, 0, 0);         // Grande Allée centrale de Le Nôtre
-    addTGravel(780, 12, 0, -96);       // Terrasse des Feuillants (Nord, Rue de Rivoli)
-    addTGravel(780, 12, 0, 96);        // Terrasse du Bord-de-l'Eau (Sud, Seine)
+    addTGravel(684, 26, -60, 0);         // Grande Allée centrale de Le Nôtre
+    addTGravel(668, 12, -60, -96);       // Terrasse des Feuillants (Nord, Rue de Rivoli)
+    addTGravel(668, 12, -60, 96);        // Terrasse du Bord-de-l'Eau (Sud, Seine)
     addTGravel(12, 196, -275, 0);      // Esplanade Grand Bassin Octogonal
     addTGravel(10, 196, -75, 0);       // Allée transversale Ouest
-    addTGravel(10, 196, 85, 0);        // Allée transversale Est
-    addTGravel(14, 196, 235, 0);       // Esplanade Grand Bassin Rond
+    addTGravel(10, 196, 32, 0);        // Allée transversale Est
+    addTGravel(14, 196, 148, 0);       // Esplanade Grand Bassin Rond
     addTGravel(110, 110, -275, 0);     // Parvis autour du Grand Bassin Octogonal
-    addTGravel(92, 92, 235, 0);        // Parvis autour du Grand Bassin Rond
+    addTGravel(92, 92, 148, 0);        // Parvis autour du Grand Bassin Rond
 
     // Murs de soutènement & balustrades pierre des Terrasses Nord (Feuillants) & Sud (Bord-de-l'Eau)
     for (const tz of [-106, 106]) {
-      addTPart(new THREE.BoxGeometry(790, 1.35, 1.1), matCTStone, 0, 0.72, tz);
+      addTPart(new THREE.BoxGeometry(676, 1.35, 1.1), matCTStone, -60, 0.72, tz);
     }
     // Grille Royale & piliers d'entrée Ouest face à la Place de la Concorde (x = -396)
     [-22, 22].forEach((pz) => {
@@ -3877,19 +3745,19 @@ export function buildParisWorld(scene, osmAssets = null) {
     addTPart(new THREE.CylinderGeometry(0.45, 2.2, 6.2, 10), matCTFoam, -275, 3.9, 0);
     addTPart(new THREE.TorusGeometry(4.2, 0.25, 6, 16), matCTFoam, -275, 1.06, 0, Math.PI * 0.5, 0, 0);
 
-    // 3. GRAND BASSIN ROND (Est, x = +235, z = 0) + 4 PARTERRES FLEURIS LE NÔTRE
-    addTPart(new THREE.CylinderGeometry(24.5, 25.4, 0.9, 28), matCTStone, 235, 0.50, 0);
+    // 3. GRAND BASSIN ROND (Est, x = +148, z = 0) + 4 PARTERRES FLEURIS LE NÔTRE
+    addTPart(new THREE.CylinderGeometry(24.5, 25.4, 0.9, 28), matCTStone, 148, 0.50, 0);
     const rndWater = new THREE.Mesh(new THREE.CylinderGeometry(22.6, 22.6, 0.40, 28), matCTWater);
-    rndWater.position.set(235, 0.78, 0);
+    rndWater.position.set(148, 0.78, 0);
     rndWater.receiveShadow = true;
     tuilStatic.add(rndWater);
-    addTPart(new THREE.CylinderGeometry(0.38, 1.8, 5.2, 10), matCTFoam, 235, 3.4, 0);
+    addTPart(new THREE.CylinderGeometry(0.38, 1.8, 5.2, 10), matCTFoam, 148, 3.4, 0);
 
     // 4 grands parterres fleuris symétriques à la française (autour du Bassin Rond & côté Louvre, x = +155 & +325)
     const tFlowers = [matCTFlowerRose, matCTFlowerLav, matCTFlowerCream, matCTFlowerOchre];
-    [152, 328].forEach((px, pIdx) => {
+    [82, 224].forEach((px, pIdx) => {
       [-48, 48].forEach((pz, sIdx) => {
-        const bw = 96;
+        const bw = 84;
         const bd = 54;
         const lawn = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.16, bd), matCTLawnLight);
         lawn.position.set(px, 0.18, pz);
@@ -3940,8 +3808,8 @@ export function buildParisWorld(scene, osmAssets = null) {
     // 5. ~280 ARBRES DES BOSQUETS LE NÔTRE (2 InstancedMesh : troncs + houppiers 5 tons harmonisés)
     const tuilTrees = [];
     // Grilles denses des Grands Bosquets (Nord & Sud entre Grand Bassin Octogonal et Grand Bassin Rond)
-    for (let tx = -198; tx <= 98; tx += 15.5) {
-      if (Math.abs(tx + 75) < 9 || Math.abs(tx - 85) < 9) continue;
+    for (let tx = -198; tx <= 24; tx += 15.5) {
+      if (Math.abs(tx + 75) < 9) continue;
       for (const tz of [-82, -64, -46, -28, 28, 46, 64, 82]) {
         // Clairière de la Grande Roue des Tuileries (local -221, -108) dégagée !
         if (Math.hypot(tx + 221, tz + 108) < 42) continue;
@@ -3949,7 +3817,7 @@ export function buildParisWorld(scene, osmAssets = null) {
       }
     }
     // Doubles allées de marronniers sur les Terrasses Nord (Feuillants) & Sud (Bord-de-l'Eau)
-    for (let tx = -360; tx <= 370; tx += 22) {
+    for (let tx = -360; tx <= 274; tx += 22) {
       for (const tz of [-100, 100]) {
         if (Math.hypot(tx + 221, tz + 108) < 44) continue;
         if (tx < -280 && Math.abs(tz) > 95) continue; // Dégage Orangerie & Jeu de Paume
@@ -3957,7 +3825,7 @@ export function buildParisWorld(scene, osmAssets = null) {
       }
     }
     // Bosquets encadrant les parterres Est près du Louvre
-    for (let tx = 112; tx <= 378; tx += 19) {
+    for (let tx = 50; tx <= 270; tx += 19) {
       for (const tz of [-86, 86]) {
         tuilTrees.push({ x: tx, z: tz, s: 0.92, ci: (Math.abs(Math.round(tx)) + 2) % 5 });
       }
@@ -4002,7 +3870,7 @@ export function buildParisWorld(scene, osmAssets = null) {
 
     // 6. 24 LAMPADAIRES PARISIENS LE LONG DE LA GRANDE ALLÉE & DES 2 BASSINS (2 InstancedMesh)
     const tuilLanterns = [];
-    for (let lx = -355; lx <= 360; lx += 65) {
+    for (let lx = -355; lx <= 270; lx += 62.5) {
       tuilLanterns.push({ x: lx, z: -14.5 });
       tuilLanterns.push({ x: lx, z: 14.5 });
     }
@@ -4270,7 +4138,7 @@ export function buildParisWorld(scene, osmAssets = null) {
     const dz = pz - louvrePos.z;
     const lx = dx * cosLouvre - dz * sinLouvre;
     const lz = dx * sinLouvre + dz * cosLouvre;
-    return lx > -226 - margin && lx < 164 + margin && Math.abs(lz) < 126 + margin;
+    return lx > -470 - margin && lx < 222 + margin && lz > -146 - margin - (lx < 0 ? -lx * 0.075 : 0) && lz < 142 + margin;
   }
 
   const orsayPos = gpsToMeters(48.8600, 2.3266);
@@ -4725,9 +4593,7 @@ export function buildParisWorld(scene, osmAssets = null) {
       staticCityLandmarks.add(tcDrum, tcDome, tcLantern);
     }
 
-    // Statue équestre sculptée d'Henri IV au terre-plein du Pont-Neuf (48.8571° N, 2.3409° E)
-    const h4Pos = gpsToMeters(48.8571, 2.3409);
-    addEquestrianMonument(staticCityLandmarks, h4Pos.x, 0.2, h4Pos.z, -0.45, matParisWhite, matPatinaCopper, 1.12);
+    // Statue équestre d'Henri IV désormais modélisée en haute fidélité dans js/monuments/pont-neuf-hd.js !
   } else {
   // --- 1. POINTE OUEST : SQUARE DU VERT-GALANT, HENRI IV & PLACE DAUPHINE ---
   addIslandBox(citePts, 0, 0.08, 0, 56, 0.25, 34, 0.42, matParkLawn);
@@ -5336,6 +5202,7 @@ export function buildParisWorld(scene, osmAssets = null) {
     worldGroup.add(osmBldg.group);
     const osmStreets = buildOsmStreetsGroup(osmAssets.streetsBuf, { matMajorRoad: matRiverRoad, matBridgeStone });
     worldGroup.add(osmStreets.group);
+    if (osmAssets.voirieBuf) worldGroup.add(buildParisVoirieGroup(osmAssets.voirieBuf).group);
   }
 
   const bodyInstanced = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), matHaussLOD, count);
@@ -5985,7 +5852,7 @@ export function buildParisWorld(scene, osmAssets = null) {
       }
 
       case 'moulin-rouge': {
-        // Modélisé en haute fidélité avec ailes tournantes & enseigne néon lumineuse (section 6C ci-dessous)
+        // Modélisé en haute fidélité dans js/monuments/moulin-rouge-hd.js
         break;
       }
 
@@ -7338,28 +7205,7 @@ export function buildParisWorld(scene, osmAssets = null) {
       }
 
       case 'galeries-lafayette': {
-        // En mode OSM, le vrai îlot Galeries Lafayette Haussmann vient 100 % d'OSM (calé au cm sur Haussmann / Chaussée-d'Antin / Mogador) !
-        // On pose uniquement sa célèbre Coupole Art nouveau en vitrail bleu & or sur le vrai toit OSM !
-        if (!useOsmCity) {
-          g.rotation.y = 0.22;
-          const glBase = new THREE.Mesh(new THREE.BoxGeometry(84, 0.3, 66), matParkPath);
-          glBase.position.y = 0.14;
-          g.add(glBase);
-          addLODBox(g, 76, 24, 58, 0, 12, 0, matLimestone);
-          addLODBox(g, 74, 5.2, 56, 0, 26.6, 0, matSlate);
-        }
-        // Grande Coupole néo-byzantine Art nouveau (vitrail bleu/or à 10 nervures dorées culminant à 43 m sur le vrai toit OSM !)
-        addLODCyl(g, 14.5, 15.2, 5.2, 20, 0, 27.5, 0, matParisWhite);
-        const lafDome = new THREE.Mesh(new THREE.SphereGeometry(14.3, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), matGlassLOD);
-        lafDome.position.set(0, 30.0, 0);
-        g.add(lafDome);
-        for (let lr = 0; lr < 5; lr++) {
-          const lRib = new THREE.Mesh(new THREE.TorusGeometry(14.42, 0.28, 5, 22, Math.PI), matGold);
-          lRib.position.set(0, 30.0, 0);
-          lRib.rotation.y = (lr / 5) * Math.PI;
-          g.add(lRib);
-        }
-        addLODCyl(g, 1.3, 3.0, 6.0, 12, 0, 44.5, 0, matGold);
+        // Modélisé en haute fidélité (Coupole vitrail 1912, rotonde & terrasse) dans js/monuments/galeries-lafayette-hd.js
         break;
       }
 
@@ -8241,234 +8087,7 @@ export function buildParisWorld(scene, osmAssets = null) {
   }
   updateTuileriesWheel(0);
 
-  /**
-   * ==========================================================================
-   * 6C. LE MOULIN ROUGE HD (82 BOULEVARD DE CLICHY — PLACE BLANCHE, 1889)
-   * Calé 1:1 sur la vraie façade Sud-Sud-Ouest OSM (bldg#23185 : -959.5,-2311 -> -900.5,-2290, rot -0.342 rad)
-   * Façade Belle Époque cramoisie, marquise illuminée, enseigne néon « MOULIN ROUGE »,
-   * tour rouge à galerie blanche & 4 GRANDES AILES ROUGES TOURNANTES ANIMÉES !
-   * ==========================================================================
-   */
-  const moulinRoot = new THREE.Group();
-  moulinRoot.name = 'MoulinRougeHD';
-  const MR_X = -930.0;
-  const MR_Z = -2300.5;
-  const MR_BASE_Y = getParisElevation(MR_X, MR_Z);
-  moulinRoot.position.set(MR_X, MR_BASE_Y, MR_Z);
-  moulinRoot.rotation.y = -Math.atan2(21.0, 59.0); // -0.342 rad : parfaitement parallèle au Boulevard de Clichy !
-  worldGroup.add(moulinRoot);
-
-  function createMoulinSignTexture() {
-    const c = document.createElement('canvas');
-    c.width = 1024;
-    c.height = 256;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#3c060c';
-    ctx.fillRect(0, 0, 1024, 256);
-
-    // Cadre doré lumineux Belle Époque
-    ctx.strokeStyle = '#ffd670';
-    ctx.lineWidth = 10;
-    ctx.strokeRect(12, 12, 1000, 232);
-    ctx.strokeStyle = '#ff3640';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(24, 24, 976, 208);
-
-    // Rangées d'ampoules chaudes sur les bords haut & bas
-    for (let bx = 44; bx <= 980; bx += 36) {
-      for (const by of [38, 218]) {
-        ctx.fillStyle = '#fff3c4';
-        ctx.beginPath();
-        ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // Typographie mythique néon rouge & contour doré « MOULIN ROUGE »
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 104px Georgia, "Times New Roman", serif';
-    ctx.shadowColor = '#ff1c28';
-    ctx.shadowBlur = 24;
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = '#ffd67a';
-    ctx.strokeText('MOULIN ROUGE', 512, 126);
-    ctx.fillStyle = '#ff2836';
-    ctx.fillText('MOULIN ROUGE', 512, 126);
-
-    ctx.shadowBlur = 6;
-    ctx.font = '600 28px Georgia, serif';
-    ctx.fillStyle = '#ffe4a3';
-    ctx.fillText('★  BAL  •  CABARET  •  FRENCH CANCAN  •  DEPUIS 1889  ★', 512, 186);
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    return tex;
-  }
-
-  const matMrCrimson = new THREE.MeshStandardMaterial({ color: 0x8d111a, roughness: 0.48, metalness: 0.12 });
-  const matMrDarkRed = new THREE.MeshStandardMaterial({ color: 0x520910, roughness: 0.54, metalness: 0.15 });
-  const matMrCream = new THREE.MeshStandardMaterial({ color: 0xf1e8d6, roughness: 0.72, metalness: 0.04 });
-  const matMrGold = new THREE.MeshStandardMaterial({ color: 0xe6be5c, roughness: 0.36, metalness: 0.42 });
-  const matMrBulb = new THREE.MeshStandardMaterial({
-    color: 0xfff8de,
-    emissive: new THREE.Color(0xffcf6e),
-    emissiveIntensity: 0.42,
-    roughness: 0.18,
-  });
-  const matMrLobby = new THREE.MeshStandardMaterial({
-    color: 0xffd699,
-    emissive: new THREE.Color(0xff9e3d),
-    emissiveIntensity: 0.45,
-    roughness: 0.22,
-  });
-  const mrSignTex = createMoulinSignTexture();
-  const matMrSign = new THREE.MeshStandardMaterial({
-    map: mrSignTex,
-    emissiveMap: mrSignTex,
-    emissive: new THREE.Color(0xffffff),
-    emissiveIntensity: 0.55,
-    roughness: 0.3,
-  });
-
-  const mrStatic = new THREE.Group();
-  const addMrBox = (w, h, d, x, y, z, mat, rx = 0, ry = 0, rz = 0) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-    m.position.set(x, y, z);
-    if (rx || ry || rz) m.rotation.set(rx, ry, rz);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    mrStatic.add(m);
-    return m;
-  };
-  const addMrCyl = (rt, rb, h, segs, x, y, z, mat, rx = 0, ry = 0, rz = 0) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, segs), mat);
-    m.position.set(x, y, z);
-    if (rx || ry || rz) m.rotation.set(rx, ry, rz);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    mrStatic.add(m);
-    return m;
-  };
-
-  // 1. Façade Belle Époque cramoisie & pierre crème plaquée proprement sur la vraie façade OSM (34 m × 19,8 m)
-  addMrBox(34.0, 19.8, 1.4, 0, 9.9, 0.25, matMrCrimson);
-  // Bandeau supérieur en pierre parisienne claire & corniche dorée s'intégrant dans l'alignement Haussmann
-  addMrBox(34.4, 7.6, 1.52, 0, 15.8, 0.28, matMrCream);
-  addMrBox(35.0, 0.65, 1.85, 0, 19.75, 0.42, matMrGold);
-  addMrBox(34.8, 0.55, 1.75, 0, 11.95, 0.4, matMrGold);
-  // 6 pilastres cannelés encadrant la façade + 5 baies hautes éclairées
-  for (let i = 0; i < 6; i++) {
-    const px = -15.2 + i * 6.08;
-    addMrBox(0.95, 19.6, 0.55, px, 9.8, 1.02, matMrGold);
-    if (i < 5) {
-      const wx = px + 3.04;
-      addMrBox(2.8, 3.6, 0.25, wx, 15.6, 1.06, matMrLobby);
-      addMrBox(3.15, 0.32, 0.42, wx, 17.55, 1.12, matMrGold);
-      addMrBox(3.15, 0.28, 0.38, wx, 13.7, 1.12, matMrGold);
-    }
-  }
-
-  // 2. Entrée vitrée illuminée, tapis rouge sur le trottoir & affiches Toulouse-Lautrec
-  addMrBox(16.0, 4.5, 0.45, 0, 2.25, 0.96, matMrLobby);
-  addMrBox(10.5, 0.08, 3.4, 0, 0.06, 2.6, matMrCrimson); // Tapis rouge sur le trottoir Place Blanche
-  for (const ax of [-12.2, -9.2, 9.2, 12.2]) {
-    addMrBox(1.85, 2.85, 0.22, ax, 2.3, 1.04, matMrGold);
-    addMrBox(1.55, 2.5, 0.26, ax, 2.3, 1.06, matMrLobby);
-  }
-
-  // 3. Grande marquise Belle Époque en encorbellement sur le trottoir (z = +0,9..+3,4 m) + guirlande d'ampoules !
-  addMrBox(29.0, 1.55, 2.8, 0, 5.45, 2.15, matMrDarkRed);
-  addMrBox(29.5, 0.32, 3.05, 0, 6.28, 2.2, matMrGold);
-  addMrBox(29.4, 0.24, 3.0, 0, 4.65, 2.18, matMrGold);
-  for (let bx = -13.8; bx <= 13.8; bx += 1.38) {
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 7, 6), matMrBulb);
-    bulb.position.set(bx, 5.45, 3.62);
-    mrStatic.add(bulb);
-  }
-
-  // 4. ENSEIGNE LUMINEUSE GÉANTE « MOULIN ROUGE » (22 m × 4,8 m au-dessus de la marquise !)
-  addMrBox(22.4, 5.0, 0.55, 0, 9.15, 1.25, matMrDarkRed);
-  const signPlane = new THREE.Mesh(new THREE.PlaneGeometry(21.8, 4.6), matMrSign);
-  signPlane.position.set(0, 9.15, 1.56);
-  mrStatic.add(signPlane);
-
-  // 5. TOUR ROUGE EMBLÉMATIQUE DU MOULIN (posée sur la toiture Place Blanche, y = 19,6..34,2 m)
-  const TOWER_Z = -1.1;
-  // Socle carré & galerie circulaire blanche à balustrade
-  addMrBox(10.8, 1.8, 10.8, 0, 20.4, TOWER_Z, matMrCream);
-  addMrCyl(5.6, 5.9, 1.15, 16, 0, 21.7, TOWER_Z, matMrCream);
-  addMrCyl(5.75, 5.75, 0.24, 16, 0, 22.35, TOWER_Z, matMrGold);
-  // Fût tronconique rouge carmin du moulin + 8 nervures néon verticales
-  addMrCyl(3.05, 4.45, 10.6, 16, 0, 27.3, TOWER_Z, matMoulinNeonRed);
-  for (let r = 0; r < 8; r++) {
-    const a = (r / 8) * Math.PI * 2;
-    addMrBox(0.24, 10.4, 0.24, Math.cos(a) * 3.85, 27.3, TOWER_Z + Math.sin(a) * 3.85, matMrGold, 0, -a, 0);
-  }
-  // Balcon supérieur doré + calotte conique ardoise + girouette dorée
-  addMrCyl(3.55, 3.25, 0.65, 16, 0, 32.7, TOWER_Z, matMrGold);
-  const mrCap = new THREE.Mesh(new THREE.ConeGeometry(3.55, 3.8, 16), matSlate);
-  mrCap.position.set(0, 34.85, TOWER_Z);
-  mrCap.castShadow = true;
-  mrStatic.add(mrCap);
-  addMrCyl(0.08, 0.14, 1.9, 6, 0, 37.5, TOWER_Z, matMrGold);
-
-  mergeStaticGroupByMaterial(mrStatic);
-  moulinRoot.add(mrStatic);
-
-  // 6. QUATRE GRANDES AILES ROUGES À CLAIRE-VOIE ANIMÉES (Ø 19,6 m, néons & ampoules tournants !)
-  const moulinSailsRotor = new THREE.Group();
-  moulinSailsRotor.position.set(0, 27.2, TOWER_Z + 4.35);
-  moulinRoot.add(moulinSailsRotor);
-
-  // Moyeu central doré + arbre d'entraînement
-  const mrHubShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 2.1, 12), matMrGold);
-  mrHubShaft.rotation.x = Math.PI * 0.5;
-  mrHubShaft.position.z = -0.65;
-  moulinSailsRotor.add(mrHubShaft);
-  const mrHubCap = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 10), matMrBulb);
-  mrHubCap.position.z = 0.45;
-  moulinSailsRotor.add(mrHubCap);
-
-  for (let b = 0; b < 4; b++) {
-    const blade = new THREE.Group();
-    blade.rotation.z = (b * Math.PI) * 0.5 + Math.PI * 0.25;
-
-    // Grande vergue centrale (longeron principal de 9,8 m)
-    const spar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 9.8, 0.36), matMrGold);
-    spar.position.set(0, 4.9, 0);
-    blade.add(spar);
-
-    // Cadre latéral rouge néon de l'aile à claire-voie (largeur 2,4 m, de y = 1,8 m à 9,7 m)
-    for (const bx of [-1.18, 1.18]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 7.9, 0.28), matMoulinNeonRed);
-      rail.position.set(bx, 5.75, -0.05);
-      blade.add(rail);
-    }
-    // 8 barreaux blancs transversaux + 2 lisses rouges intérieures + rangée d'ampoules lumineuses !
-    for (let k = 0; k < 8; k++) {
-      const by = 2.0 + k * 1.08;
-      const rung = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.22, 0.22), matMrCream);
-      rung.position.set(0, by, -0.08);
-      blade.add(rung);
-      if (k % 2 === 0) {
-        for (const lx of [-1.18, 1.18]) {
-          const lb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 5), matMrBulb);
-          lb.position.set(lx, by, 0.16);
-          blade.add(lb);
-        }
-      }
-    }
-    // Traverses rouges longitudinales donnant la silhouette rouge vif iconique
-    for (const bx of [-0.62, 0.62]) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 7.7, 0.18), matMoulinNeonRed);
-      strip.position.set(bx, 5.75, -0.1);
-      blade.add(strip);
-    }
-    moulinSailsRotor.add(blade);
-  }
-  mergeStaticGroupByMaterial(moulinSailsRotor);
+  // Le Moulin Rouge HD est désormais modélisé en module autonome dans js/monuments/moulin-rouge-hd.js !
 
   const dayHoriz = new THREE.Color(0xa6c4db);
   const nightHoriz = new THREE.Color(0x0c1628);
@@ -8489,10 +8108,6 @@ export function buildParisWorld(scene, osmAssets = null) {
     matBoatSearchlight.emissiveIntensity = 0.35 + nightFactor * 2.6;
     matGothicStainedGlass.emissiveIntensity = 0.24 + nightFactor * 1.35;
     matMoulinNeonRed.emissiveIntensity = 0.38 + nightFactor * 1.85;
-    matMrBulb.emissiveIntensity = 0.42 + nightFactor * 2.4;
-    matMrLobby.emissiveIntensity = 0.35 + nightFactor * 1.8;
-    matMrSign.emissiveIntensity = 0.45 + nightFactor * 1.65;
-    moulinSailsRotor.rotation.z -= clampedDt * 0.28;
     const cityWindowGlow = Math.max(0, (nightFactor - 0.14) / 0.86) * 0.95;
     matHaussLOD.emissiveIntensity = cityWindowGlow;
     if (osmWallsMat) osmWallsMat.emissiveIntensity = cityWindowGlow;

@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { mergeStaticGroupByMaterial } from '../perf-manager.js';
 import { getParisElevation } from '../paris-data.js';
+import { ARBRES } from './arbres-quartiers.js';
+import { buildArbres } from './arbres.js';
 
 /**
  * ============================================================================
  * MONUMENT COMPLET #6 : BASILIQUE DU SACRÉ-CŒUR DE MONTMARTRE (ÉCHELLE 1:1)
  * Chef-d'œuvre romano-byzantin de Paul Abadie (1875 – 1914) au sommet de Paris
- * Position GPS : 48.8867° N, 2.3431° E -> (-139, +90, -2591)
+ * Position GPS : 48.8867° N, 2.3431° E -> (-144,5 ; +90 ; -2597)
  * Axes locaux :
  *   +Z = Sud  (Triple Portique, Parvis, Square Louise-Michel & Funiculaire)
  *   -Z = Nord (Chœur, Chevet à absidioles & Campanile 84 m de la Savoyarde)
@@ -15,7 +17,10 @@ import { getParisElevation } from '../paris-data.js';
  * ============================================================================
  */
 
-export const SACRE_COEUR_WORLD_POS = new THREE.Vector3(-139, 90, -2591);
+export const SACRE_COEUR_WORLD_POS = new THREE.Vector3(-144.5, 90, -2597); // calé sur l'emprise OSM (way 23762981)
+
+/** Place du Tertre à sa vraie place, dans le repère de la basilique (décor construit autour de -110, 14) */
+export const TERTRE = { x: -162.5, y: -3.4, z: 26, rotY: -0.21 };
 export const SACRE_COEUR_ROT_Y = 0;
 
 export function sacreCoeurLocalToWorld(lx, ly, lz) {
@@ -1784,147 +1789,67 @@ export function buildSacreCoeurMonument(scene) {
   // 3. ENVIRONNEMENT MONTMARTRE : PARVIS, SQUARE LOUISE-MICHEL, FUNICULAIRE & TERTRE
   // ==========================================================================
 
-  // --- A. GRAND PARVIS DU SACRÉ-CŒUR (lx = -46..+46, lz = +44..+72, ly = 0.05) ---
-  addBox(envGroup, 94.0, 5.2, 34.0, matCobble, 0, -2.55, 56.0, 0, 0, 0, false, true);
-  // Esplanade pavée entourant la basilique sur les 4 côtés (Plateau sommital ly = 0)
-  addBox(envGroup, 108.0, 4.6, 118.0, matCobble, -2.0, -2.35, -4.0, 0, 0, 0, false, true);
+  // Axe du square Louise-Michel, légèrement à l'est de celui de la basilique
+  const SQX = 12;
 
-  // Mur de soutènement panoramique Sud du Parvis (lz = +72.5) + balustrade pierre + jumelles panoramiques
-  addBox(envGroup, 94.0, 10.5, 2.2, matTravSculpt, 0, -4.9, 72.5);
-  addBox(envGroup, 94.6, 1.05, 0.85, matTravertine, 0, 0.55, 72.6);
+  // --- A. GRAND PARVIS DU SACRÉ-CŒUR (lx = -46..+46, lz = +44..+72, ly = 0.05) ---
+  addBox(envGroup, 74.0, 5.2, 22.0, matCobble, 6, -2.6, 50.0, 0, 0, 0, false, true);
+  // Esplanade pavée entourant la basilique sur les 4 côtés (Plateau sommital ly = 0)
+  addBox(envGroup, 84.0, 4.6, 90.0, matCobble, 12.0, -2.35, 0.0, 0, 0, 0, false, true);
+  addBox(envGroup, 34.0, 4.6, 12.0, matCobble, -1.0, -2.36, -50.0, 0, 0, 0, false, true);
+
+  // Mur de soutènement panoramique entre la rue haute et la rue du Cardinal-Dubois + balustrade pierre
+  addBox(envGroup, 66.0, 10.5, 2.2, matTravSculpt, SQX, -5.2, 74.0);
+  addBox(envGroup, 66.6, 1.05, 0.85, matTravertine, SQX, 0.55, 74.1);
   // Ouvertures latérales pour les grands escaliers courbes vers Square Louise-Michel
   [-24, 24].forEach((bx) => {
-    addCyl(envGroup, 0.14, 0.22, 1.35, 8, matBronzePatina, bx, 0.72, 71.2, 0, 0, 0, false, true);
-    addBox(envGroup, 0.42, 0.22, 0.62, matBronzePatina, bx, 1.48, 71.3, 0.14, 0, 0, false, true);
+    addCyl(envGroup, 0.14, 0.22, 1.35, 8, matBronzePatina, SQX + bx, 0.72, 72.6, 0, 0, 0, false, true);
+    addBox(envGroup, 0.42, 0.22, 0.62, matBronzePatina, SQX + bx, 1.48, 72.7, 0.14, 0, 0, false, true);
   });
 
   // --- B. SQUARE LOUISE-MICHEL EN GRADINS, FONTAINES & PELOUSES ÉPOUSANT LA BUTTE ---
-  // Pelouse continue sculptée suivant localGroundY(lx, lz) + 1.15 m AVEC jupes de soutènement pierre (-18 m, zéro vide !)
-  function buildHillsideLawnMesh() {
-    const segX = 18;
-    const segZ = 24;
-    const xMin = -54;
-    const xMax = 54;
-    const zMin = 73;
-    const zMax = 216;
-    const positions = [];
-    const uvs = [];
-    const indices = [];
-
-    for (let iz = 0; iz <= segZ; iz++) {
-      const tz = iz / segZ;
-      const lz = THREE.MathUtils.lerp(zMin, zMax, tz);
-      for (let ix = 0; ix <= segX; ix++) {
-        const tx = ix / segX;
-        const lx = THREE.MathUtils.lerp(xMin, xMax, tx);
-        const y = localGroundY(lx, lz) + 1.15;
-        positions.push(lx, y, lz);
-        uvs.push(tx * 4, tz * 6);
-      }
-    }
-    const stride = segX + 1;
-    for (let iz = 0; iz < segZ; iz++) {
-      for (let ix = 0; ix < segX; ix++) {
-        const a = iz * stride + ix;
-        const b = a + 1;
-        const c = (iz + 1) * stride + ix;
-        const d = c + 1;
-        indices.push(a, c, b, b, c, d);
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, matLawn);
-    mesh.receiveShadow = true;
-    envGroup.add(mesh);
-
-    // Murs de soutènement périphériques en pierre enfouis à -18 m sous la pelouse (Ouest, Est & Sud -> zéro vide !)
-    const skirtPos = [];
-    const skirtUv = [];
-    const skirtIdx = [];
-    let sv = 0;
-    const addSkirtStrip = (pts) => {
-      for (let i = 0; i < pts.length - 1; i++) {
-        const [x0, z0] = pts[i];
-        const [x1, z1] = pts[i + 1];
-        const y0 = localGroundY(x0, z0) + 1.18;
-        const y1 = localGroundY(x1, z1) + 1.18;
-        skirtPos.push(x0, y0, z0, x1, y1, z1, x0, y0 - 18.0, z0, x1, y1 - 18.0, z1);
-        skirtUv.push(0, 1, 1, 1, 0, 0, 1, 0);
-        skirtIdx.push(sv, sv + 2, sv + 1, sv + 1, sv + 2, sv + 3);
-        skirtIdx.push(sv, sv + 1, sv + 2, sv + 1, sv + 3, sv + 2);
-        sv += 4;
-      }
-    };
-    const eastPts = [];
-    const westPts = [];
-    for (let iz = 0; iz <= segZ; iz++) {
-      const lz = THREE.MathUtils.lerp(zMin, zMax, iz / segZ);
-      eastPts.push([xMax, lz]);
-      westPts.push([xMin, lz]);
-    }
-    const southPts = [];
-    for (let ix = 0; ix <= segX; ix++) {
-      southPts.push([THREE.MathUtils.lerp(xMin, xMax, ix / segX), zMax]);
-    }
-    addSkirtStrip(eastPts);
-    addSkirtStrip(westPts);
-    addSkirtStrip(southPts);
-
-    const skirtGeo = new THREE.BufferGeometry();
-    skirtGeo.setAttribute('position', new THREE.Float32BufferAttribute(skirtPos, 3));
-    skirtGeo.setAttribute('uv', new THREE.Float32BufferAttribute(skirtUv, 2));
-    skirtGeo.setIndex(skirtIdx);
-    skirtGeo.computeVertexNormals();
-    const skirtMesh = new THREE.Mesh(skirtGeo, matTravSculpt);
-    skirtMesh.receiveShadow = true;
-    envGroup.add(skirtMesh);
-  }
-  buildHillsideLawnMesh();
-
+  // Les pelouses et bosquets viennent de la carte réelle (paris-voirie.bin) ; ici, seulement les gradins et escaliers.
   // 4 Terrasses monumentales en cascade de Square Louise-Michel + Bassins & Fontaines + Escaliers doubles
+  // Dalle à fleur de pente côté butte, mur de soutènement côté ville
   const slmTiers = [
-    { zCenter: 96,  w: 62, d: 20, yTop: localGroundY(0, 96) + 1.75,  hasFountain: true,  basinR: 7.2 },
-    { zCenter: 134, w: 68, d: 22, yTop: localGroundY(0, 134) + 1.85, hasFountain: true,  basinR: 8.6 },
-    { zCenter: 174, w: 74, d: 22, yTop: localGroundY(0, 174) + 1.95, hasFountain: true,  basinR: 7.8 },
-    { zCenter: 218, w: 122, d: 34, yTop: localGroundY(0, 218) + 1.45, hasFountain: false, basinR: 0 }, // Place Saint-Pierre
-  ];
+    { zCenter: 124, w: 50, d: 20, hasFountain: true, basinR: 6.4 },
+    { zCenter: 158, w: 56, d: 22, hasFountain: true, basinR: 7.6 },
+    { zCenter: 194, w: 60, d: 22, hasFountain: true, basinR: 7.2 },
+    { zCenter: 236, w: 46, d: 18, hasFountain: false, basinR: 0 }, // Place Saint-Pierre
+  ].map((t) => ({ ...t, yTop: localGroundY(SQX, t.zCenter - t.d * 0.5) + 0.15 }));
 
   slmTiers.forEach((tier, idx) => {
     const wallH = 26.0;
     // Dalle pavée sur profond massif de soutènement Château-Landon ancré jusqu'au pied de pente
-    addBox(envGroup, tier.w, wallH, tier.d, matTravSculpt, 0, tier.yTop - wallH * 0.5, tier.zCenter);
-    addBox(envGroup, tier.w - 0.8, 0.3, tier.d - 0.8, matCobble, 0, tier.yTop + 0.1, tier.zCenter, 0, 0, 0, false, true);
+    addBox(envGroup, tier.w, wallH, tier.d, matTravSculpt, SQX, tier.yTop - wallH * 0.5, tier.zCenter);
+    addBox(envGroup, tier.w - 0.8, 0.3, tier.d - 0.8, matCobble, SQX, tier.yTop + 0.1, tier.zCenter, 0, 0, 0, false, true);
     // Balustrade panoramique en pierre au bord Sud de chaque terrasse
     if (idx < 3) {
-      addBox(envGroup, tier.w, 1.05, 0.8, matTravertine, 0, tier.yTop + 0.58, tier.zCenter + tier.d * 0.5 - 0.5);
+      addBox(envGroup, tier.w, 1.05, 0.8, matTravertine, SQX, tier.yTop + 0.58, tier.zCenter + tier.d * 0.5 - 0.5);
     }
     // Bassin-fontaine monumental & mur de grotte à cascades
     if (tier.hasFountain) {
-      addCyl(envGroup, tier.basinR + 0.85, tier.basinR + 1.0, 1.0, 22, matTravertine, 0, tier.yTop + 0.55, tier.zCenter - 1.5);
-      addCyl(envGroup, tier.basinR, tier.basinR, 0.65, 22, matWater, 0, tier.yTop + 0.72, tier.zCenter - 1.5, 0, 0, 0, false, true);
+      addCyl(envGroup, tier.basinR + 0.85, tier.basinR + 1.0, 1.0, 22, matTravertine, SQX, tier.yTop + 0.55, tier.zCenter - 1.5);
+      addCyl(envGroup, tier.basinR, tier.basinR, 0.65, 22, matWater, SQX, tier.yTop + 0.72, tier.zCenter - 1.5, 0, 0, 0, false, true);
       // Vasque sculptée centrale jaillissante
-      addCyl(envGroup, 1.25, 1.65, 2.2, 12, matTravSculpt, 0, tier.yTop + 1.45, tier.zCenter - 1.5);
-      addCyl(envGroup, 2.4, 0.85, 0.55, 14, matTravertine, 0, tier.yTop + 2.65, tier.zCenter - 1.5);
-      addCyl(envGroup, 0.45, 0.75, 1.6, 8, matWater, 0, tier.yTop + 3.4, tier.zCenter - 1.5, 0, 0, 0, false, false);
+      addCyl(envGroup, 1.25, 1.65, 2.2, 12, matTravSculpt, SQX, tier.yTop + 1.45, tier.zCenter - 1.5);
+      addCyl(envGroup, 2.4, 0.85, 0.55, 14, matTravertine, SQX, tier.yTop + 2.65, tier.zCenter - 1.5);
+      addCyl(envGroup, 0.45, 0.75, 1.6, 8, matWater, SQX, tier.yTop + 3.4, tier.zCenter - 1.5, 0, 0, 0, false, false);
     }
   });
 
   // Grands Escaliers Doubles Symétriques reliant le Parvis jusqu'à la Place Saint-Pierre
   const stairLinks = [
-    { z0: 72,  y0: 0.05, z1: 87,  y1: slmTiers[0].yTop + 0.2, xAbs: 22 },
-    { z0: 105, y0: slmTiers[0].yTop + 0.2, z1: 124, y1: slmTiers[1].yTop + 0.2, xAbs: 28 },
-    { z0: 144, y0: slmTiers[1].yTop + 0.2, z1: 164, y1: slmTiers[2].yTop + 0.2, xAbs: 31 },
-    { z0: 184, y0: slmTiers[2].yTop + 0.2, z1: 203, y1: slmTiers[3].yTop + 0.2, xAbs: 26 },
+    { z0: 75, y0: 0.05, z1: 90, y1: localGroundY(SQX, 90) + 0.12, xAbs: 22 },
+    { z0: 134, y0: slmTiers[0].yTop + 0.2, z1: 148, y1: slmTiers[1].yTop + 0.2, xAbs: 20 },
+    { z0: 169, y0: slmTiers[1].yTop + 0.2, z1: 184, y1: slmTiers[2].yTop + 0.2, xAbs: 22 },
+    { z0: 205, y0: slmTiers[2].yTop + 0.2, z1: 227, y1: slmTiers[3].yTop + 0.2, xAbs: 24 },
   ];
   stairLinks.forEach((st) => {
     const steps = 14;
     const dz = (st.z1 - st.z0) / steps;
     const dy = (st.y1 - st.y0) / steps;
-    [-st.xAbs, st.xAbs].forEach((sx) => {
+    [SQX - st.xAbs, SQX + st.xAbs].forEach((sx) => {
       for (let i = 0; i < steps; i++) {
         const mz = st.z0 + (i + 0.5) * dz;
         const my = st.y0 + (i + 0.5) * dy;
@@ -1941,8 +1866,8 @@ export function buildSacreCoeurMonument(scene) {
   });
 
   // --- C. LE CARROUSEL DE MONTMARTRE (Place Saint-Pierre, pied du Square Louise-Michel) ---
-  const carX = 24.0;
-  const carZ = 216.0;
+  const carX = 14.5;
+  const carZ = 235.5;
   const carY = slmTiers[3].yTop + 0.25;
   addCyl(envGroup, 6.2, 6.5, 0.8, 18, matTravSculpt, carX, carY + 0.4, carZ);
   addCyl(envGroup, 1.4, 1.6, 5.2, 14, matGold, carX, carY + 3.4, carZ);
@@ -1971,10 +1896,10 @@ export function buildSacreCoeurMonument(scene) {
   mergeStaticGroupByMaterial(carouselSpinner);
   dynamicGroup.add(carouselSpinner);
 
-  // --- D. LE FUNICULAIRE DE MONTMARTRE & L'ESCALIER DE LA RUE FOYATIER (lx = -65..-47) ---
-  const funX = -51.5;
-  const funZTop = 64.0;
-  const funZBot = 214.0;
+  // --- D. LE FUNICULAIRE DE MONTMARTRE & L'ESCALIER DE LA RUE FOYATIER (tracé réel, lx = -45..-31) ---
+  const funX = -31;
+  const funZTop = 124.0;
+  const funZBot = 222.0;
   function funTrackY(u) {
     const lz = THREE.MathUtils.lerp(funZTop, funZBot, u);
     return localGroundY(funX, lz) + 2.35;
@@ -2005,7 +1930,7 @@ export function buildSacreCoeurMonument(scene) {
     }
   }
 
-  // Station Haute (Rue du Cardinal-Dubois, lz = +61) & Station Basse (Place Saint-Pierre, lz = +218)
+  // Station Haute (Rue du Cardinal-Dubois, lz = +120) & Station Basse (Place Saint-Pierre, lz = +226)
   [
     { z: funZTop - 3.5, y: funTrackY(0) },
     { z: funZBot + 4.5, y: funTrackY(1) },
@@ -2016,11 +1941,11 @@ export function buildSacreCoeurMonument(scene) {
     addBox(envGroup, 11.8, 0.55, 0.6, matRatpJade, funX, st.y + 4.85, st.z + 5.4);
   });
 
-  // Escalier célèbre de la Rue Foyatier (222 marches longeant le Funiculaire à lx = -61.5)
-  const foyX = -61.5;
+  // Escalier célèbre de la Rue Foyatier (222 marches longeant le Funiculaire à l'ouest)
+  const foyX = -45;
   for (let s = 0; s < 36; s++) {
     const u = (s + 0.5) / 36;
-    const fz = THREE.MathUtils.lerp(funZTop + 2, funZBot + 2, u);
+    const fz = THREE.MathUtils.lerp(funZTop - 6, funZBot, u);
     const fy = localGroundY(foyX, fz) + 1.35;
     addBox(envGroup, 6.2, 16.0, 4.4, matCobble, foyX, fy - 8.0, fz, 0, 0, 0, false, true);
     if (s % 4 === 0) {
@@ -2048,174 +1973,77 @@ export function buildSacreCoeurMonument(scene) {
   const funCabinWest = createFunicularCabin(-1.55);
   const funCabinEast = createFunicularCabin(1.55);
 
-  // --- E. ÉGLISE SAINT-PIERRE DE MONTMARTRE & LA PLACE DU TERTRE ANIMÉE (Côté Ouest, lx = -138..-58) ---
-  // Plateforme pavée sommitale solidement ancrée englobant Saint-Pierre & Place du Tertre
-  addBox(envGroup, 84.0, 14.0, 84.0, matCobble, -98.0, -6.95, 10.0, 0, 0, 0, false, true);
+  // --- E. ÉGLISE SAINT-PIERRE DE MONTMARTRE & LA PLACE DU TERTRE ANIMÉE (Côté Ouest) ---
 
-  // Église Saint-Pierre de Montmartre (XIIe siècle — architecture romane sculptée, lx = -72, lz = +22)
-  const spX = -72.0;
-  const spZ = 22.0;
-  addBox(envGroup, 16.5, 12.2, 28.0, matTravSculpt, spX, 6.1, spZ);
-  addMesh(envGroup, new THREE.CylinderGeometry(8.8, 8.8, 28.4, 3), matSlate, spX, 16.4, spZ, -Math.PI * 0.5, 0, 0);
+  // Église Saint-Pierre de Montmartre (XIIe siècle — architecture romane sculptée)
+  const spX = 0;
+  const spZ = 0;
+  const spGroup = new THREE.Group();
+  // Calée sur l'emprise OSM (way 23884336) : 53 m de long, chevet à l'est
+  spGroup.position.set(-75.2, 0, 6.5);
+  spGroup.rotation.y = -Math.PI * 0.5 - 0.05;
+  spGroup.scale.set(1.25, 1, 1.5);
+  envGroup.add(spGroup);
+  addBox(spGroup, 16.5, 12.2, 28.0, matTravSculpt, spX, 6.1, spZ);
+  addMesh(spGroup, new THREE.CylinderGeometry(8.8, 8.8, 28.4, 3), matSlate, spX, 16.4, spZ, -Math.PI * 0.5, 0, 0);
   // Abside semi-circulaire romane au Nord + contreforts + baies plein cintre + portail Ouest sculpté vers la Place du Tertre
-  addCyl(envGroup, 6.2, 6.4, 10.5, 16, matTravSculpt, spX, 5.25, spZ - 14.2);
-  addMesh(envGroup, new THREE.ConeGeometry(6.5, 4.2, 16), matSlate, spX, 12.6, spZ - 14.2);
+  addCyl(spGroup, 6.2, 6.4, 10.5, 16, matTravSculpt, spX, 5.25, spZ - 14.2);
+  addMesh(spGroup, new THREE.ConeGeometry(6.5, 4.2, 16), matSlate, spX, 12.6, spZ - 14.2);
   [-10, -2, 6, 12].forEach((oz) => {
-    addBox(envGroup, 1.35, 11.8, 1.4, matTravertine, spX - 8.4, 5.9, spZ + oz);
-    addBox(envGroup, 1.35, 11.8, 1.4, matTravertine, spX + 8.4, 5.9, spZ + oz);
+    addBox(spGroup, 1.35, 11.8, 1.4, matTravertine, spX - 8.4, 5.9, spZ + oz);
+    addBox(spGroup, 1.35, 11.8, 1.4, matTravertine, spX + 8.4, 5.9, spZ + oz);
     if (oz < 10) {
-      addBox(envGroup, 0.3, 4.4, 2.2, matWindowExt, spX - 8.32, 7.6, spZ + oz + 4.0, 0, 0, 0, false, false);
-      addBox(envGroup, 0.3, 4.4, 2.2, matWindowExt, spX + 8.32, 7.6, spZ + oz + 4.0, 0, 0, 0, false, false);
+      addBox(spGroup, 0.3, 4.4, 2.2, matWindowExt, spX - 8.32, 7.6, spZ + oz + 4.0, 0, 0, 0, false, false);
+      addBox(spGroup, 0.3, 4.4, 2.2, matWindowExt, spX + 8.32, 7.6, spZ + oz + 4.0, 0, 0, 0, false, false);
     }
   });
   // Portail roman Sud de Saint-Pierre + rose haute
-  addBox(envGroup, 3.6, 5.4, 0.55, matOak, spX, 2.7, spZ + 14.15);
-  addMesh(envGroup, new THREE.TorusGeometry(1.9, 0.28, 8, 16, Math.PI), matTravertine, spX, 5.4, spZ + 14.25);
-  addMesh(envGroup, new THREE.TorusGeometry(2.1, 0.26, 8, 18), matTravertine, spX, 9.6, spZ + 14.25);
-  addCyl(envGroup, 1.9, 1.9, 0.35, 16, matWindowExt, spX, 9.6, spZ + 14.1, Math.PI * 0.5, 0, 0, false, false);
+  addBox(spGroup, 3.6, 5.4, 0.55, matOak, spX, 2.7, spZ + 14.15);
+  addMesh(spGroup, new THREE.TorusGeometry(1.9, 0.28, 8, 16, Math.PI), matTravertine, spX, 5.4, spZ + 14.25);
+  addMesh(spGroup, new THREE.TorusGeometry(2.1, 0.26, 8, 18), matTravertine, spX, 9.6, spZ + 14.25);
+  addCyl(spGroup, 1.9, 1.9, 0.35, 16, matWindowExt, spX, 9.6, spZ + 14.1, Math.PI * 0.5, 0, 0, false, false);
   // Clocher carré roman de Saint-Pierre avec abat-sons & horloge
-  addBox(envGroup, 7.2, 21.5, 7.2, matTravSculpt, spX - 5.2, 10.75, spZ - 8.2);
+  addBox(spGroup, 7.2, 21.5, 7.2, matTravSculpt, spX - 5.2, 10.75, spZ - 8.2);
   [0, Math.PI * 0.5, Math.PI, -Math.PI * 0.5].forEach((rot) => {
-    addBox(envGroup, 2.2, 4.2, 0.35, matOak, spX - 5.2 + Math.sin(rot) * 3.62, 17.6, spZ - 8.2 + Math.cos(rot) * 3.62, 0, rot, 0, false, false);
+    addBox(spGroup, 2.2, 4.2, 0.35, matOak, spX - 5.2 + Math.sin(rot) * 3.62, 17.6, spZ - 8.2 + Math.cos(rot) * 3.62, 0, rot, 0, false, false);
   });
-  addMesh(envGroup, new THREE.ConeGeometry(5.2, 6.8, 4), matSlate, spX - 5.2, 24.9, spZ - 8.2, 0, Math.PI * 0.25, 0);
-  // Jardin du Calvaire verdoyant & grille en fer forgé au Nord de Saint-Pierre
-  addBox(envGroup, 20.0, 0.4, 18.0, matLawn, spX, 0.18, spZ - 26.0, 0, 0, 0, false, true);
-  addBox(envGroup, 20.4, 1.35, 0.25, matIron, spX, 0.85, spZ - 17.0, 0, 0, 0, false, false);
-  addBox(envGroup, 0.25, 1.35, 18.4, matIron, spX - 10.1, 0.85, spZ - 26.0, 0, 0, 0, false, false);
+  addMesh(spGroup, new THREE.ConeGeometry(5.2, 6.8, 4), matSlate, spX - 5.2, 24.9, spZ - 8.2, 0, Math.PI * 0.25, 0);
 
-  // Maisons & Bistrots colorés de Montmartre : ANCRAGE EXACT SUR LA PENTE localGroundY (ZÉRO BÂTIMENT DANS LE VIDE !)
-  function addMontmartreHouse(x, z, w, h, d, rotY = 0, styleIdx = 0, awningSide = 0, signSpec = null) {
-    const gy = localGroundY(x, z);
-    const yBase = gy - 0.35; // Suit fidèlement le dénivelé réel de la butte jusqu'au pied de la colline !
-    const wallMat = styleIdx % 3 === 0 ? matVillageWall : styleIdx % 3 === 1 ? matVillageOchre : matVillageRose;
-    const roofMat = styleIdx % 2 === 0 ? matSlate : matTerracotta;
+  // Les maisons, les rues et les escaliers de Montmartre viennent de la carte réelle.
 
-    const grp = new THREE.Group();
-    grp.position.set(x, yBase, z);
-    grp.rotation.y = rotY;
-    // Fondation en pierre enfouie à -18 m dans le versant (garantie 100 % ancrée sur les pentes fortes !)
-    addBox(grp, w, 18.0, d, matTravShadow, 0, -9.0, 0, 0, 0, 0, false, true);
-    // Corps de maison montmartroise
-    addBox(grp, w, h, d, wallMat, 0, h * 0.5, 0);
-    // Toit mansardé / pentu + cheminées parisiennes
-    addBox(grp, w + 0.5, 2.8, d + 0.5, roofMat, 0, h + 1.4, 0);
-    addBox(grp, 1.1, 2.4, 1.1, matTravSculpt, -w * 0.28, h + 3.4, 0, 0, 0, 0, false, false);
-    addBox(grp, 1.1, 2.2, 1.1, matTravSculpt, w * 0.25, h + 3.3, 0, 0, 0, 0, false, false);
-    // Store banne de bistrot profond + poteaux + jardinières fleuries
-    if (awningSide !== 0) {
-      const awnMat = styleIdx % 2 === 0 ? matAwningRed : matAwningGreen;
-      const az = awningSide * (d * 0.5 + 1.7);
-      addBox(grp, w * 0.88, 0.26, 3.4, awnMat, 0, 3.55, az, awningSide * 0.22, 0, 0);
-      addBox(grp, w * 0.88, 0.42, 0.16, matAwningCream, 0, 3.02, awningSide * (d * 0.5 + 3.3), 0, 0, 0, false, false);
-      [-w * 0.38, 0, w * 0.38].forEach((px) => {
-        addCyl(grp, 0.055, 0.065, 3.15, 6, matIron, px, 1.58, awningSide * (d * 0.5 + 3.15), 0, 0, 0, false, false);
-      });
-      // Jardinière de géraniums rouges le long de la terrasse
-      addBox(grp, w * 0.72, 0.52, 0.58, matOak, 0, 0.35, awningSide * (d * 0.5 + 3.55), 0, 0, 0, false, true);
-      addBox(grp, w * 0.68, 0.34, 0.46, matLawn, 0, 0.72, awningSide * (d * 0.5 + 3.55), 0, 0, 0, false, false);
-      addBox(grp, w * 0.58, 0.22, 0.34, matAwningRed, 0, 0.92, awningSide * (d * 0.5 + 3.55), 0, 0, 0, false, false);
-    }
-    // Enseigne historique peinte au-dessus du store de bistrot (La Mère Catherine, Au Cadet de Gascogne…)
-    if (signSpec && awningSide !== 0) {
-      const signMat = new THREE.MeshStandardMaterial({
-        map: createBistroSignTexture(signSpec.title, signSpec.sub, signSpec.bg, '#f2cc6e'),
-        roughness: 0.45,
-      });
-      addBox(grp, Math.min(w * 0.78, 8.6), 1.45, 0.22, signMat, 0, 4.65, awningSide * (d * 0.5 + 0.16), 0, awningSide > 0 ? 0 : Math.PI, 0, false, false);
-    }
-    envGroup.add(grp);
-  }
-
-  // Couronne de maisons & bistrots célèbres entourant la Place du Tertre
-  addMontmartreHouse(-114, -14, 18, 12.5, 11, 0, 0, 1, { title: 'LA MÈRE CATHERINE', sub: 'RESTAURANT • DEPUIS 1793', bg: '#7b1e23' });
-  addMontmartreHouse(-94,  -14, 16, 13.5, 11, 0, 1, 1, { title: 'AU CADET DE GASCOGNE', sub: 'CAFÉ • CABARET MONTMARTRE', bg: '#1e4d37' });
-  addMontmartreHouse(-132, -8,  13, 11.8, 13, 0.2, 2, 1);
-  addMontmartreHouse(-135, 12,  12, 12.4, 18, Math.PI * 0.5, 1, 1, { title: 'CHEZ EUGÈNE', sub: 'BRASSERIE • PLACE DU TERTRE', bg: '#7a2228' });
-  addMontmartreHouse(-133, 32,  13, 11.5, 14, Math.PI * 0.5, 0, 1);
-  addMontmartreHouse(-114, 41,  18, 13.0, 11, Math.PI, 2, 1, { title: 'LA BOHÈME DU TERTRE', sub: 'TERRASSE • ART & BISTROT', bg: '#204938' });
-  addMontmartreHouse(-94,  41,  15, 12.0, 11, Math.PI, 0, 1);
-  // Maisons sur le flanc Nord-Ouest / Rue Norvins & Rue du Chevalier-de-la-Barre
-  addMontmartreHouse(-66, -42, 18, 13.2, 12, 0.1, 1, 0);
-  addMontmartreHouse(-42, -58, 19, 14.0, 12, 0, 0, 0);
-  addMontmartreHouse(42,  -58, 19, 13.6, 12, 0, 2, 0);
-  addMontmartreHouse(-96, -42, 20, 13.5, 14, 0, 0, 0);
-  addMontmartreHouse(-124, -40, 18, 13.0, 14, 0, 2, 0);
-  addMontmartreHouse(16,  -64, 18, 13.8, 12, 0, 1, 0);
-  addMontmartreHouse(-16, -64, 18, 13.8, 12, 0, 0, 0);
-  addMontmartreHouse(68,  -36, 15, 14.2, 18, Math.PI * 0.5, 0, 0);
-  addMontmartreHouse(72,  -12, 15, 13.5, 18, Math.PI * 0.5, 1, 0);
-  addMontmartreHouse(72,   12, 15, 13.0, 18, Math.PI * 0.5, 2, 0);
-  // Maisons montmartroises continues sur la pente Ouest (Rue Foyatier / Rue Trois-Frères)
-  addMontmartreHouse(-84, 72,  18, 13.6, 18, 0, 2, 0);
-  addMontmartreHouse(-84, 96,  18, 14.2, 20, 0, 0, 0);
-  addMontmartreHouse(-84, 120, 18, 14.5, 20, 0, 1, 0);
-  addMontmartreHouse(-84, 144, 18, 15.0, 20, 0, 2, 0);
-  addMontmartreHouse(-84, 168, 18, 14.6, 20, 0, 0, 0);
-  addMontmartreHouse(-84, 194, 20, 15.4, 22, 0, 1, 1);
-  addMontmartreHouse(-84, 224, 20, 15.2, 22, 0, 2, 1);
-  addMontmartreHouse(-112, 92,  22, 14.0, 18, 0, 0, 0);
-  addMontmartreHouse(-112, 134, 22, 14.6, 20, 0, 2, 0);
-  addMontmartreHouse(-112, 178, 22, 15.2, 20, 0, 1, 0);
-  addMontmartreHouse(-112, 218, 22, 15.0, 20, 0, 0, 1);
-  // Tissu montmartrois continu côté Est (Rue Ronsard & Rue Paul-Albert -> raccorde sans trou au tissu Haussmannien à lx = +134 !)
-  [
-    [72, 86], [72, 112], [72, 138], [72, 164], [72, 192], [72, 220],
-    [106, -42], [106, -12], [106, 20], [106, 52], [106, 86], [106, 118],
-    [106, 152], [106, 186], [106, 220],
-  ].forEach(([hx, hz], idx) => {
-    addMontmartreHouse(hx, hz, 22, 14.2 + (idx % 3) * 0.9, 22, 0, idx % 3, hz >= 190 ? 1 : 0);
-  });
-  // Façades de la Place Saint-Pierre & Rue Tardieu au pied Sud (lz = +264, ouverture centrale Rue Steinkerque |lx| < 18)
-  [-110, -78, -42, 42, 76, 108].forEach((sx, idx) => {
-    addMontmartreHouse(sx, 266, 24, 15.6 + (idx % 2) * 1.2, 20, Math.PI, idx % 3, 1);
-  });
-  // Rue Ronsard (Est) & Rue Tardieu / Place Saint-Pierre (Sud) en asphalte épousant la pente jusqu'aux boulevards
-  for (let s = 0; s < 14; s++) {
-    const rz = THREE.MathUtils.lerp(-50, 278, (s + 0.5) / 14);
-    const ry = localGroundY(89, rz) + 0.18;
-    addBox(envGroup, 10.5, 4.0, 26.0, matAsphalt, 89.0, ry - 2.0, rz, 0, 0, 0, false, true);
-  }
-  for (let s = 0; s < 10; s++) {
-    const rx = THREE.MathUtils.lerp(-124, 126, (s + 0.5) / 10);
-    const ry = localGroundY(rx, 244) + 0.18;
-    addBox(envGroup, 26.0, 4.0, 13.0, matAsphalt, rx, ry - 2.0, 244.0, 0, 0, 0, false, true);
-  }
-
-  // Parc Marcel-Bleustein-Blanchet (terrasses fleuries & pergolas ancrées à -16 m sur le flanc Est, lx = +50..+82)
-  addBox(envGroup, 32.0, 18.0, 38.0, matTravSculpt, 66.0, localGroundY(66, 52) - 8.8, 52.0, 0, 0, 0, false, true);
-  addBox(envGroup, 31.6, 0.5, 37.6, matLawn, 66.0, localGroundY(66, 52) + 0.35, 52.0, 0, 0, 0, false, true);
-  addBox(envGroup, 22.0, 0.4, 8.0, matCobble, 64.0, localGroundY(64, 46) + 0.7, 46.0, 0, 0, 0, false, true);
-  // Pergola du Parc de la Turlure
-  for (let p = 0; p < 5; p++) {
-    const px = 56 + p * 4.2;
-    const py = localGroundY(px, 46) + 0.75;
-    addCyl(envGroup, 0.14, 0.16, 3.4, 6, matTravSculpt, px, py + 1.7, 43.0);
-    addCyl(envGroup, 0.14, 0.16, 3.4, 6, matTravSculpt, px, py + 1.7, 49.0);
-    addBox(envGroup, 0.24, 0.24, 6.4, matOak, px, py + 3.45, 46.0);
-  }
+  // Repère du décor de la place du Tertre : (-110, 14) tombe au centre de la vraie place
+  const createTertreGroup = () => {
+    const g = new THREE.Group();
+    const c = Math.cos(TERTRE.rotY);
+    const sn = Math.sin(TERTRE.rotY);
+    g.position.set(TERTRE.x - (-110 * c + 14 * sn), TERTRE.y, TERTRE.z - (110 * sn + 14 * c));
+    g.rotation.y = TERTRE.rotY;
+    envGroup.add(g);
+    return g;
+  };
+  const tertreGroup = createTertreGroup();
 
   // --- F. AMÉNAGEMENT VIVANT & FOISONNANT DE LA PLACE DU TERTRE (Terre-plein, Wallace, Morris, Guirlandes) ---
   // Îlot central pavé des artistes bordé de granit (lx = -121..-99, lz = +3..+25)
-  addBox(envGroup, 22.5, 0.26, 22.5, matTravSculpt, -110.0, 0.14, 14.0, 0, 0, 0, false, true);
-  addBox(envGroup, 21.6, 0.28, 21.6, matCobble, -110.0, 0.16, 14.0, 0, 0, 0, false, true);
+  addBox(tertreGroup, 22.5, 0.26, 22.5, matTravSculpt, -110.0, 0.14, 14.0, 0, 0, 0, false, true);
+  addBox(tertreGroup, 21.6, 0.28, 21.6, matCobble, -110.0, 0.16, 14.0, 0, 0, 0, false, true);
   // Bornes parisiennes en fonte noire ceinturant l'îlot central
   for (let bx = -120; bx <= -100; bx += 4) {
-    addCyl(envGroup, 0.08, 0.11, 0.85, 6, matIron, bx, 0.55, 2.8, 0, 0, 0, false, true);
-    addCyl(envGroup, 0.08, 0.11, 0.85, 6, matIron, bx, 0.55, 25.2, 0, 0, 0, false, true);
+    addCyl(tertreGroup, 0.08, 0.11, 0.85, 6, matIron, bx, 0.55, 2.8, 0, 0, 0, false, true);
+    addCyl(tertreGroup, 0.08, 0.11, 0.85, 6, matIron, bx, 0.55, 25.2, 0, 0, 0, false, true);
   }
   // Fontaine Wallace verte emblématique à l'entrée Est de la Place du Tertre (-94, +27)
-  addCyl(envGroup, 0.55, 0.62, 0.9, 8, matAwningGreen, -94.0, 0.48, 27.0);
+  addCyl(tertreGroup, 0.55, 0.62, 0.9, 8, matAwningGreen, -94.0, 0.48, 27.0);
   for (let c = 0; c < 4; c++) {
     const a = (c / 4) * Math.PI * 2;
-    addCyl(envGroup, 0.07, 0.08, 1.35, 6, matAwningGreen, -94.0 + Math.cos(a) * 0.28, 1.55, 27.0 + Math.sin(a) * 0.28, 0, 0, 0, false, false);
+    addCyl(tertreGroup, 0.07, 0.08, 1.35, 6, matAwningGreen, -94.0 + Math.cos(a) * 0.28, 1.55, 27.0 + Math.sin(a) * 0.28, 0, 0, 0, false, false);
   }
-  addMesh(envGroup, new THREE.SphereGeometry(0.46, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), matAwningGreen, -94.0, 2.2, 27.0);
-  addMesh(envGroup, new THREE.ConeGeometry(0.16, 0.45, 6), matAwningGreen, -94.0, 2.8, 27.0);
+  addMesh(tertreGroup, new THREE.SphereGeometry(0.46, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), matAwningGreen, -94.0, 2.2, 27.0);
+  addMesh(tertreGroup, new THREE.ConeGeometry(0.16, 0.45, 6), matAwningGreen, -94.0, 2.8, 27.0);
   // Colonne Morris verte montmartroise près de Saint-Pierre (-87, +30)
-  addCyl(envGroup, 0.72, 0.8, 0.55, 10, matAwningGreen, -87.0, 0.3, 30.0);
-  addCyl(envGroup, 0.62, 0.62, 2.9, 12, matAwningCream, -87.0, 1.95, 30.0);
-  addMesh(envGroup, new THREE.ConeGeometry(0.92, 1.05, 8), matAwningGreen, -87.0, 3.85, 30.0);
+  addCyl(tertreGroup, 0.72, 0.8, 0.55, 10, matAwningGreen, -87.0, 0.3, 30.0);
+  addCyl(tertreGroup, 0.62, 0.62, 2.9, 12, matAwningCream, -87.0, 1.95, 30.0);
+  addMesh(tertreGroup, new THREE.ConeGeometry(0.92, 1.05, 8), matAwningGreen, -87.0, 3.85, 30.0);
   // Guirlandes lumineuses guinguette sur câbles noirs tendus entre les façades & réverbères de la Place du Tertre
   const garlandSpans = [
     [[-126, -4], [-94, 4]],
@@ -2232,11 +2060,11 @@ export function buildSacreCoeurMonument(scene) {
       const gy = 5.4 - Math.sin(t * Math.PI) * 0.65;
       cablePts.push(new THREE.Vector3(gx, gy, gz));
       if (b >= 1 && b <= 9) {
-        addMesh(envGroup, new THREE.SphereGeometry(0.085, 6, 5), matLampGlow, gx, gy - 0.09, gz, 0, 0, 0, false, false);
+        addMesh(tertreGroup, new THREE.SphereGeometry(0.085, 6, 5), matLampGlow, gx, gy - 0.09, gz, 0, 0, 0, false, false);
       }
     }
     const wireGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 14, 0.028, 4, false);
-    addMesh(envGroup, wireGeo, matIron, 0, 0, 0, 0, 0, 0, false, false);
+    addMesh(tertreGroup, wireGeo, matIron, 0, 0, 0, 0, 0, 0, false, false);
   });
   // Artistes peintres assis / debout & modèles en pose sur l'îlot central de la Place du Tertre
   const artistSpecs = [
@@ -2248,36 +2076,31 @@ export function buildSacreCoeurMonument(scene) {
   artistSpecs.forEach(([ax, az, rot, cIdx]) => {
     const coatMat = cIdx === 0 ? matAwningRed : cIdx === 1 ? matAwningGreen : matSteel;
     // Tabouret bois + silhouette artiste coiffé d'un béret montmartrois
-    addCyl(envGroup, 0.22, 0.24, 0.52, 6, matOak, ax, 0.48, az, 0, 0, 0, false, true);
-    addCyl(envGroup, 0.19, 0.24, 0.78, 7, coatMat, ax, 1.05, az, 0, rot, 0, false, true);
-    addMesh(envGroup, new THREE.SphereGeometry(0.16, 7, 6), matVillageWall, ax, 1.58, az, 0, 0, 0, false, true);
-    addCyl(envGroup, 0.21, 0.18, 0.08, 7, matIron, ax, 1.72, az, 0.15, rot, 0, false, false); // Béret noir !
+    addCyl(tertreGroup, 0.22, 0.24, 0.52, 6, matOak, ax, 0.48, az, 0, 0, 0, false, true);
+    addCyl(tertreGroup, 0.19, 0.24, 0.78, 7, coatMat, ax, 1.05, az, 0, rot, 0, false, true);
+    addMesh(tertreGroup, new THREE.SphereGeometry(0.16, 7, 6), matVillageWall, ax, 1.58, az, 0, 0, 0, false, true);
+    addCyl(tertreGroup, 0.21, 0.18, 0.08, 7, matIron, ax, 1.72, az, 0.15, rot, 0, false, false); // Béret noir !
   });
 
-  // Réverbères parisiens (Parvis, Square Louise-Michel, Place du Tertre, Place Saint-Pierre)
-  const scLampPos = [
-    [-38, 52], [-18, 58], [18, 58], [38, 52],
-    [-40, 70], [-14, 70], [14, 70], [40, 70],
-    [-26, 96], [26, 96], [-30, 134], [30, 134],
-    [-32, 174], [32, 174], [-32, 214], [0, 218], [44, 214],
-    [-124, 1], [-110, 1], [-96, 1], [-124, 27], [-110, 27], [-96, 27], [-86, 14],
-    [-44, -22], [44, -22], [-34, -50], [34, -50],
-  ];
-  scLampPos.forEach(([lx, lz]) => {
-    let ly = 0.08;
-    if (lz >= 84 && lz <= 108 && Math.abs(lx) < 36) ly = slmTiers[0].yTop + 0.2;
-    else if (lz >= 122 && lz <= 146 && Math.abs(lx) < 38) ly = slmTiers[1].yTop + 0.2;
-    else if (lz >= 162 && lz <= 186 && Math.abs(lx) < 40) ly = slmTiers[2].yTop + 0.2;
-    else if (lz >= 200) ly = slmTiers[3].yTop + 0.2;
-    else if (lz > 72) ly = localGroundY(lx, lz) + 1.15;
-    addCyl(envGroup, 0.09, 0.16, 4.2, 7, matIron, lx, ly + 2.1, lz, 0, 0, 0, false, true);
-    addMesh(envGroup, new THREE.SphereGeometry(0.28, 8, 6), matLampGlow, lx, ly + 4.35, lz, 0, 0, 0, false, false);
-  });
+  // Réverbères parisiens (Parvis, Square Louise-Michel, Place du Tertre)
+  const addLamp = (parent, lx, ly, lz) => {
+    addCyl(parent, 0.09, 0.16, 4.2, 7, matIron, lx, ly + 2.1, lz, 0, 0, 0, false, true);
+    addMesh(parent, new THREE.SphereGeometry(0.28, 8, 6), matLampGlow, lx, ly + 4.35, lz, 0, 0, 0, false, false);
+  };
+  const localFloorAt = (lx, lz) =>
+    getFloorHeightAt(SACRE_COEUR_WORLD_POS.x + lx, SACRE_COEUR_WORLD_POS.z + lz) - SACRE_COEUR_WORLD_POS.y;
+  [
+    [-24, 52], [-18, 59], [18, 59], [38, 52], [-14, 72.5], [12, 72.5], [38, 72.5],
+    [-10, 116], [34, 116], [-14, 150], [38, 150], [-16, 186], [40, 186], [-26, 224], [12, 250], [50, 224],
+    [-24, -22], [40, -22],
+  ].forEach(([lx, lz]) => addLamp(envGroup, lx, localFloorAt(lx, lz), lz));
+  [[-124, 1], [-110, 1], [-96, 1], [-124, 27], [-110, 27], [-96, 27]].forEach(([lx, lz]) => addLamp(tertreGroup, lx, 0.08, lz));
 
   // Fusion statique de l'environnement Montmartre
   mergeStaticGroupByMaterial(envGroup);
 
   // --- PLACE DU TERTRE : 22 CHEVALETS PEINTS, 36 TABLES BISTROT, 72 CHAISES & 16 PARASOLS (InstancedMesh) ---
+  const tertreInst = createTertreGroup();
   const easelPositions = [
     [-118, 5], [-114, 5], [-110, 5], [-106, 5], [-102, 7],
     [-119, 10], [-115, 11], [-110, 11], [-106, 11], [-101, 13],
@@ -2324,8 +2147,8 @@ export function buildSacreCoeurMonument(scene) {
   easelLegsInst.instanceMatrix.needsUpdate = true;
   canvasInst.instanceMatrix.needsUpdate = true;
   if (canvasInst.instanceColor) canvasInst.instanceColor.needsUpdate = true;
-  envGroup.add(easelLegsInst);
-  envGroup.add(canvasInst);
+  tertreInst.add(easelLegsInst);
+  tertreInst.add(canvasInst);
 
   // 36 Tables de bistrot à nappes à carreaux rouges/blancs + 72 chaises + 16 parasols de terrasses autour de la place !
   const tablePositions = [
@@ -2366,9 +2189,9 @@ export function buildSacreCoeurMonument(scene) {
   tableTopInst.instanceMatrix.needsUpdate = true;
   tableLegInst.instanceMatrix.needsUpdate = true;
   chairInst.instanceMatrix.needsUpdate = true;
-  envGroup.add(tableTopInst);
-  envGroup.add(tableLegInst);
-  envGroup.add(chairInst);
+  tertreInst.add(tableTopInst);
+  tertreInst.add(tableLegInst);
+  tertreInst.add(chairInst);
 
   // 16 Parasols colorés (crème, rouge bordeaux & vert Montmartre) avec mâts ancrés au sol !
   const parasolPositions = [
@@ -2404,57 +2227,18 @@ export function buildSacreCoeurMonument(scene) {
   parasolInst.instanceMatrix.needsUpdate = true;
   if (parasolInst.instanceColor) parasolInst.instanceColor.needsUpdate = true;
   parasolPoleInst.instanceMatrix.needsUpdate = true;
-  envGroup.add(parasolInst);
-  envGroup.add(parasolPoleInst);
+  tertreInst.add(parasolInst);
+  tertreInst.add(parasolPoleInst);
 
-  // --- ARBRES MONTMARTROIS (Square Louise-Michel, Place du Tertre, Parc Bleustein-Blanchet) — 2 Draw Calls ---
-  const scTreeCoords = [
-    // Square Louise-Michel (flancs boisés autour des pelouses et escaliers)
-    [-42, 84], [-38, 104], [-42, 124], [-40, 146], [-42, 168], [-40, 192],
-    [42, 84],  [38, 104],  [42, 124],  [40, 146],  [42, 168],  [40, 192],
-    [-16, 114], [16, 114], [-18, 154], [18, 154], [-18, 192], [18, 192],
-    [-48, 224], [-22, 226], [6, 228], [46, 224],
-    // Place du Tertre & Jardin du Calvaire (encadrant les chevalets sans boucher la vue centrale)
-    [-127, 4], [-96, 4], [-127, 26], [-96, 28], [-126, 16],
-    [-76, -4], [-68, -6], [-72, 2], [-80, 32],
-    // Parc Marcel-Bleustein-Blanchet & abords Nord
-    [54, 38], [66, 36], [76, 44], [58, 60], [74, 62],
-    [-46, -26], [-32, -40], [34, -42], [48, -24], [52, 8],
-  ];
-  const matTreeTrunk = new THREE.MeshStandardMaterial({ color: 0x523f2f, roughness: 0.92 });
-  const matTreeLeaf = new THREE.MeshStandardMaterial({ color: 0x4b7b3d, roughness: 0.85 });
-  const scTrunksInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.38, 4.6, 6), matTreeTrunk, scTreeCoords.length);
-  const scCrownsInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(3.1, 1), matTreeLeaf, scTreeCoords.length);
-  scCrownsInst.receiveShadow = true;
-
-  const leafColor = new THREE.Color();
-  scTreeCoords.forEach(([tx, tz], i) => {
-    const ty = tz > 73 && tz < 216 && Math.abs(tx) <= 52
-      ? localGroundY(tx, tz) + 1.15
-      : tz >= 202
-        ? slmTiers[3].yTop + 0.1
-        : Math.max(localGroundY(tx, tz), -0.1);
-    const sc = 0.88 + ((i * 19) % 7) * 0.065;
-    dummyObj.position.set(tx, ty + 2.2 * sc, tz);
-    dummyObj.rotation.set(0, (i * 1.37) % 6.28, 0);
-    dummyObj.scale.set(sc, sc, sc);
-    dummyObj.updateMatrix();
-    scTrunksInst.setMatrixAt(i, dummyObj.matrix);
-
-    dummyObj.position.set(tx, ty + 5.7 * sc, tz);
-    dummyObj.scale.set(sc * 1.18, sc * 0.92, sc * 1.12);
-    dummyObj.updateMatrix();
-    scCrownsInst.setMatrixAt(i, dummyObj.matrix);
-
-    const shade = 0.85 + ((i * 29) % 14) * 0.018;
-    leafColor.setRGB(shade * 0.92, shade * 1.06, shade * 0.82);
-    scCrownsInst.setColorAt(i, leafColor);
-  });
-  scTrunksInst.instanceMatrix.needsUpdate = true;
-  scCrownsInst.instanceMatrix.needsUpdate = true;
-  if (scCrownsInst.instanceColor) scCrownsInst.instanceColor.needsUpdate = true;
-  envGroup.add(scTrunksInst);
-  envGroup.add(scCrownsInst);
+  // --- ARBRES RÉELS DE MONTMARTRE (Ville de Paris) — 2 Draw Calls ---
+  tertreInst.updateWorldMatrix(true, false);
+  envGroup.add(
+    buildArbres(ARBRES.montmartre, {
+      groundAt: localFloorAt,
+      offsetX: SACRE_COEUR_WORLD_POS.x,
+      offsetZ: SACRE_COEUR_WORLD_POS.z,
+    })
+  );
 
   // ==========================================================================
   // 4. COLLIDERS & SOL VISITABLE MULTI-NIVEAUX (PARVIS, NEF, BELVÉDÈRE 69 m, SQUARE)
@@ -2524,30 +2308,30 @@ export function buildSacreCoeurMonument(scene) {
       return SACRE_COEUR_WORLD_POS.y + t * 2.48;
     }
 
-    // 4. Grand Parvis & Place du Tertre (plateau sommital)
-    if (lx >= -138 && lx <= 48 && lz >= -58 && lz <= 72.5) {
+    // 4. Grand Parvis (plateau sommital)
+    if (lx >= -58 && lx <= 54 && lz >= -58 && lz <= 74) {
       return SACRE_COEUR_WORLD_POS.y + 0.08;
     }
 
     // 5. Terrasses de Square Louise-Michel & Place Saint-Pierre
     for (let i = 0; i < slmTiers.length; i++) {
       const tr = slmTiers[i];
-      if (Math.abs(lx) <= tr.w * 0.5 && Math.abs(lz - tr.zCenter) <= tr.d * 0.5) {
+      if (Math.abs(lx - SQX) <= tr.w * 0.5 && Math.abs(lz - tr.zCenter) <= tr.d * 0.5) {
         return SACRE_COEUR_WORLD_POS.y + tr.yTop + 0.25;
       }
     }
 
     // 6. Versants de Square Louise-Michel / Rue Foyatier / Montmartre
     const gY = getParisElevation(wx, wz);
-    if (lz > 72 && lz < 216 && Math.abs(lx) <= 64) {
-      return gY + 1.25;
-    }
-    return gY;
+    return gY + 0.1;
   }
 
   // ==========================================================================
   // 5. PROLOGUE 360° & 7 POINTS D'INTÉRÊT HISTORIQUES (Voix off Laurent)
   // ==========================================================================
+  // Point du décor de la place du Tertre -> repère de la basilique
+  const tertreAt = (lx, ly, lz) => tertreInst.localToWorld(new THREE.Vector3(lx, ly, lz)).sub(SACRE_COEUR_WORLD_POS).toArray();
+
   const introChapter = {
     id: 'sc-intro-360',
     title: 'Histoire du Sacré-Cœur de Montmartre — Tour 360°',
@@ -2655,10 +2439,10 @@ export function buildSacreCoeurMonument(scene) {
       shortTitle: 'Square & Funiculaire',
       era: '1900 – 1991 • Terrasses, Fontaines & Funiculaire',
       location: 'Versant Sud • Place Saint-Pierre',
-      localMarker: [-22, -4.0, 132.0],
-      localCam: [-38, 12.0, 254],
-      localTarget: [-12, 16.0, 96],
-      localFps: [-26, slmTiers[1].yTop + 0.25, 134],
+      localMarker: [-31, 0, 150],
+      localCam: [-16, 14, 300],
+      localTarget: [2, 4, 120],
+      localFps: [6, slmTiers[1].yTop + 0.25, 160],
       history:
         "Descendant en gradins vers la place Saint-Pierre et son carrousel, le square Louise-Michel déploie ses escaliers doubles, ses bassins en cascade et ses pelouses le long du funiculaire de Montmartre.",
       anecdote:
@@ -2670,10 +2454,10 @@ export function buildSacreCoeurMonument(scene) {
       shortTitle: 'Place du Tertre',
       era: 'XIIe – XIXe siècle • Artistes & Bistrots',
       location: 'Sommet Ouest • Village de Montmartre',
-      localMarker: [-110, 5.8, 14.0],
-      localCam: [-123, 6.2, 29],
-      localTarget: [-101, 5.2, 4],
-      localFps: [-110, 0.28, 22],
+      localMarker: tertreAt(-110, 5.8, 14),
+      localCam: tertreAt(-123, 6.2, 29),
+      localTarget: tertreAt(-101, 5.2, 4),
+      localFps: tertreAt(-110, 0.28, 22),
       history:
         "À deux pas de la basilique, l'église Saint-Pierre du XIIe siècle veille sur la place du Tertre, cœur bohème de l'ancien village de Montmartre animé par ses portraitistes, ses chevalets et ses bistrots.",
       anecdote:
@@ -2759,7 +2543,7 @@ export function buildSacreCoeurMonument(scene) {
       minZ: SACRE_COEUR_WORLD_POS.z - 160,
       maxZ: SACRE_COEUR_WORLD_POS.z + 290,
     },
-    fpsSpawnPos: sacreCoeurLocalToWorld(0, 0.08, 62),
+    fpsSpawnPos: sacreCoeurLocalToWorld(0, 0.08, 58),
     fpsSpawnTarget: sacreCoeurLocalToWorld(0, 24.0, 32),
     getFloorHeightAt,
     setLodLevel,

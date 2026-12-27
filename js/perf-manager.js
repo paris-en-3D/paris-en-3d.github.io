@@ -13,18 +13,19 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const tmpRelMat = new THREE.Matrix4();
 const tmpEustachePos = new THREE.Vector3(0, 0, 0);
-const tmpEiffelPos = new THREE.Vector3(-3694, 0, 556);
+const tmpEiffelPos = new THREE.Vector3(-3693.6, 0, 573);
 const tmpArcPos = new THREE.Vector3(-3658, 18, -1156);
 const tmpGarnierPos = new THREE.Vector3(-980, 0, -956);
 const tmpNotreDamePos = new THREE.Vector3(359, 0.04, 1159);
-const tmpSacreCoeurPos = new THREE.Vector3(-139, 90, -2591);
-const tmpPantheonPos = new THREE.Vector3(102, 26, 1913);
+const tmpSacreCoeurPos = new THREE.Vector3(-144.5, 90, -2597);
+const tmpPantheonPos = new THREE.Vector3(84.5, 26, 1914);
 const tmpLouvrePos = new THREE.Vector3(-669, 0, 267);
 const tmpGrandPalaisPos = new THREE.Vector3(-2400, 0, -306);
 const tmpPompidouPos = new THREE.Vector3(544.2, 0, 319.8);
 const tmpOrsayPos = new THREE.Vector3(-1351.4, 0, 387.1);
 const tmpFlvPos = new THREE.Vector3(-5969, 0, -1468);
 const tmpDefensePos = new THREE.Vector3(-7966, 0, -3225);
+const tmpSulpicePos = new THREE.Vector3(-740.6, 12, 1379.8);
 
 export const QUALITY_PRESETS = {
   eco: {
@@ -61,6 +62,8 @@ export const QUALITY_PRESETS = {
     orsayLod1: 920,
     flvLod0: 250,
     flvLod1: 960,
+    sulpiceLod0: 190,
+    sulpiceLod1: 800,
     lifeMaxDist: 210,
     maxBoats: 3,
   },
@@ -98,6 +101,8 @@ export const QUALITY_PRESETS = {
     orsayLod1: 1380,
     flvLod0: 360,
     flvLod1: 1450,
+    sulpiceLod0: 280,
+    sulpiceLod1: 1180,
     lifeMaxDist: 380,
     maxBoats: 5,
   },
@@ -135,6 +140,8 @@ export const QUALITY_PRESETS = {
     orsayLod1: 1920,
     flvLod0: 500,
     flvLod1: 2050,
+    sulpiceLod0: 400,
+    sulpiceLod1: 1680,
     lifeMaxDist: 560,
     maxBoats: 5,
   },
@@ -317,6 +324,9 @@ function buildSaintEustacheSkylineLOD() {
   addPart(new THREE.ConeGeometry(2.6, 22, 8), matSlate, 4, 52, 0);
 
   mergeStaticGroupByMaterial(g);
+  // Même calage que l'église détaillée (saint-eustache-arch.js)
+  g.position.set(9.6, 0, 1);
+  g.rotation.y = -THREE.MathUtils.degToRad(12);
   g.visible = false;
   return g;
 }
@@ -340,6 +350,7 @@ export function createPerfManager({
   orsay,
   fondationLV,
   laDefense,
+  saintSulpice,
   livingWorld,
   ui,
 }) {
@@ -349,9 +360,12 @@ export function createPerfManager({
   let fpsAccumFrames = 0;
   let lastFps = 60;
   let lastDrawCalls = 0;
+  let lastTriangles = 0;
   let forceShadowNextFrame = true;
   let cruiseMode = false;
+  let filmMode = false; // sans les intérieurs ni leurs lampes : pas d'à-coup en passant devant un monument
   let osmBuildingTiles = null;
+  const voirieGroup = scene.getObjectByName('ParisVoirie');
 
   // Silhouette Skyline LOD Niveau 2 pour Saint-Eustache (> 980 m : 2 DC au lieu de ~45 DC)
   const eustacheSkylineLod = buildSaintEustacheSkylineLOD();
@@ -366,13 +380,30 @@ export function createPerfManager({
     return osmBuildingTiles;
   }
 
+  // À l'intérieur de Saint-Sulpice, la ville est cachée par les murs : on ne garde
+  // que les îlots proches, visibles par le portail.
+  let interiorCulling = false;
+  function setInteriorCulling(active) {
+    if (interiorCulling === active) return;
+    const tiles = getOsmBuildingTiles();
+    if (!tiles) return;
+    interiorCulling = active;
+    for (let i = 0; i < tiles.length; i++) {
+      const t = tiles[i];
+      const vis = !active || Math.hypot(t.cx - tmpSulpicePos.x, t.cz - tmpSulpicePos.z) < 1100;
+      if (t.wallsMesh) t.wallsMesh.visible = vis;
+      if (t.roofsMesh) t.roofsMesh.visible = vis;
+    }
+  }
+
   function setCruiseMode(active) {
     const next = Boolean(active);
     if (cruiseMode === next) return;
     cruiseMode = next;
+    interiorCulling = false;
     const inlandMods = [
       saintEustache, arcDeTriomphe, palaisGarnier,
-      sacreCoeur, pantheon, pompidou, fondationLV, laDefense,
+      sacreCoeur, pantheon, pompidou, fondationLV, laDefense, saintSulpice,
     ];
     if (next) {
       // Masque immédiatement les 8 monuments intérieurs/lointains (zéro pop mid-cruise !)
@@ -434,7 +465,7 @@ export function createPerfManager({
   }
 
   function computeLod(dist, l0, l1) {
-    if (dist < l0) return 0;
+    if (dist < l0) return filmMode ? 1 : 0;
     if (dist < l1) return 1;
     return 2;
   }
@@ -442,6 +473,7 @@ export function createPerfManager({
   function beforeRender(dt) {
     const p = QUALITY_PRESETS[currentQuality];
     frameIndex++;
+    if (frameIndex % 15 === 1) voirieGroup?.userData.updateLod(camera.position);
 
     const distEustache = camera.position.distanceTo(tmpEustachePos);
     const distEiffel = camera.position.distanceTo(tmpEiffelPos);
@@ -456,6 +488,7 @@ export function createPerfManager({
     const distOrsay = camera.position.distanceTo(tmpOrsayPos);
     const distFlv = camera.position.distanceTo(tmpFlvPos);
     const distDefense = camera.position.distanceTo(tmpDefensePos);
+    const distSulpice = camera.position.distanceTo(tmpSulpicePos);
 
     // Distance horizontale de la caméra au segment Étoile (-3658, -1156) -> Concorde (-1741, -245)
     const ceDx = 1917;
@@ -479,6 +512,7 @@ export function createPerfManager({
     const lodOrsay = computeLod(distOrsay, p.orsayLod0, p.orsayLod1);
     const lodFlv = computeLod(distFlv, p.flvLod0, p.flvLod1);
     const lodDefense = computeLod(distDefense, 650, 2200);
+    const lodSulpice = computeLod(distSulpice, p.sulpiceLod0, p.sulpiceLod1);
 
     // En croisière : les 8 monuments intérieurs restent masqués (zéro bascule mid-cruise)
     // tandis que les 5 monuments riverains + Tour Eiffel restent toujours actifs avec leur LOD natif.
@@ -498,6 +532,8 @@ export function createPerfManager({
       pompidou?.setLodLevel?.(lodPompidou, distPompidou);
       fondationLV?.setLodLevel?.(lodFlv, distFlv);
       laDefense?.setLodLevel?.(lodDefense, distDefense);
+      saintSulpice?.setLodLevel?.(lodSulpice, distSulpice, camera.position);
+      setInteriorCulling(Boolean(saintSulpice?.isInside?.(camera.position)));
     } else {
       // Distance culling des tuiles OSM lointaines (> 2,7 km, cachées par les quais depuis la Seine)
       const tiles = getOsmBuildingTiles();
@@ -545,6 +581,7 @@ export function createPerfManager({
 
   function afterRender(dt) {
     lastDrawCalls = renderer.info.render.calls;
+    lastTriangles = renderer.info.render.triangles;
     fpsAccumTime += Math.min(dt, 0.25);
     fpsAccumFrames += 1;
 
@@ -567,14 +604,16 @@ export function createPerfManager({
 
   return {
     setQuality,
+    setFilmMode: (active) => { filmMode = Boolean(active); },
     setCruiseMode,
     beforeRender,
     afterRender,
     getQuality: () => currentQuality,
+    getFogDensity: () => QUALITY_PRESETS[currentQuality].fogDensity,
     getStats: () => ({
       fps: lastFps,
       drawCalls: lastDrawCalls,
-      triangles: renderer.info.render.triangles,
+      triangles: lastTriangles,
       quality: currentQuality,
     }),
   };

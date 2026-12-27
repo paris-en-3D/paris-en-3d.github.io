@@ -549,6 +549,56 @@ function buildPontAlmaZouave(staticGroup, mats) {
 
   pg.add(zg);
   g.add(pg);
+
+  // ---- LA FLAMME DE LA LIBERTÉ (Place Diana, débouché Rive Droite du Pont de l'Alma : 48.86425°N, 2.30105°E) ----
+  // Réplique grandeur nature (3,5 m) de la flamme de la Statue de la Liberté sur piédestal octogonal marbre noir & granit
+  // Coordonnées monde exactes : x = (2.30105 - 2.3450)*73150 = -3215.0, z = -(48.86425 - 48.8634)*111195 = -94.5
+  const fg = new THREE.Group();
+  fg.name = 'FlammeDeLaLiberte';
+  fg.position.set(-3215.0, 0.0, -94.5);
+
+  // Socle à degrés en granit sombre & piédestal octogonal en marbre noir/gris foncé (y = 0..3,65 m)
+  addCyl(fg, 3.6, 3.9, 0.55, 8, 0, 0.275, 0, mats.artsIron);
+  addCyl(fg, 2.8, 3.1, 0.48, 8, 0, 0.78, 0, mats.artsIron);
+  addCyl(fg, 1.85, 2.15, 2.15, 8, 0, 2.08, 0, mats.artsIron);
+  addCyl(fg, 2.15, 1.92, 0.36, 8, 0, 3.32, 0, mats.limestone);
+  // Couronne / coupelle de torche en bronze doré (y = 3,5..4,0 m)
+  addCyl(fg, 1.25, 0.85, 0.55, 12, 0, 3.76, 0, mats.gildedBronze);
+  // Flamme dorée sculptée de 3,5 m (langues de feu torsadées s'élevant jusqu'à y = 7,35 m)
+  addSphere(fg, 1.05, 10, 8, 0, 4.48, 0, mats.gildedBronze, 0.92, 1.25, 0.92);
+  addTube(
+    fg,
+    [
+      new THREE.Vector3(0.0, 4.15, 0.0),
+      new THREE.Vector3(0.32, 5.15, 0.18),
+      new THREE.Vector3(-0.18, 6.25, -0.14),
+      new THREE.Vector3(0.08, 7.35, 0.06),
+    ],
+    0.46,
+    12,
+    8,
+    mats.gildedBronze
+  );
+  // Langues de feu secondaires enveloppant le cœur de la flamme
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + 0.4;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    addTube(
+      fg,
+      [
+        new THREE.Vector3(ca * 0.65, 4.15, sa * 0.65),
+        new THREE.Vector3(ca * 0.78, 5.05, sa * 0.78),
+        new THREE.Vector3(ca * 0.25, 6.15, sa * 0.25),
+      ],
+      0.22,
+      8,
+      6,
+      mats.gildedBronze
+    );
+  }
+  g.add(fg);
+
   staticGroup.add(g);
 }
 
@@ -1057,9 +1107,11 @@ export function buildSeineBridgesAndQuays(scene) {
     }),
     gildedBronze: new THREE.MeshStandardMaterial({
       name: 'PontAlexandre3Gold',
-      color: 0xe3b84c, // Bronze doré à la feuille (médaillons & guirlandes)
-      roughness: 0.30,
-      metalness: 0.68,
+      color: 0xe8be56, // Bronze doré à la feuille (Flamme de la Liberté & accents)
+      emissive: new THREE.Color(0xd99628),
+      emissiveIntensity: 0.08,
+      roughness: 0.26,
+      metalness: 0.78,
     }),
   };
 
@@ -1067,8 +1119,7 @@ export function buildSeineBridgesAndQuays(scene) {
   staticGroup.name = 'SeineBridgesStaticMerged';
   const bridgeLanternPoints = [];
 
-  // 1. Pont-Neuf : demi-lunes & statue équestre d'Henri IV
-  buildPontNeufDetails(staticGroup, mats);
+  // (1. Pont-Neuf désormais modélisé en haute fidélité dans js/monuments/pont-neuf-hd.js)
 
   // 2. Pont des Arts : arches ajourées, platelage bois, garde-corps & 14 lanternes
   buildPontDesArtsDetails(staticGroup, mats, bridgeLanternPoints);
@@ -1076,8 +1127,7 @@ export function buildSeineBridgesAndQuays(scene) {
   // 3. Pont de l'Alma : pile amont & statue du Zouave
   buildPontAlmaZouave(staticGroup, mats);
 
-  // 4. Pont Alexandre-III : arcs métalliques bleu-gris & médaillons dorés
-  buildPontAlexandre3Details(staticGroup, mats);
+  // (Pont Alexandre-III désormais modélisé en haute fidélité Belle Époque dans js/monuments/pont-alexandre-iii.js)
 
   // 5. Quais de Seine vivants : ~105 Bouquinistes (parapets pierre fusionnés) + réverbères (4 draw calls InstancedMesh)
   const { matLanternGlobe } = buildBouquinistesAndLanterns(group, staticGroup, mats, bridgeLanternPoints);
@@ -1095,9 +1145,11 @@ export function buildSeineBridgesAndQuays(scene) {
     const safeDt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.1) : 0;
     elapsed += safeDt;
     const nf = Number.isFinite(nightFactor) ? THREE.MathUtils.clamp(nightFactor, 0, 1) : 0;
-    // Rampe douce de la lueur ambrée des lanternes de quai et du Pont des Arts à la tombée de la nuit
+    // Rampe douce de la lueur ambrée des lanternes de quai, du Pont des Arts et de la Flamme de la Liberté à la tombée de la nuit
     const shimmer = 1.0 + Math.sin(elapsed * 2.1) * 0.03;
-    matLanternGlobe.emissiveIntensity = THREE.MathUtils.lerp(0.18, 2.65, nf * nf * (3 - 2 * nf)) * shimmer;
+    const smoothNf = nf * nf * (3 - 2 * nf);
+    matLanternGlobe.emissiveIntensity = THREE.MathUtils.lerp(0.18, 2.65, smoothNf) * shimmer;
+    mats.gildedBronze.emissiveIntensity = THREE.MathUtils.lerp(0.08, 0.85, smoothNf) * shimmer;
   }
 
   return { group, update };

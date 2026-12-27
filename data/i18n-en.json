@@ -1526,6 +1526,75 @@
         }
       },
       "finale": "That concludes our guided tour of La Défense and the Grande Arche. Feel free to explore Paris at your own pace, pick another landmark in the top bar, or move the sun across the sky."
+    },
+    "saint-sulpice": {
+      "intro": {
+        "title": "History of Saint-Sulpice — 360° Tour",
+        "era": "1646 – 1870 • Classical (Gittard, Servandoni & Chalgrin)",
+        "location": "Place Saint-Sulpice • 6th arrondissement",
+        "history": "Anne of Austria laid the first stone of the present church in 1646. Work stretched over more than a century: Daniel Gittard raised the choir and transept, Oppenord and Servandoni completed the nave, and Servandoni won the 1732 competition for the facade. Chalgrin rebuilt the north tower between 1777 and 1780.",
+        "anecdote": "The two towers are not twins: the Revolution halted work before the south tower could be rebuilt. It remains about five meters shorter than its neighbor, with some stonework left rough.",
+        "voiceover": "Welcome to Place Saint-Sulpice, in the heart of the Left Bank. Begun in 1646, this church is one of the largest in Paris. Look closely at its two towers: they differ because the Revolution interrupted the work before the south tower was finished. From Servandoni's facade to the great organ, from Delacroix's paintings to the astronomical gnomon, let's explore its seven highlights together."
+      },
+      "pois": {
+        "saint-sulpice-facade": {
+          "shortTitle": "Facade & Towers",
+          "title": "Servandoni's Facade & the Two Towers",
+          "era": "1732 – 1780 • Servandoni, Maclaurin & Chalgrin",
+          "location": "West Facade • Place Saint-Sulpice",
+          "history": "Servandoni stacked two deep porticoes inspired by Antiquity: the Doric order at ground level and the Ionic order above, in front of an open loggia. A pediment once crowned the whole; struck by lightning in 1770, it was replaced by today's balustrade.",
+          "anecdote": "The north tower, rebuilt by Chalgrin, carries pediments and a columned rotunda. The south tower keeps Maclaurin's simpler design."
+        },
+        "saint-sulpice-fontaine": {
+          "shortTitle": "Visconti Fountain",
+          "title": "The Fountain of the Four Bishops",
+          "era": "1847 • Louis Visconti",
+          "location": "Center of Place Saint-Sulpice",
+          "history": "Tiered basins, lions and a four-niched pavilion make up Visconti's fountain. It honors four great preachers of the age of Louis XIV: Bossuet, Fénelon, Fléchier and Massillon.",
+          "anecdote": "It is nicknamed the fountain of the \"four cardinal points\", a French pun: none of these four bishops ever became a cardinal."
+        },
+        "saint-sulpice-nef": {
+          "shortTitle": "Nave & Pulpit",
+          "title": "The Great Nave & the Pulpit",
+          "era": "1719 – 1788 • Oppenord, Servandoni & de Wailly",
+          "location": "Interior • Central Vessel",
+          "history": "Tall arcades lined with fluted Corinthian pilasters carry a continuous cornice, then a barrel vault cut by large glazed lunettes. Charles de Wailly's pulpit, completed in 1788, seems to hang between its two staircases.",
+          "anecdote": "Near the entrance, the two holy water fonts are halves of a giant clam shell given to Francis I by the Republic of Venice. Pigalle carved their marble rocks."
+        },
+        "saint-sulpice-orgue": {
+          "shortTitle": "Great Organ",
+          "title": "The Cavaillé-Coll Great Organ",
+          "era": "1781 & 1862 • Clicquot, Chalgrin & Cavaillé-Coll",
+          "location": "Interior • West Gallery",
+          "history": "Chalgrin designed the case as a small wooden temple with columns and statues. In 1862 Aristide Cavaillé-Coll rebuilt Clicquot's instrument, with 102 stops, five manuals and a pedalboard. It is one of the most famous organs in the world.",
+          "anecdote": "Charles-Marie Widor was its organist for more than sixty years, followed by Marcel Dupré."
+        },
+        "saint-sulpice-delacroix": {
+          "shortTitle": "Delacroix Chapel",
+          "title": "Delacroix's Chapel of the Holy Angels",
+          "era": "1855 – 1861 • Eugène Delacroix",
+          "location": "Interior • First Chapel on the Right",
+          "history": "Delacroix devoted his last strength to this decoration: Jacob Wrestling with the Angel and Heliodorus Driven from the Temple face each other on the walls, beneath Saint Michael Vanquishing the Demon on the ceiling.",
+          "anecdote": "To stay close to the work, the painter moved to Rue de Furstemberg, into the studio that is now the Delacroix Museum. The panels in this model evoke the paintings without reproducing them."
+        },
+        "saint-sulpice-gnomon": {
+          "shortTitle": "Gnomon",
+          "title": "The Astronomical Gnomon",
+          "era": "1727 – 1743 • Languet de Gergy & Henry Sully",
+          "location": "Interior • North Transept",
+          "history": "A brass line crosses the transept floor and climbs a marble obelisk nearly eleven meters tall. At noon, a ray of sunlight entering from the south transept fell upon it, marking the seasons and helping to calculate the date of Easter.",
+          "anecdote": "Made famous by The Da Vinci Code, it is no secret line: it is a genuine astronomical instrument commissioned by the parish priest."
+        },
+        "saint-sulpice-vierge": {
+          "shortTitle": "Lady Chapel",
+          "title": "The Lady Chapel",
+          "era": "1729 – 1777 • Servandoni, de Wailly & Pigalle",
+          "location": "Interior • East End",
+          "history": "At the end of the ambulatory, a small domed chapel shelters Pigalle's white marble Virgin and Child, bathed in light from concealed windows. The dome bears an Assumption painted by François Lemoyne.",
+          "anecdote": "This statue replaced a solid silver Virgin by Bouchardon, lost during the Revolution."
+        }
+      },
+      "finale": "Our guided tour of Saint-Sulpice ends here. You can keep exploring Paris freely, choose another monument from the top bar, or change the time of day."
     }
   }
 }

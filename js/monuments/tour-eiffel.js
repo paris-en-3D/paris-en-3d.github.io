@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { mergeStaticGroupByMaterial } from '../perf-manager.js';
+import { getParisElevation } from '../paris-data.js';
+import { ARBRES } from './arbres-quartiers.js';
+import { buildArbres } from './arbres.js';
 
 /**
  * ============================================================================
  * MONUMENT COMPLET #2 : LA TOUR EIFFEL — HAUTE FIDÉLITÉ ARCHITECTURALE (330 m)
- * Position GPS : 48.8584° N, 2.2945° E -> (-3694, 0, +556)
+ * Position GPS : 48.8584° N, 2.2945° E -> (-3693.6, 0, +573)
  * Orientée exactement dans l'axe Trocadéro / Pont d'Iéna -> Champ-de-Mars
  *
  * Modélisation muséale 100 % 3D (< 55 draw calls en LOD 0) :
@@ -25,9 +28,9 @@ import { mergeStaticGroupByMaterial } from '../perf-manager.js';
  * ============================================================================
  */
 
-const EIFFEL_WORLD_POS = new THREE.Vector3(-3694, 0, 556);
-// Axe -Z local pointe vers le Pont d'Iéna (-136, -141) -> rotY = atan2(136, 141)
-const EIFFEL_ROT_Y = Math.atan2(136, 141);
+// Centre des 4 piles et axe Trocadéro - École Militaire mesurés sur la carte réelle
+export const EIFFEL_WORLD_POS = new THREE.Vector3(-3693.6, 0, 573);
+export const EIFFEL_ROT_Y = 0.80015;
 
 // Les 72 vrais savants gravés par Gustave Eiffel (18 noms distincts sur chacune des 4 faces !)
 const SCHOLARS_BY_FACE = [
@@ -1450,8 +1453,8 @@ export function buildTourEiffelMonument(scene) {
       }
     `,
   });
-  const beamConeGeo = new THREE.ConeGeometry(46, 860, 24, 1, true);
-  beamConeGeo.translate(0, -430, 0);
+  const beamConeGeo = new THREE.ConeGeometry(84, 1700, 24, 1, true);
+  beamConeGeo.translate(0, -850, 0);
   beamConeGeo.rotateX(Math.PI * 0.5);
 
   const beamA = new THREE.Mesh(beamConeGeo, matBeaconBeam);
@@ -1683,58 +1686,95 @@ export function buildTourEiffelMonument(scene) {
     return 0.49 * (1.0 - THREE.MathUtils.smoothstep((u - 0.88) / 0.12, 0, 1));
   }
 
-  // Scintillement diamants haute précision (2 200 éclats étoilés en croix sur les arbalétriers, arcs & étages !)
-  const sparkleCount = 2200;
+  // Scintillement magique des 20 000 ampoules de la Tour Eiffel (1 seul draw call Points + ShaderMaterial)
+  const sparkleCount = 820;
   const sparklePositions = new Float32Array(sparkleCount * 3);
   const sparklePhases = new Float32Array(sparkleCount);
+  const sparkleFreqs = new Float32Array(sparkleCount);
 
-  for (let i = 0; i < sparkleCount; i++) {
-    const t = i / sparkleCount;
-    let px, py, pz;
-    if (i % 9 === 0) {
-      // Sur les 4 grands arcs semi-circulaires
-      const f = i % 4;
-      const a = THREE.MathUtils.lerp(0.12 * Math.PI, 0.88 * Math.PI, ((i * 31) % 100) / 100);
-      const rA = THREE.MathUtils.lerp(archRIn, archROut, ((i * 19) % 10) / 10);
-      const s = -Math.cos(a) * rA;
-      py = archCenterY + Math.sin(a) * rA;
-      const pt = makeFacePt(f, s, py, 0);
-      px = pt.x;
-      pz = pt.z;
-    } else {
-      py = 5 + t * 295;
-      if (py <= 115.7) {
-        const leg = legSigns[i % 4];
-        const prof = sampleTowerProfile(py);
-        const side = (i >> 2) % 4;
-        const u = (((i * 73) % 100) / 100 - 0.5) * 2 * prof.legHalf;
-        const lx = side === 0 ? -prof.legHalf : side === 1 ? prof.legHalf : u;
-        const lz = side === 2 ? -prof.legHalf : side === 3 ? prof.legHalf : u;
-        px = leg[0] * prof.centerSpan + lx;
-        pz = leg[1] * prof.centerSpan + lz;
-      } else if (py <= 276) {
-        const prof = sampleTowerProfile(py);
-        const r = prof.centerSpan + prof.legHalf * 0.96;
-        const side = i % 4;
-        const u = (((i * 97) % 100) / 100 - 0.5) * 2 * r;
-        px = side === 0 ? -r : side === 1 ? r : u;
-        pz = side === 2 ? -r : side === 3 ? r : u;
-      } else {
-        const r = Math.max(1.2, 5.2 * (1 - (py - 276) / 32));
-        const a = i * 1.9;
-        px = Math.cos(a) * r;
-        pz = Math.sin(a) * r;
-      }
+  // Générateur pseudo-aléatoire déterministe (distribution organique reproductible)
+  let sparkleSeed = 18890331;
+  const nextRand = () => {
+    sparkleSeed = (sparkleSeed * 1664525 + 1013904223) >>> 0;
+    return sparkleSeed / 4294967296;
+  };
+
+  let sIdx = 0;
+  const pushSparkle = (px, py, pz) => {
+    if (sIdx >= sparkleCount) return;
+    sparklePositions[sIdx * 3] = px;
+    sparklePositions[sIdx * 3 + 1] = py;
+    sparklePositions[sIdx * 3 + 2] = pz;
+    sparklePhases[sIdx] = nextRand() * Math.PI * 2.0;
+    sparkleFreqs[sIdx] = 0.72 + nextRand() * 1.18;
+    sIdx++;
+  };
+
+  // 1) 4 piliers courbes (y = 6 -> 115.7 m) : 340 éclats sur les faces extérieures des arbalétriers
+  for (let i = 0; i < 340; i++) {
+    const leg = legSigns[i % 4];
+    const py = 6.0 + Math.pow(nextRand(), 0.92) * 109.5;
+    const prof = sampleTowerProfile(py);
+    const out = prof.legHalf + 0.55;
+    const side = i % 4 === 0 || nextRand() < 0.65 ? (nextRand() < 0.5 ? 0 : 1) : (nextRand() < 0.5 ? 2 : 3);
+    const u = (nextRand() * 2 - 1) * prof.legHalf;
+    const lx = side === 0 ? leg[0] * out : side === 2 ? -leg[0] * out : u;
+    const lz = side === 1 ? leg[1] * out : side === 3 ? -leg[1] * out : u;
+    pushSparkle(leg[0] * prof.centerSpan + lx, py, leg[1] * prof.centerSpan + lz);
+  }
+
+  // 2) Ceintures horizontales des 1er (y ≈ 57.6 m) et 2e étages (y ≈ 115.7 m) : 140 éclats
+  const platformSpecs = [
+    { y: 57.6, half: 35.6, band: 3.4, count: 80 },
+    { y: 115.7, half: 19.2, band: 2.8, count: 60 },
+  ];
+  platformSpecs.forEach(({ y, half, band, count }) => {
+    for (let i = 0; i < count; i++) {
+      const face = i % 4;
+      const u = (nextRand() * 2 - 1) * half;
+      const py = y + (nextRand() * 2 - 1) * band;
+      const d = half + 0.45;
+      if (face === 0) pushSparkle(u, py, -d);
+      else if (face === 1) pushSparkle(u, py, d);
+      else if (face === 2) pushSparkle(-d, py, u);
+      else pushSparkle(d, py, u);
     }
-    sparklePositions[i * 3] = px;
-    sparklePositions[i * 3 + 1] = py;
-    sparklePositions[i * 3 + 2] = pz;
-    sparklePhases[i] = (i * 17.37) % (Math.PI * 2);
+  });
+
+  // 3) 4 grands arcs semi-circulaires : 60 éclats
+  for (let i = 0; i < 60; i++) {
+    const f = i % 4;
+    const a = THREE.MathUtils.lerp(0.10 * Math.PI, 0.90 * Math.PI, nextRand());
+    const rA = THREE.MathUtils.lerp(archRIn, archROut, nextRand());
+    const s = -Math.cos(a) * rA;
+    const py = archCenterY + Math.sin(a) * rA;
+    const pt = makeFacePt(f, s, py, -0.45);
+    pushSparkle(pt.x, py, pt.z);
+  }
+
+  // 4) Fût supérieur effilé & sommet (y = 116 -> 295 m) : reste des éclats (~280)
+  while (sIdx < sparkleCount) {
+    const py = 116.0 + Math.pow(nextRand(), 1.08) * 179.0;
+    if (py <= 276.0) {
+      const prof = sampleTowerProfile(py);
+      const r = prof.centerSpan + prof.legHalf + 0.42;
+      const face = sIdx % 4;
+      const u = (nextRand() * 2 - 1) * r;
+      if (face === 0) pushSparkle(-r, py, u);
+      else if (face === 1) pushSparkle(r, py, u);
+      else if (face === 2) pushSparkle(u, py, -r);
+      else pushSparkle(u, py, r);
+    } else {
+      const r = Math.max(1.4, 5.4 * (1.0 - (py - 276.0) / 26.0)) + 0.35;
+      const a = nextRand() * Math.PI * 2.0;
+      pushSparkle(Math.cos(a) * r, py, Math.sin(a) * r);
+    }
   }
 
   const sparkleGeo = new THREE.BufferGeometry();
   sparkleGeo.setAttribute('position', new THREE.BufferAttribute(sparklePositions, 3));
   sparkleGeo.setAttribute('aPhase', new THREE.BufferAttribute(sparklePhases, 1));
+  sparkleGeo.setAttribute('aFreq', new THREE.BufferAttribute(sparkleFreqs, 1));
 
   const sparkleMat = new THREE.ShaderMaterial({
     transparent: true,
@@ -1742,38 +1782,58 @@ export function buildTourEiffelMonument(scene) {
     blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: { value: 0 },
-      uNightAlpha: { value: 0 },
+      uSparkleIntensity: { value: 0 },
     },
     vertexShader: /* glsl */ `
       attribute float aPhase;
+      attribute float aFreq;
       uniform float uTime;
-      uniform float uNightAlpha;
+      uniform float uSparkleIntensity;
       varying float vTwinkle;
+      varying float vFlash;
       void main() {
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        float w1 = sin(uTime * 13.5 + aPhase * 9.0);
-        float w2 = sin(uTime * 6.7 + aPhase * 4.3);
-        vTwinkle = smoothstep(0.16, 0.88, w1 * w2) * uNightAlpha;
-        gl_PointSize = (6.5 + vTwinkle * 20.0) * (320.0 / max(18.0, -mvPosition.z));
+        float dist = max(20.0, -mvPosition.z);
+
+        // Flashs stroboscopiques organiques indépendants (façon 20 000 ampoules de la Tour Eiffel)
+        float t1 = uTime * (6.2 * aFreq) + aPhase * 7.3;
+        float t2 = uTime * (11.4 * aFreq) + aPhase * 13.7;
+        float strobe = sin(t1) * sin(t2);
+        float burst = 0.72 + 0.28 * sin(uTime * 1.35 + aPhase * 3.1 + position.y * 0.025);
+        float rawFlash = smoothstep(0.18, 0.92, strobe) * burst;
+        float sharpFlash = pow(rawFlash, 1.85);
+
+        vFlash = sharpFlash;
+        vTwinkle = sharpFlash * uSparkleIntensity;
+
+        // Taille atténuée par la distance, bornée proprement [2.0, 7.5] pour rester nette de 50 m à 2 km !
+        float baseSize = (2.2 + sharpFlash * 5.6) * (460.0 / (dist + 180.0));
+        gl_PointSize = clamp(baseSize, 2.0, 7.5) * step(0.02, vTwinkle);
         gl_Position = projectionMatrix * mvPosition;
       }
     `,
     fragmentShader: /* glsl */ `
       varying float vTwinkle;
+      varying float vFlash;
       void main() {
         if (vTwinkle < 0.02) discard;
         vec2 uv = gl_PointCoord - vec2(0.5);
         float d = length(uv);
         if (d > 0.5) discard;
-        float core = pow(max(0.0, 1.0 - d * 2.2), 2.8);
-        float crossH = exp(-abs(uv.y) * 26.0) * max(0.0, 1.0 - abs(uv.x) * 2.1);
-        float crossV = exp(-abs(uv.x) * 26.0) * max(0.0, 1.0 - abs(uv.y) * 2.1);
-        float star = min(1.0, core + (crossH + crossV) * 0.55);
-        gl_FragColor = vec4(vec3(1.0, 0.95, 0.80), star * vTwinkle);
+        // Cœur diamant incandescent + fines branches en croix
+        float core = pow(max(0.0, 1.0 - d * 2.15), 2.2);
+        float crossH = exp(-abs(uv.y) * 18.0) * max(0.0, 1.0 - abs(uv.x) * 2.05);
+        float crossV = exp(-abs(uv.x) * 18.0) * max(0.0, 1.0 - abs(uv.y) * 2.05);
+        float star = min(1.0, core * 1.25 + (crossH + crossV) * 0.65);
+        // Or champagne (#ffd978) vers blanc diamant (#fff8e1) au pic du flash
+        vec3 col = mix(vec3(1.0, 0.851, 0.471), vec3(1.0, 0.973, 0.882), vFlash);
+        gl_FragColor = vec4(col, star * vTwinkle);
       }
     `,
   });
   const sparklePoints = new THREE.Points(sparkleGeo, sparkleMat);
+  sparklePoints.visible = false;
+  sparklePoints.userData.noMerge = true;
   root.add(sparklePoints);
 
   // Projecteurs chauds nocturnes sur la Tour
@@ -1793,6 +1853,7 @@ export function buildTourEiffelMonument(scene) {
    * ==========================================================================
    */
   const envGroup = new THREE.Group();
+  envGroup.name = 'EiffelJardins';
   root.add(envGroup);
 
   const matGrassTex = new THREE.MeshStandardMaterial({ map: createNaturalGrassTexture(), roughness: 0.94 });
@@ -1850,7 +1911,7 @@ export function buildTourEiffelMonument(scene) {
   }
 
   function yPontIena(z) {
-    const u = THREE.MathUtils.clamp((z + 220) / 80, -1, 1);
+    const u = THREE.MathUtils.clamp((z + 248) / 80, -1, 1);
     return 0.30 + 2.55 * (1 - u * u);
   }
 
@@ -1919,17 +1980,17 @@ export function buildTourEiffelMonument(scene) {
   }
 
   // A. Parvis de la Tour Eiffel, Mur de Verre périmétrique, Jardins romantiques & Carrousel de la Tour Eiffel
-  //    Calé strictement à l'intérieur des vraies rues OSM (Quai Jacques-Chirac à z=-132, Avenue Gustave-Eiffel à z=+82)
-  addBox(222, 0.22, 198, 0, -0.02, -13, matGravelTex, { cast: false, parent: envGroup });
-  addBox(128, 0.12, 128, 0, 0.12, 0, matGranite, { cast: false, parent: envGroup });
+  //    Entre le quai Jacques-Chirac (z = -97) et l'avenue Gustave-Eiffel (z = +62)
+  addBox(200, 0.22, 158, 0, -0.02, -17, matGravelTex, { cast: false, parent: envGroup });
+  addBox(124, 0.12, 124, 0, 0.12, 0, matGranite, { cast: false, parent: envGroup });
   // Dallage central étoilé en granit clair sous le centre exact de la Tour
   const centerDisc = new THREE.Mesh(new THREE.CylinderGeometry(24, 24.4, 0.08, 32), matStoneLight);
   centerDisc.position.set(0, 0.18, 0);
   centerDisc.receiveShadow = true;
   envGroup.add(centerDisc);
 
-  // Mur de verre transparent de sécurité côté Quai Branly (-106) & côté Champ-de-Mars (+86) + portiques acier
-  [-104, 84].forEach((gz) => {
+  // Mur de verre transparent de sécurité côté Quai Branly (-94) & côté Champ-de-Mars (+62) + portiques acier
+  [-94, 62.5].forEach((gz) => {
     [-58, 58].forEach((gx) => {
       addBox(74, 2.8, 0.14, gx, 1.5, gz, matSecurityGlass, { cast: false, parent: envGroup });
       for (let p = -36; p <= 36; p += 6) {
@@ -1942,7 +2003,7 @@ export function buildTourEiffelMonument(scene) {
 
   // Parterres verts romantiques, bassins à margelles pierre, petits ponts & grottes rocheuses
   [-74, 74].forEach((bx) => {
-    addBox(36, 0.18, 176, bx, 0.11, -10, matGrassTex, { cast: false, parent: envGroup });
+    addBox(36, 0.18, 148, bx, 0.11, -18, matGrassTex, { cast: false, parent: envGroup });
     addBox(24, 0.42, 46, bx, 0.26, 2, matStoneLight, { parent: envGroup });
     addBox(20, 0.22, 42, bx, 0.42, 2, matWater, { cast: false, parent: envGroup });
     // Petite passerelle romantique sur chaque bassin + massif rocheux
@@ -1954,12 +2015,12 @@ export function buildTourEiffelMonument(scene) {
   });
 
   // 4 Fontaines Wallace autour du Parvis & du Champ-de-Mars
-  [[-46, -92], [46, -92], [-44, 154], [44, 154]].forEach(([wx, wz]) => addWallaceFountain(wx, wz));
+  [[-46, -88], [46, -88], [-29, 158], [29, 158]].forEach(([wx, wz]) => addWallaceFountain(wx, wz));
 
-  // Le célèbre Carrousel de la Tour Eiffel (coin Quai Branly / Pont d'Iéna, x = -56, z = -114) !
+  // Le célèbre Carrousel de la Tour Eiffel (côté Quai Branly) !
   {
     const carG = new THREE.Group();
-    carG.position.set(-56, 0.14, -114);
+    carG.position.set(-38, 0.14, -80);
     const deck = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.1, 0.65, 24), matStoneLight);
     deck.position.y = 0.32;
     carG.add(deck);
@@ -1986,111 +2047,35 @@ export function buildTourEiffelMonument(scene) {
     envGroup.add(carG);
   }
 
-  // B. Réseau routier autour de Tour Eiffel / Quai Jacques-Chirac / Avenue de New-York / Place de Varsovie /
-  //    Trocadéro : désormais 100 % VRAIES ROUTES OPENSTREETMAP continues sans aucune fausse route superposée !
-  //    On conserve uniquement la statue équestre du Maréchal Foch sur la Place du Trocadéro (z = -568).
-  addBox(4.2, 2.8, 4.2, 0, 1.7, -568, matStoneLight, { parent: envGroup });
-  addClassicalGoldStatue(0, 3.1, -568, 1.15, 0, true); // Statue équestre du Maréchal Foch !
+  // B. Rues, pelouses et immeubles autour de la Tour : carte réelle (paris-voirie.bin et paris-osm-buildings.bin).
+  //    Ici, seulement la statue équestre du Maréchal Foch au centre de la place du Trocadéro.
+  const groundY = (lx, lz) => {
+    const p = localToWorld(lx, 0, lz);
+    return getParisElevation(p.x, p.z);
+  };
+  addBox(4.4, 3.0, 7.0, 0, groundY(0, -748) + 1.4, -748, matStoneLight, { parent: envGroup });
+  addClassicalGoldStatue(0, groundY(0, -748) + 2.9, -748, 1.15, 0, true);
 
-  // C. Champ-de-Mars détaillé (z = +114 .. +745)
-  addBox(234, 0.24, 636, 0, 0.02, 430, matGravelTex, { cast: false, parent: envGroup });
-  [194, 326, 514, 646].forEach((cz) => {
-    const len = cz === 194 || cz === 646 ? 128 : 102;
-    addBox(68, 0.08, len + 2.4, 0, 0.15, cz, matStoneLight, { cast: false, parent: envGroup });
-    addBox(64, 0.12, len, 0, 0.19, cz, matGrassTex, { cast: false, parent: envGroup });
-  });
-  [-62, 62].forEach((px) => {
-    [230, 610].forEach((pz) => {
-      addBox(30, 0.12, 165, px, 0.16, pz, matGrassTex, { cast: false, parent: envGroup });
+  // C. Champ-de-Mars et jardins du Trocadéro : arbres réels (Ville de Paris), en 4 secteurs pour alléger l'affichage
+  {
+    const invTrees = root.matrixWorld.clone().invert();
+    const v = new THREE.Vector3();
+    const sectors = [[], [], [], []];
+    ARBRES.eiffel.forEach(([x, z, h]) => {
+      v.set(x, 0, z).applyMatrix4(invTrees);
+      sectors[v.z < -330 ? 0 : v.z < 80 ? 1 : v.z < 400 ? 2 : 3].push([v.x, v.z, h]);
     });
-  });
-
-  // Rond-point central du Champ-de-Mars (z = +420) avec bassin fleuri
-  const cdmPlinth = new THREE.Mesh(new THREE.CylinderGeometry(20, 21, 0.48, 28), matStoneLight);
-  cdmPlinth.position.set(0, 0.26, 420);
-  cdmPlinth.receiveShadow = true;
-  envGroup.add(cdmPlinth);
-  const cdmBasinWater = new THREE.Mesh(new THREE.CylinderGeometry(17.5, 17.5, 0.22, 28), matWater);
-  cdmBasinWater.position.set(0, 0.44, 420);
-  envGroup.add(cdmBasinWater);
-  const cdmFountainPedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.2, 2.8, 12), matStoneLight);
-  cdmFountainPedestal.position.set(0, 1.5, 420);
-  envGroup.add(cdmFountainPedestal);
-  const cdmBasinCup = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 1.4, 0.85, 16), matStoneLight);
-  cdmBasinCup.position.set(0, 2.85, 420);
-  envGroup.add(cdmBasinCup);
-
-  // Kiosque à Musique octogonal du Champ-de-Mars (x = +62, z = +300)
-  const kiosk = new THREE.Group();
-  kiosk.position.set(62, 0.14, 300);
-  envGroup.add(kiosk);
-  const kioskBase = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.6, 1.4, 8), matStoneLight);
-  kioskBase.position.y = 0.7;
-  kiosk.add(kioskBase);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 4.2, 6), matParkBench);
-    col.position.set(Math.cos(a) * 6.2, 3.5, Math.sin(a) * 6.2);
-    kiosk.add(col);
-  }
-  const kioskRoof = new THREE.Mesh(new THREE.ConeGeometry(8.0, 3.4, 8), matSlateRoof);
-  kioskRoof.position.y = 7.2;
-  kiosk.add(kioskRoof);
-
-  // Arbres parisiens multi-houppiers (Champ-de-Mars + jardins de la Tour + Trocadéro)
-  const treeCoords = [];
-  for (let tz = 135; tz <= 720; tz += 30) {
-    if (Math.abs(tz - 420) < 26) continue;
-    treeCoords.push([-48, tz], [48, tz], [-78, tz], [78, tz], [-104, tz], [104, tz]);
-  }
-  for (let jz = -94; jz <= 82; jz += 28) {
-    treeCoords.push([-96, jz], [96, jz]);
-  }
-  for (let tz = -475; tz <= -375; tz += 25) {
-    treeCoords.push([-48, tz], [48, tz], [-82, tz], [82, tz], [-112, tz], [112, tz], [-146, tz], [146, tz]);
+    sectors.forEach((list) => envGroup.add(buildArbres(list, { groundAt: groundY })));
   }
 
-  const treeTrunkGeo = new THREE.CylinderGeometry(0.28, 0.45, 5.2, 7);
-  const treeCrownGeo = new THREE.IcosahedronGeometry(3.4, 1);
-  const matTrunk = new THREE.MeshStandardMaterial({ color: 0x4f3d2e, roughness: 0.92 });
-  const matLeaf = new THREE.MeshStandardMaterial({ color: 0x466d36, roughness: 0.86 });
-  const trunksInst = new THREE.InstancedMesh(treeTrunkGeo, matTrunk, treeCoords.length);
-  const crownsInst = new THREE.InstancedMesh(treeCrownGeo, matLeaf, treeCoords.length * 3);
   const td = new THREE.Object3D();
-  const cTint = new THREE.Color();
-  treeCoords.forEach(([tx, tz], idx) => {
-    const jitter = ((idx * 37) % 10) * 0.08;
-    const hScale = 0.85 + ((idx * 53) % 7) * 0.07;
-    td.position.set(tx, 2.6 * hScale, tz);
-    td.rotation.set(0, 0, 0);
-    td.scale.set(1, hScale, 1);
-    td.updateMatrix();
-    trunksInst.setMatrixAt(idx, td.matrix);
-
-    const offsets = [[0, 7.6 * hScale, 0, 1.18], [-1.7, 6.5 * hScale, 1.2, 0.85], [1.6, 6.7 * hScale, -1.1, 0.88]];
-    offsets.forEach(([ox, oy, oz, s], subIdx) => {
-      td.position.set(tx + ox, oy, tz + oz);
-      td.scale.set(s * (1 + jitter * 0.15), s * 0.86, s);
-      td.updateMatrix();
-      const ci = idx * 3 + subIdx;
-      crownsInst.setMatrixAt(ci, td.matrix);
-      const shade = 0.84 + ((ci * 29) % 16) * 0.018;
-      cTint.setRGB(shade * 0.92, shade * 1.05, shade * 0.78);
-      crownsInst.setColorAt(ci, cTint);
-    });
-  });
-  trunksInst.instanceMatrix.needsUpdate = true;
-  crownsInst.instanceMatrix.needsUpdate = true;
-  if (crownsInst.instanceColor) crownsInst.instanceColor.needsUpdate = true;
-  envGroup.add(trunksInst, crownsInst);
-
   // Bancs Davioud & réverbères parisiens le long des allées
   const benchPositions = [];
   const lampPositions = [];
-  for (let bz = 150; bz <= 710; bz += 55) {
-    if (Math.abs(bz - 420) < 28) continue;
-    benchPositions.push([-40, bz, Math.PI * 0.5], [40, bz, -Math.PI * 0.5]);
-    lampPositions.push([-42, 0.14, bz + 18], [42, 0.14, bz + 18]);
+  for (let bz = 100; bz <= 710; bz += 55) {
+    if (Math.abs(bz - 346) < 62) continue; // Place Jacques-Rueff et avenue Joseph-Bouvard
+    benchPositions.push([-34, bz, Math.PI * 0.5], [34, bz, -Math.PI * 0.5]);
+    lampPositions.push([-35, 0.02, bz + 18], [35, 0.02, bz + 18]);
   }
   const benchSeatGeo = new THREE.BoxGeometry(2.4, 0.18, 0.65);
   const benchInst = new THREE.InstancedMesh(benchSeatGeo, matParkBench, benchPositions.length * 2);
@@ -2108,13 +2093,13 @@ export function buildTourEiffelMonument(scene) {
   benchInst.instanceMatrix.needsUpdate = true;
   envGroup.add(benchInst);
 
-  [-300, -268, -234, -200, -166].forEach((pz) => {
-    const t = (pz + 314) / 162;
+  [-314, -282, -248, -214, -180].forEach((pz) => {
+    const t = (pz + 328) / 162;
     const ly = 0.08 + Math.sin(THREE.MathUtils.clamp(t, 0, 1) * Math.PI) * 2.05;
-    lampPositions.push([-26.2, ly, pz], [-8.8, ly, pz]);
+    lampPositions.push([-10.5, ly, pz], [12.5, ly, pz]);
   });
-  [-485, -455, -425, -395, -370].forEach((tz) => {
-    lampPositions.push([-22, 0.35, tz], [22, 0.35, tz]);
+  [-540, -508, -476, -444, -412].forEach((tz) => {
+    lampPositions.push([-44.5, 0.1, tz], [47, 0.1, tz]);
   });
 
   const lampPoleGeo = new THREE.CylinderGeometry(0.11, 0.18, 4.6, 6);
@@ -2135,79 +2120,25 @@ export function buildTourEiffelMonument(scene) {
   globesInst.instanceMatrix.needsUpdate = true;
   envGroup.add(polesInst, globesInst);
 
-  // Immeubles haussmanniens 3D détaillés encadrant Parvis/Suffren/Bourdonnais (±156) & Trocadéro (±220 / -604)
-  const addHaussmannFacadeBlock = (hx, hz, depthZ, hHeight, sideFacing, matF, faceIsZ = false) => {
-    if (!faceIsZ) {
-      addBox(22, hHeight, depthZ, hx, hHeight * 0.5, hz, matF, { parent: envGroup });
-      const faceX = hx - sideFacing * 11.4;
-      addBox(0.9, 0.35, depthZ + 0.4, faceX, hHeight * 0.36, hz, matStoneLight, { cast: false, parent: envGroup });
-      addBox(0.9, 0.35, depthZ + 0.4, faceX, hHeight * 0.78, hz, matStoneLight, { cast: false, parent: envGroup });
-      const mansard = addBox(20.2, 4.2, depthZ - 1.6, hx, hHeight + 2.1, hz, matSlateRoof, { parent: envGroup });
-      mansard.receiveShadow = true;
-      [-depthZ * 0.32, 0, depthZ * 0.32].forEach((cz) => {
-        addBox(1.8, 2.2, 1.4, hx, hHeight + 4.8, hz + cz, matStone, { cast: false, parent: envGroup });
-      });
-    } else {
-      addBox(depthZ, hHeight, 22, hx, hHeight * 0.5, hz, matF, { parent: envGroup });
-      const faceZ = hz - sideFacing * 11.4;
-      addBox(depthZ + 0.4, 0.35, 0.9, hx, hHeight * 0.36, faceZ, matStoneLight, { cast: false, parent: envGroup });
-      addBox(depthZ + 0.4, 0.35, 0.9, hx, hHeight * 0.78, faceZ, matStoneLight, { cast: false, parent: envGroup });
-      const mansard = addBox(depthZ - 1.6, 4.2, 20.2, hx, hHeight + 2.1, hz, matSlateRoof, { parent: envGroup });
-      mansard.receiveShadow = true;
-      [-depthZ * 0.32, 0, depthZ * 0.32].forEach((cx) => {
-        addBox(1.4, 2.2, 1.8, hx + cx, hHeight + 4.8, hz, matStone, { cast: false, parent: envGroup });
-      });
-    }
-  };
+  // Les immeubles de Suffren, La Bourdonnais et du Trocadéro viennent de la carte réelle.
 
-  [-76, 18].forEach((hz, rIdx) => {
-    [-1, 1].forEach((side, sIdx) => {
-      addHaussmannFacadeBlock(side * 156, hz, 58, 22.8 + ((rIdx + sIdx) % 2) * 1.4, side, haussFacadeMats[(rIdx + sIdx) % 3]);
-    });
-  });
-  for (let row = 0; row < 9; row++) {
-    const hz = 166 + row * 66;
-    if (Math.abs(hz - 420) < 34) continue;
-    [-1, 1].forEach((side, sIdx) => {
-      const hHeight = 22.5 + ((row + sIdx) % 3) * 1.4;
-      addHaussmannFacadeBlock(side * 156, hz, 56, hHeight, side, haussFacadeMats[(row + sIdx) % haussFacadeMats.length]);
-    });
-  }
-  [-382, -456, -530].forEach((hz, rIdx) => {
-    [-1, 1].forEach((side, sIdx) => {
-      addHaussmannFacadeBlock(side * 220, hz, 56, 22.2 + ((rIdx + sIdx) % 3) * 1.2, side, haussFacadeMats[(rIdx + sIdx + 1) % 3]);
-    });
-  });
-  [-118, 0, 118].forEach((hx, idx) => {
-    addHaussmannFacadeBlock(hx, -604, 68, 23.0 + (idx % 2) * 1.4, -1, haussFacadeMats[idx % 3], true);
-  });
-
-  // D. École Militaire haute fidélité fermant la perspective Sud-Est (z = +812)
+  // D. École Militaire haute fidélité fermant la perspective Sud-Est (z = +892)
   const ecoleM = new THREE.Group();
-  ecoleM.position.set(0, 0, 812);
+  ecoleM.position.set(0, 0, 916);
   envGroup.add(ecoleM);
-  addBox(120, 0.16, 48, 0, 0.08, -32, matGranite, { cast: false, parent: ecoleM });
-  [-48, -16, 16, 48].forEach((px) => {
-    addBox(1.8, 5.2, 1.8, px, 2.6, -54, matStoneLight, { parent: ecoleM });
-    const urn = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 8), matGold);
-    urn.position.set(px, 5.65, -54);
-    ecoleM.add(urn);
-  });
-  addBox(98, 2.8, 0.25, 0, 1.5, -54, matLampPost, { parent: ecoleM });
-  addBox(216, 25, 36, 0, 12.5, 0, haussFacadeMats[0], { parent: ecoleM });
-  addBox(212, 5.5, 32, 0, 27.5, 0, matSlateRoof, { parent: ecoleM });
-  addBox(48, 31, 44, 0, 15.5, -2, matStoneLight, { parent: ecoleM });
+  // Les ailes et les cours viennent de la carte réelle ; ici, le pavillon central et son dôme
+  addBox(38, 31, 26, 0, 15.5, -11, matStoneLight, { parent: ecoleM });
   for (let ci = 0; ci < 8; ci++) {
     const cx = -17.5 + ci * 5.0;
     const colMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 18.5, 10), matStoneLight);
-    colMesh.position.set(cx, 13.5, -25.2);
+    colMesh.position.set(cx, 13.5, -24.8);
     colMesh.castShadow = true;
     ecoleM.add(colMesh);
   }
   // Fronton triangulaire sculpté + horloge dorée du Pavillon de l'Horloge
   const emPedShape = new THREE.Shape();
-  emPedShape.moveTo(-22, 0);
-  emPedShape.lineTo(22, 0);
+  emPedShape.moveTo(-19.5, 0);
+  emPedShape.lineTo(19.5, 0);
   emPedShape.lineTo(0, 7.2);
   emPedShape.closePath();
   const emPedMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(emPedShape, { depth: 3.2, bevelEnabled: false }), matStoneLight);
@@ -2218,39 +2149,31 @@ export function buildTourEiffelMonument(scene) {
   emClock.position.set(0, 26.8, -26.8);
   ecoleM.add(emClock);
   const emDome = new THREE.Mesh(new THREE.CylinderGeometry(6, 19, 14, 4), matSlateRoof);
-  emDome.position.set(0, 38, -2);
+  emDome.position.set(0, 38, -11);
   emDome.rotation.y = Math.PI * 0.25;
   ecoleM.add(emDome);
   const emLantern = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.8, 6.5, 8), matGold);
-  emLantern.position.set(0, 47.5, -2);
+  emLantern.position.set(0, 47.5, -11);
   ecoleM.add(emLantern);
 
   // E. Pont d'Iéna : tablier & parapets 100 % OpenStreetMap exacts (raccordés millimétrés au Quai Jacques-Chirac et
   //    à l'Avenue de New-York) + 4 Cavaliers monumentaux sculptés calés aux 4 angles exacts du pont OSM !
-  [[-30, -152, Math.PI], [-4, -152, Math.PI], [-30, -314, 0], [-4, -314, 0]].forEach(([sx, sz, rY]) => {
+  [[-17, -167, Math.PI], [19, -167, Math.PI], [-17, -329, 0], [19, -329, 0]].forEach(([sx, sz, rY]) => {
     addBox(3.6, 3.6, 4.0, sx, 2.0, sz, matStoneLight, { parent: envGroup });
     addClassicalGoldStatue(sx, 3.9, sz, 1.05, rY, true);
   });
 
-  // F. Jardins du Trocadéro (calés strictement entre Place de Varsovie z=-368 et Place du Trocadéro z=-552), Bassin de Varsovie & Palais de Chaillot
-  addBox(352, 0.20, 178, 0, 0.04, -461, matGravelTex, { cast: false, parent: envGroup });
-  [-74, 74].forEach((gx) => {
-    addBox(86, 0.34, 108, gx, 0.3, -428, matGrassTex, { cast: false, parent: envGroup });
-    addBox(80, 0.65, 62, gx, 0.72, -456, matGrassTex, { cast: false, parent: envGroup });
-  });
-  [-152, 152].forEach((gx) => {
-    addBox(48, 0.3, 104, gx, 0.26, -410, matGrassTex, { cast: false, parent: envGroup });
-  });
-
-  addBox(33, 1.0, 104, 0, 0.45, -425, matStoneLight, { parent: envGroup });
-  addBox(28.5, 0.32, 99.5, 0, 0.85, -425, matWater, { cast: false, parent: envGroup });
+  // F. Jardins du Trocadéro : bassin de Varsovie dans l'îlot de l'avenue Gustave-V-de-Suède.
+  //    Pelouses, allées, avenues et ailes du palais de Chaillot viennent de la carte réelle.
+  addBox(30, 1.0, 92, 0, 0.45, -455, matStoneLight, { parent: envGroup });
+  addBox(26, 0.32, 88, 0, 0.85, -455, matWater, { cast: false, parent: envGroup });
   for (let st = 0; st < 4; st++) {
-    addBox(28 - st * 1.5, 0.9, 5, 0, 1.2 + st * 0.85, -478 - st * 4.5, matStoneLight, { parent: envGroup });
-    addBox(24 - st * 1.5, 0.22, 4.4, 0, 1.65 + st * 0.85, -478 - st * 4.5, matWater, { cast: false, parent: envGroup });
+    addBox(28 - st * 1.5, 0.9, 5, 0, 1.2 + st * 0.85, -503 - st * 4.5, matStoneLight, { parent: envGroup });
+    addBox(24 - st * 1.5, 0.22, 4.4, 0, 1.65 + st * 0.85, -503 - st * 4.5, matWater, { cast: false, parent: envGroup });
   }
-  [[-18, -380], [18, -380], [-18, -468], [18, -468]].forEach(([sx, sz]) => {
-    addBox(3.4, 2.2, 3.4, sx, 1.25, sz, matStoneLight, { parent: envGroup });
-    addClassicalGoldStatue(sx, 2.35, sz, 1.15, sx > 0 ? -Math.PI * 0.5 : Math.PI * 0.5, false);
+  [[-19.5, -412], [19.5, -412], [-19.5, -498], [19.5, -498]].forEach(([sx, sz]) => {
+    addBox(3.4, 2.2, 3.4, sx, 1.1, sz, matStoneLight, { parent: envGroup });
+    addClassicalGoldStatue(sx, 2.2, sz, 1.15, sx > 0 ? -Math.PI * 0.5 : Math.PI * 0.5, false);
   });
 
   // 16 canons à eau animés du Bassin de Varsovie regroupés en 1 SEUL InstancedMesh (économise 15 draw calls !)
@@ -2264,7 +2187,7 @@ export function buildTourEiffelMonument(scene) {
   });
   const jetSpecs = [];
   for (let ji = 0; ji < 8; ji++) {
-    const jz = -464 + ji * 10.5;
+    const jz = -492 + ji * 10.5;
     [-6.5, 6.5].forEach((jx, sIdx) => {
       jetSpecs.push({ x: jx, z: jz, rotZ: jx > 0 ? 0.18 : -0.18, phase: ji * 0.55 + sIdx * 1.2 });
     });
@@ -2273,46 +2196,80 @@ export function buildTourEiffelMonument(scene) {
   trocaderoJetsInst.userData.noMerge = true;
   envGroup.add(trocaderoJetsInst);
 
-  // Deux grands escaliers monumentaux de pierre menant au Parvis des Droits de l'Homme
-  for (let s = 0; s < 12; s++) {
-    const sy = 1.1 + s * 1.05;
-    const sz = -468 - s * 2.3;
-    [-33, 33].forEach((sx) => {
-      addBox(16, 1.2, 2.6, sx, sy, sz, matStoneLight, { cast: false, parent: envGroup });
+  // Parvis des Droits de l'Homme, entre les deux pavillons réels du palais, et ses escaliers
+  const PARVIS_Y = 7.6;
+  addBox(53, PARVIS_Y + 1, 60, 2, (PARVIS_Y - 1) * 0.5, -654, matStoneLight, { parent: envGroup });
+  addBox(92, PARVIS_Y + 1, 24, 2, (PARVIS_Y - 1) * 0.5, -612.5, matStoneLight, { parent: envGroup });
+  addBox(52, 1.0, 1.2, 2, PARVIS_Y + 0.5, -601.5, matStone, { parent: envGroup });
+  for (let st = 0; st < 12; st++) {
+    const sy = (PARVIS_Y * (st + 1)) / 13;
+    [-33, 37].forEach((sx) => {
+      addBox(16, sy + 0.6, 2.3, sx, (sy - 0.6) * 0.5, -573.5 - st * 2.2, matStoneLight, { cast: false, parent: envGroup });
     });
   }
-
-  // Parvis des Droits de l'Homme (z = -512, y = 13,5 m) & 8 statues classiques dorées sculptées
-  addBox(190, 14.5, 48, 0, 6.25, -512, matStoneLight, { parent: envGroup });
-  addBox(186, 1.0, 1.2, 0, 14.0, -489, matStone, { parent: envGroup });
-  [-58, -48, -38, -28, 28, 38, 48, 58].forEach((sx) => {
-    addBox(2.2, 2.2, 2.2, sx, 14.6, -492, matStone, { parent: envGroup });
-    addClassicalGoldStatue(sx, 15.7, -492, 1.12, 0, false);
+  // Palais de Chaillot (1937) : les deux ailes et leurs pavillons sont élevés sur leur emprise réelle (OpenStreetMap),
+  // avec les hautes baies Art déco et le couronnement de pierre. Hauteurs : BD TOPO de l'IGN.
+  const CHAILLOT = [
+    [[29.9, -678.0], [37.1, -678.0], [37.1, -683.8], [41.1, -683.8], [41.0, -685.3], [61.3, -685.3], [61.3, -683.8], [65.6, -683.9], [65.2, -677.9], [72.4, -678.0], [75.0, -674.1], [74.9, -671.7], [72.4, -669.1], [72.4, -662.4], [89.5, -661.4], [123.5, -656.3], [140.5, -651.7], [159.5, -643.9], [174.5, -635.6], [184.8, -627.6], [190.7, -621.9], [198.4, -611.3], [205.7, -594.4], [208.2, -581.0], [214.2, -581.1], [215.0, -559.6], [214.1, -559.6], [214.1, -555.0], [192.7, -554.0], [188.0, -554.9], [188.0, -559.6], [180.5, -559.5], [179.6, -578.7], [174.6, -595.4], [164.2, -608.0], [145.5, -619.4], [124.1, -627.0], [108.9, -630.5], [71.6, -634.2], [65.0, -633.2], [65.0, -627.6], [61.2, -627.6], [61.1, -623.1], [55.7, -628.3], [51.5, -629.5], [45.3, -627.7], [40.8, -622.5], [40.8, -627.5], [37.1, -627.5], [37.0, -633.5], [29.8, -633.3]],
+    [[-211.8, -559.2], [-211.6, -575.9], [-210.7, -580.6], [-208.6, -580.6], [-208.7, -588.4], [-203.5, -588.5], [-199.2, -602.5], [-192.3, -614.9], [-183.7, -624.9], [-173.9, -633.2], [-155.0, -643.9], [-131.2, -653.5], [-105.8, -659.0], [-68.3, -662.7], [-68.3, -669.2], [-70.4, -671.3], [-70.3, -675.4], [-67.3, -677.8], [-61.2, -677.8], [-61.2, -683.7], [-57.3, -683.7], [-57.3, -685.1], [-37.1, -685.2], [-37.1, -683.7], [-33.2, -683.8], [-33.1, -677.9], [-25.9, -678.1], [-25.9, -633.3], [-33.1, -633.3], [-33.2, -627.6], [-36.8, -627.6], [-37.0, -623.1], [-42.4, -628.3], [-47.6, -629.5], [-51.9, -628.3], [-57.3, -622.9], [-57.3, -627.6], [-61.0, -627.6], [-61.0, -633.4], [-68.2, -633.4], [-68.3, -634.4], [-106.2, -630.5], [-128.4, -624.6], [-155.6, -611.2], [-168.4, -599.5], [-175.3, -583.7], [-177.2, -559.4], [-184.6, -559.3], [-184.7, -554.6], [-206.1, -553.6], [-210.9, -554.5], [-210.8, -559.2]],
+  ];
+  matChaillotTex.side = THREE.DoubleSide;
+  CHAILLOT.forEach((ring) => {
+    const n = ring.length;
+    const isHead = (x) => x > -72 && x < 74; // pavillons de tête, plus hauts que les ailes
+    const shapeOf = (pts) => new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const extrude = (pts, y0, y1, mat) => {
+      const pos = [];
+      const uv = [];
+      let run = 0;
+      pts.forEach(([x0, z0], i) => {
+        const [x1, z1] = pts[(i + 1) % pts.length];
+        const len = Math.hypot(x1 - x0, z1 - z0);
+        const u0 = run / 44;
+        run += len;
+        const u1 = run / 44;
+        pos.push(x0, y0, z0, x1, y0, z1, x1, y1, z1, x0, y0, z0, x1, y1, z1, x0, y1, z0);
+        uv.push(u0, 0, u1, 0, u1, 1, u0, 0, u1, 1, u0, 1);
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.computeVertexNormals();
+      const wall = new THREE.Mesh(g, mat);
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      envGroup.add(wall);
+      const top = new THREE.ShapeGeometry(shapeOf(pts));
+      top.rotateX(-Math.PI * 0.5);
+      top.translate(0, y1, 0);
+      const roof = new THREE.Mesh(top, matStoneLight);
+      roof.castShadow = true;
+      roof.receiveShadow = true;
+      envGroup.add(roof);
+    };
+    // Découpe de l'emprise en aile et pavillon le long d'une ligne x = constante
+    const clip = (keep, xCut) => {
+      const res = [];
+      for (let i = 0; i < n; i++) {
+        const a = ring[i];
+        const b = ring[(i + 1) % n];
+        if (keep(a[0])) res.push(a);
+        if (keep(a[0]) !== keep(b[0])) res.push([xCut, a[1] + ((xCut - a[0]) / (b[0] - a[0])) * (b[1] - a[1])]);
+      }
+      return res;
+    };
+    const cutX = ring[0][0] + ring[Math.floor(n / 2)][0] > 0 && ring.every(([x]) => x > 0) ? 74 : -72;
+    extrude(clip((x) => !isHead(x), cutX), -0.5, 21.5, matChaillotTex);
+    extrude(clip(isHead, cutX), -0.5, 28.5, matChaillotTex);
   });
 
-  // Palais de Chaillot : 2 pavillons Art Déco monumentaux + colonnade + 2 ailes courbes
-  [-1, 1].forEach((side) => {
-    addBox(44, 27, 36, side * 56, 27.0, -526, matChaillotTex, { parent: envGroup });
-    addBox(46, 2.2, 38, side * 56, 41.2, -526, matStoneLight, { parent: envGroup });
-    addBox(46.2, 1.1, 38.2, side * 56, 39.2, -526, matGold, { cast: false, parent: envGroup });
-    // Colonnade monumentale sur la façade côté Tour Eiffel
-    for (let c = -3; c <= 3; c++) {
-      addBox(1.8, 24.5, 2.2, side * 56 + c * 6.0, 26.5, -507.2, matStoneLight, { parent: envGroup });
-    }
-
-    const segCount = 6;
-    for (let k = 0; k < segCount; k++) {
-      const theta = ((k + 0.5) / segCount) * 0.72;
-      const arcR = 152;
-      const wx = side * (74 + Math.sin(theta) * arcR);
-      const wz = -526 + (1 - Math.cos(theta)) * arcR * 1.45;
-      const seg = addBox(28, 22, 24, wx, 24.5, wz, matChaillotTex, { parent: envGroup });
-      seg.rotation.y = side * -theta * 1.15;
-      const baseSeg = addBox(28, 14.5, 24, wx, 6.25, wz, matStoneLight, { parent: envGroup });
-      baseSeg.rotation.y = side * -theta * 1.15;
-    }
+  // 8 statues dorées de part et d'autre de l'esplanade
+  [-612, -632, -652, -672].forEach((sz) => {
+    [-20, 24].forEach((sx) => {
+      addBox(2.2, 1.6, 2.2, sx, PARVIS_Y + 0.7, sz, matStone, { parent: envGroup });
+      addClassicalGoldStatue(sx, PARVIS_Y + 1.5, sz, 1.12, sx < 0 ? Math.PI * 0.5 : -Math.PI * 0.5, false);
+    });
   });
-  addBox(260, 0.24, 34, 0, 0.08, -544, matGravelTex, { cast: false, parent: envGroup });
 
   mergeStaticGroupByMaterial(envGroup);
 
@@ -2335,12 +2292,13 @@ export function buildTourEiffelMonument(scene) {
     if (currentY > 95 && Math.abs(lx) < 21 && Math.abs(lz) < 21) return 115.7;
     if (currentY > 45 && Math.abs(lx) < 36 && Math.abs(lz) < 36) return 57.6;
 
-    if (Math.abs(lx + 17.5) < 13 && lz <= -150 && lz >= -316) {
+    if (Math.abs(lx - 1) < 17 && lz <= -168 && lz >= -328) {
       return yPontIena(lz);
     }
-    if (Math.abs(lx) < 92 && lz <= -490 && lz >= -538) return 13.55;
-    if (Math.abs(lx) < 100 && Math.abs(lz) < 108) return 0.14;
-    return 0.28;
+    if (lz <= -600 && lz >= -684 && (Math.abs(lx - 2) < 26.5 || (lz >= -624.5 && Math.abs(lx - 2) < 46))) return PARVIS_Y + 0.05;
+    if (lz < -573 && lz > -600 && Math.abs(Math.abs(lx - 2) - 35) < 8) return PARVIS_Y * Math.min(1, (-572 - lz) / 27);
+    if (Math.abs(lx) < 100 && lz > -96 && lz < 62) return 0.18;
+    return getParisElevation(wx, wz) + 0.1;
   }
 
   const introChapter = {
@@ -2467,10 +2425,10 @@ export function buildTourEiffelMonument(scene) {
       shortTitle: 'Pont d’Iéna & Trocadéro',
       era: '1814 / 1937 • Palais de Chaillot',
       location: 'Rive Droite • Bassin de Varsovie',
-      localMarker: [0, 16, -425],
-      localCam: [-68, 56, -535],
+      localMarker: [0, 16, -455],
+      localCam: [-52, 44, -640],
       localTarget: [0, 125, -30],
-      localFps: [0, 15.3, -502],
+      localFps: [2, 9.4, -607],
       history:
         "Dans l'axe rigoureux de la Tour Eiffel, le Pont d'Iéna à cinq arches — orné de ses Aigles impériaux et de ses quatre Cavaliers — enjambe la Seine vers les Jardins du Trocadéro, les seize canons à eau du Bassin de Varsovie et les colonnades du Palais de Chaillot (1937).",
       anecdote:
@@ -2564,15 +2522,16 @@ export function buildTourEiffelMonument(scene) {
       towerNightLights[1].intensity = glow * 98;
     }
 
-    sparklePoints.visible = isNightGlow;
-    if (isNightGlow) {
+    const sparkleActive = nightFactor >= 0.25;
+    sparklePoints.visible = sparkleActive;
+    if (sparkleActive) {
       sparkleMat.uniforms.uTime.value = elapsed;
-      sparkleMat.uniforms.uNightAlpha.value = glow;
+      sparkleMat.uniforms.uSparkleIntensity.value = THREE.MathUtils.smoothstep(nightFactor, 0.25, 0.72);
     }
 
     beaconGroup.visible = isNightGlow;
     if (isNightGlow) {
-      matBeaconBeam.uniforms.uOpacity.value = glow * 0.44;
+      matBeaconBeam.uniforms.uOpacity.value = THREE.MathUtils.smoothstep(nightFactor, 0.72, 0.98) * 0.44; // invisible au couchant
       beaconGroup.rotation.y += clampedDt * 0.55;
     }
   }

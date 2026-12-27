@@ -403,83 +403,83 @@ function buildConciergerie(mats) {
   const root = new THREE.Group();
   root.name = 'SeineLandmark_Conciergerie';
 
-  // Ancrage exact GPS le long du Quai de l'Horloge (48.85630°N, 2.34540°E)
-  // Rotation -0.474 rad : axe -Z face au Grand Bras de la Seine (Rive Droite),
-  // alignant exactement les 4 tours sur leurs coordonnées GPS réelles.
-  const origin = gpsToMeters(48.85630, 2.34540);
+  // Ancrage exact 1:1 sur le vrai Quai de l'Horloge OSM (48.85641°N, 2.34552°E)
+  // Rotation -0.421 rad : axe -Z face au Grand Bras de la Seine (Rive Droite),
+  // alignant la façade gothique et les 4 tours au mètre près sur le quai réel.
+  const origin = gpsToMeters(48.85641, 2.34552);
   root.position.set(origin.x, 0, origin.z);
-  root.rotation.y = -0.474;
+  root.rotation.y = -0.421;
 
-  // --- Corps gothique principal sur le Quai de l'Horloge (lx = -64 .. +58) ---
+  // --- Corps gothique principal sur le Quai de l'Horloge (lx = -54 .. +50, face Seine lz = -2.2) ---
   // Socle médiéval rustiqué au niveau du quai
-  addBox(root, 124, 5.2, 19.2, -3, 2.6, 10.6, mats.darkStone);
+  addBox(root, 108, 5.2, 20.6, -2, 2.6, 8.1, mats.darkStone);
   // Élévation gothique principale en pierre de taille
-  addBox(root, 123, 16.8, 18.2, -3, 13.6, 10.8, mats.limestone);
+  addBox(root, 107, 16.8, 19.8, -2, 13.6, 8.1, mats.limestone);
   // Bandeaux horizontaux gothiques
-  addBox(root, 124.4, 0.65, 19.0, -3, 5.35, 10.5, mats.lightStone);
-  addBox(root, 124.4, 0.55, 18.8, -3, 19.9, 10.5, mats.lightStone);
+  addBox(root, 108.4, 0.65, 20.4, -2, 5.35, 8.0, mats.lightStone);
+  addBox(root, 108.4, 0.55, 20.2, -2, 19.9, 8.0, mats.lightStone);
 
   // Toiture ardoise à forte pente + crête dorée + cheminées gothiques
-  addGable(root, 122, 9.4, 18.4, -3, 22.0, 10.8, mats.slate, 'x');
-  addBox(root, 121.5, 0.55, 0.35, -3, 31.45, 10.8, mats.gold);
-  [-44, -18, 18, 42].forEach((cx) => {
-    addBox(root, 2.2, 6.2, 2.2, cx, 29.8, 12.2, mats.limestone);
-    addBox(root, 2.6, 0.55, 2.6, cx, 33.1, 12.2, mats.lightStone);
+  addGable(root, 106, 9.4, 19.8, -2, 22.0, 8.1, mats.slate, 'x');
+  addBox(root, 105.5, 0.55, 0.35, -2, 31.45, 8.1, mats.gold);
+  [-38, -14, 14, 36].forEach((cx) => {
+    addBox(root, 2.2, 6.2, 2.2, cx, 29.8, 9.5, mats.limestone);
+    addBox(root, 2.6, 0.55, 2.6, cx, 33.1, 9.5, mats.lightStone);
   });
 
-  // Chemin de ronde à mâchicoulis et créneaux sur toute la façade Seine (lz = 1.4)
-  addBox(root, 123.6, 0.9, 1.25, -3, 20.9, 1.45, mats.lightStone);
-  for (let bx = -63; bx <= 56; bx += 2.4) {
+  // Chemin de ronde à mâchicoulis et créneaux sur toute la façade Seine (lz = -2.2)
+  addBox(root, 107.6, 0.9, 1.25, -2, 20.9, -2.05, mats.lightStone);
+  for (let bx = -54; bx <= 49; bx += 2.3) {
     // Corbeaux de mâchicoulis
-    addBox(root, 0.55, 1.15, 0.95, bx, 20.1, 1.45, mats.darkStone);
+    addBox(root, 0.55, 1.15, 0.95, bx, 20.1, -2.05, mats.darkStone);
     // Merlons crénelés
-    addBox(root, 1.35, 1.35, 0.85, bx, 22.05, 1.35, mats.lightStone);
+    addBox(root, 1.35, 1.35, 0.85, bx, 22.05, -2.15, mats.lightStone);
   }
 
   // Contreforts gothiques étagés + baies en ogive le long de la façade Seine
-  const bayCenters = [-55, -46, -37.5, -19.5, 2, 11, 20, 29, 38, 47];
-  const buttressXs = [-59.5, -50.5, -41.8, -33.5, -24.5, -14.8, -2.5, 6.5, 15.5, 24.5, 33.5, 42.5, 51.5];
+  const bayCenters = [-42.5, -33.5, -24.5, -7.5, 9.5, 18.0, 26.5, 35.0, 43.5];
+  const buttressXs = [-47.0, -38.0, -29.0, -20.2, 5.2, 13.75, 22.25, 30.75, 39.25, 47.5];
 
   buttressXs.forEach((bx) => {
     // Contrefort à trois ressauts
-    addBox(root, 1.45, 9.5, 1.5, bx, 4.75, 1.1, mats.limestone);
-    addBox(root, 1.25, 7.5, 1.15, bx, 13.0, 1.25, mats.limestone);
-    addBox(root, 1.05, 5.2, 0.85, bx, 19.0, 1.4, mats.lightStone);
+    addBox(root, 1.45, 9.5, 1.5, bx, 4.75, -2.4, mats.limestone);
+    addBox(root, 1.25, 7.5, 1.15, bx, 13.0, -2.25, mats.limestone);
+    addBox(root, 1.05, 5.2, 0.85, bx, 19.0, -2.1, mats.lightStone);
     // Pinacle gothique couronnant le contrefort
-    addCone(root, 0.65, 2.6, 4, bx, 23.8, 1.4, mats.lightStone, Math.PI * 0.25);
+    addCone(root, 0.65, 2.6, 4, bx, 23.8, -2.1, mats.lightStone, Math.PI * 0.25);
   });
 
   bayCenters.forEach((wx) => {
     // Arc en ogive de cave au niveau du quai
-    addBox(root, 3.2, 3.2, 0.45, wx, 2.3, 1.05, mats.darkStone);
+    addBox(root, 3.2, 3.2, 0.45, wx, 2.3, -2.35, mats.darkStone);
     // Haute fenêtre gothique à meneau central et tête en ogive
-    addBox(root, 3.6, 10.2, 0.55, wx, 12.2, 1.65, mats.lightStone);
-    addBox(root, 2.8, 9.2, 0.35, wx, 12.0, 1.52, mats.windowGlow);
+    addBox(root, 3.6, 10.2, 0.55, wx, 12.2, -1.85, mats.lightStone);
+    addBox(root, 2.8, 9.2, 0.35, wx, 12.0, -1.98, mats.windowGlow);
     // Meneau vertical et traverse en pierre
-    addBox(root, 0.28, 9.2, 0.45, wx, 12.0, 1.42, mats.lightStone);
-    addBox(root, 2.8, 0.28, 0.45, wx, 12.6, 1.42, mats.lightStone);
+    addBox(root, 0.28, 9.2, 0.45, wx, 12.0, -2.08, mats.lightStone);
+    addBox(root, 2.8, 0.28, 0.45, wx, 12.6, -2.08, mats.lightStone);
     // Tête en arc brisé (deux voussoirs inclinés) + larmier
-    addBox(root, 2.0, 0.45, 0.65, wx - 0.82, 17.2, 1.42, mats.lightStone, 0, 0, 0.68);
-    addBox(root, 2.0, 0.45, 0.65, wx + 0.82, 17.2, 1.42, mats.lightStone, 0, 0, -0.68);
+    addBox(root, 2.0, 0.45, 0.65, wx - 0.82, 17.2, -2.08, mats.lightStone, 0, 0, 0.68);
+    addBox(root, 2.0, 0.45, 0.65, wx + 0.82, 17.2, -2.08, mats.lightStone, 0, 0, -0.68);
     // Lucarne gothique sur le toit ardoise au-dessus de la baie
-    if (wx !== -19.5) {
-      addBox(root, 2.4, 3.2, 2.2, wx, 24.4, 3.8, mats.lightStone);
-      addBox(root, 1.4, 2.2, 0.35, wx, 24.2, 2.68, mats.windowGlow);
-      addGable(root, 2.9, 2.3, 2.4, wx, 26.0, 3.8, mats.lightStone, 'z');
-      addCone(root, 0.22, 1.5, 6, wx, 29.0, 2.8, mats.gold);
+    if (wx !== -7.5) {
+      addBox(root, 2.4, 3.2, 2.2, wx, 24.4, 0.3, mats.lightStone);
+      addBox(root, 1.4, 2.2, 0.35, wx, 24.2, -0.82, mats.windowGlow);
+      addGable(root, 2.9, 2.3, 2.4, wx, 26.0, 0.3, mats.lightStone, 'z');
+      addCone(root, 0.22, 1.5, 6, wx, 29.0, -0.7, mats.gold);
     }
   });
 
-  // Grand porche gothique entre Tour d'Argent (-29) et Tour de César (-10)
-  addBox(root, 6.4, 8.2, 1.2, -19.5, 4.1, 1.35, mats.lightStone);
-  addBox(root, 4.2, 6.2, 0.6, -19.5, 3.1, 0.95, mats.darkStone);
-  addGable(root, 7.0, 4.2, 1.3, -19.5, 8.2, 1.35, mats.lightStone, 'z');
+  // Grand porche gothique entre Tour d'Argent (-14.5) et Tour de César (-0.5)
+  addBox(root, 6.4, 8.2, 1.2, -7.5, 4.1, -2.15, mats.lightStone);
+  addBox(root, 4.2, 6.2, 0.6, -7.5, 3.1, -2.55, mats.darkStone);
+  addGable(root, 7.0, 4.2, 1.3, -7.5, 8.2, -2.15, mats.lightStone, 'z');
 
-  // --- 3 Tours rondes médiévales à toits en poivrière ---
+  // --- 3 Tours rondes médiévales à toits en poivrière (positions exactes OSM Quai de l'Horloge) ---
   const roundTowers = [
-    { name: 'Bonbec', lx: -65.5, lz: -1.0, r: 5.35, h: 27.5, coneH: 12.6, crenelated: true },
-    { name: 'Argent', lx: -29.0, lz: -2.0, r: 5.55, h: 28.5, coneH: 13.2, crenelated: false },
-    { name: 'Cesar',  lx: -10.0, lz: -1.5, r: 5.55, h: 28.5, coneH: 13.2, crenelated: false },
+    { name: 'Bonbec', lx: -52.5, lz: -3.8, r: 5.35, h: 27.5, coneH: 12.6, crenelated: true },
+    { name: 'Argent', lx: -14.5, lz: -5.2, r: 5.55, h: 28.5, coneH: 13.2, crenelated: false },
+    { name: 'Cesar',  lx: -0.5,  lz: -5.2, r: 5.55, h: 28.5, coneH: 13.2, crenelated: false },
   ];
 
   roundTowers.forEach((tw) => {
@@ -536,7 +536,7 @@ function buildConciergerie(mats) {
   // --- Tour de l'Horloge (carrée, angle NE, Quai de l'Horloge / Bd du Palais) ---
   {
     const th = new THREE.Group();
-    th.position.set(63.5, 0, -1.0);
+    th.position.set(53.5, 0, -3.5);
 
     // Soubassement + fût carré massif (11.2 m × 11.2 m × 34.5 m)
     addBox(th, 11.8, 5.2, 11.8, 0, 2.6, 0, mats.darkStone);

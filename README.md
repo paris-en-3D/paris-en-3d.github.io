@@ -15,3 +15,15 @@ Exploration interactive temps réel de Paris à l'échelle 1:1 directement dans 
 - **Navigation libre :** vue Orbite, Drone et Piéton FPS au sol (1,75 m).
 - **Cycle solaire dynamique :** de 06h00 à 22h00 avec éclairage nocturne et scintillement de la Tour Eiffel.
 - **Optimisation temps réel :** tissu urbain instancié, LOD multi-niveaux et profils graphiques (`Éco`, `Équilibré`, `Ultra`).
+
+## Sources de la carte
+
+- Rues, bâtiments et itinéraires : © les contributeurs d'OpenStreetMap (ODbL).
+- Chaussées, trottoirs et passages piétons : Plan de voirie, Ville de Paris (ODbL).
+- Réverbères : Éclairage public, Ville de Paris (ODbL).
+- Hauteurs des bâtiments : BD TOPO, IGN (Licence Ouverte 2.0).
+
+## Météo et sons
+
+Le bouton ☀️ du bandeau ouvre le choix de la météo (beau temps, pluie, brume, neige) et le réglage des sons de la ville.
+Tous les sons sont fabriqués par le navigateur (`js/sons.js`), sans aucun fichier audio. La météo se trouve dans `js/meteo.js`.

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101522'/%3E%3Cpath d='M32 10 L37.5 26.5 L54 32 L37.5 37.5 L32 54 L26.5 37.5 L10 32 L26.5 26.5 Z' fill='%23e5b357'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261227" />
 
   <script type="importmap">
     {
@@ -39,6 +39,12 @@
       </div>
       <p id="loading-status" class="loading-status" data-i18n="loadingStatus">Génération de Paris, de la Seine et des monuments…</p>
     </div>
+  </div>
+
+  <!-- Film d'ouverture -->
+  <div id="film-ouverture" class="film-ouverture" hidden>
+    <div id="film-titre" class="film-titre" aria-live="polite"></div>
+    <button type="button" id="btn-film-passer" class="film-passer">Passer ›</button>
   </div>
 
   <!-- Bandeau supérieur discret (HUD) -->
@@ -112,6 +118,12 @@
       >
         <span aria-hidden="true">🚢</span>
         <span data-i18n="btnCruise">Croisière</span>
+      </button>
+      <button type="button" id="btn-film" class="chip-btn" title="Revoir le film d’ouverture" aria-label="Revoir le film d’ouverture">
+        <span aria-hidden="true">🎬</span>
+      </button>
+      <button type="button" id="btn-ambiance" class="chip-btn" aria-expanded="false" aria-controls="ambiance-panel" title="Météo et sons" aria-label="Météo et sons">
+        <span id="ambiance-icone" aria-hidden="true">☀️</span>
       </button>
     </div>
 
@@ -211,6 +223,21 @@
     </div>
   </header>
 
+  <!-- Météo et sons -->
+  <section id="ambiance-panel" class="ambiance-panel glass-panel" hidden aria-label="Météo et sons">
+    <h2 data-i18n="weatherTitle">Météo</h2>
+    <div class="ambiance-choix" role="group" aria-label="Météo">
+      <button type="button" class="chip-btn" data-meteo="clair" aria-pressed="true"><span aria-hidden="true">☀️</span><span data-i18n="weatherClear">Beau temps</span></button>
+      <button type="button" class="chip-btn" data-meteo="pluie" aria-pressed="false"><span aria-hidden="true">🌧️</span><span data-i18n="weatherRain">Pluie</span></button>
+      <button type="button" class="chip-btn" data-meteo="brume" aria-pressed="false"><span aria-hidden="true">🌫️</span><span data-i18n="weatherMist">Brume</span></button>
+      <button type="button" class="chip-btn" data-meteo="neige" aria-pressed="false"><span aria-hidden="true">❄️</span><span data-i18n="weatherSnow">Neige</span></button>
+    </div>
+    <div class="ambiance-son">
+      <button type="button" id="btn-sons" class="chip-btn" aria-pressed="true"><span id="sons-icone" aria-hidden="true">🔊</span><span data-i18n="citySounds">Sons de la ville</span></button>
+      <input type="range" id="sons-volume" min="0" max="1" step="0.05" value="0.7" aria-label="Volume des sons de la ville" />
+    </div>
+  </section>
+
   <!-- Menu déroulant "Monuments de Paris" -->
   <section id="monuments-drawer" class="monuments-drawer glass-panel" hidden aria-label="Catalogue des monuments de Paris">
     <div class="monuments-drawer-header">
@@ -298,6 +325,15 @@
       </div>
     </div>
 
+    <!-- Bloc Infos Pratiques escamotable pour les 13 Grands Monuments -->
+    <details id="sidebar-practical-details" class="practical-details" hidden>
+      <summary class="practical-summary">
+        <span class="practical-summary-label">ℹ️ <span data-i18n="practicalTitle">Infos pratiques</span></span>
+        <span id="sidebar-practical-pill" class="practical-free-pill" hidden>Gratuit</span>
+      </summary>
+      <div id="sidebar-practical-body" class="practical-info-box"></div>
+    </details>
+
     <ol id="poi-list" class="poi-list"></ol>
 
     <div id="sidebar-footer" class="sidebar-footer">
@@ -352,6 +388,7 @@
         <span class="anecdote-label" data-i18n="anecdoteLabel">✦ Anecdote architecturale</span>
         <p id="poi-card-anecdote"></p>
       </div>
+      <div id="poi-practical-box" class="practical-info-box poi-practical-box" hidden></div>
     </div>
 
     <div id="poi-card-actions" class="poi-card-actions">
@@ -367,6 +404,7 @@
       <div>
         <p class="eyebrow" data-i18n="itinEyebrow">Rues réelles OpenStreetMap • 63 lieux</p>
         <h2 data-i18n="itinTitle">Planifier ma visite</h2>
+        <p class="map-credit" style="margin:4px 0 0;font-size:0.66rem;opacity:0.65">Carte © OpenStreetMap • Ville de Paris (ODbL) • IGN BD TOPO</p>
       </div>
       <button type="button" id="btn-close-itinerary" class="icon-btn close-btn" aria-label="Fermer le planificateur d’itinéraires">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
@@ -580,6 +618,12 @@
 
       <div class="cruise-bar-right">
         <span class="cruise-drag-hint" data-i18n="cruiseDragHint">Glisser 360° • Double-clic centrer</span>
+        <button type="button" id="btn-cruise-photo" class="chip-btn cruise-icon-chip" title="Carte postale HD" aria-label="Carte postale HD">
+          <span aria-hidden="true">📷</span>
+        </button>
+        <button type="button" id="btn-cruise-cinema" class="chip-btn cruise-icon-chip" aria-pressed="false" title="Mode Cinéma" aria-label="Mode Cinéma">
+          <span aria-hidden="true">🎬</span>
+        </button>
         <button type="button" id="btn-cruise-exit" class="icon-btn cruise-exit-btn" title="Quitter la croisière (Échap)" aria-label="Quitter la croisière">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
             <line x1="6" y1="6" x2="18" y2="18" />
@@ -596,6 +640,21 @@
       </div>
     </div>
   </div>
+
+  <!-- Pastille discrète Mode Cinéma (coin bas-droit) -->
+  <div id="cruise-cinema-pill" class="cruise-cinema-pill glass-panel" hidden role="group" aria-label="Contrôles du Mode Cinéma">
+    <button type="button" id="btn-cruise-cinema-photo" class="chip-btn cruise-icon-chip" title="Carte postale HD" aria-label="Carte postale HD">
+      <span aria-hidden="true">📷</span>
+    </button>
+    <button type="button" id="btn-cruise-cinema-exit" class="chip-btn cruise-cinema-exit-btn" title="Quitter le Mode Cinéma (Échap)">
+      <span aria-hidden="true">🎬</span>
+      <span data-i18n="cruiseCinemaExit">Quitter Cinéma</span>
+    </button>
+  </div>
+
+  <!-- Flash obturateur & Toast Carte Postale HD -->
+  <div id="cruise-shutter-flash" class="cruise-shutter-flash" aria-hidden="true"></div>
+  <div id="cruise-photo-toast" class="cruise-photo-toast glass-panel" hidden role="status" aria-live="polite"></div>
 
   <!-- Indicateur de zone en bas à gauche -->
   <div id="zone-indicator" class="zone-pill glass-panel" aria-live="polite">
@@ -657,6 +716,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/main.js?v=20261203"></script>
+  <script type="module" src="js/main.js?v=20261227"></script>
 </body>
 </html>

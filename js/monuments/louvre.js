@@ -798,7 +798,10 @@ export function buildLouvreMonument(scene) {
   // ==========================================================================
   // 3. SOCLE CONTINU & COURS PAVÉES (COUR NAPOLÉON + COUR CARRÉE)
   // ==========================================================================
-  addBox(380, 0.24, 246, -30, 0.04, 0, matPaving, envGroup, { cast: false });
+  // Cour Napoléon et Cour Carrée ; la place du Carrousel et ses rues viennent de la carte réelle
+  addBox(210, 0.24, 128, -57, 0.04, 0, matPaving, envGroup, { cast: false });
+  addBox(142, 0.24, 140, 133, 0.04, -4, matPaving, envGroup, { cast: false });
+  const courCarreeStart = [exteriorGroup.children.length, envGroup.children.length];
 
   // ==========================================================================
   // 4. LA COUR CARRÉE (lx ∈ [+16, +156], lz ∈ [-78, +78]) & COLONNADE DE PERRAULT
@@ -819,7 +822,10 @@ export function buildLouvreMonument(scene) {
       addBox(0.35, 7.6, 3.4, cx + 2.35, 15.2, wz, matShadowBay, exteriorGroup, { cast: false });
     }
     // Avant-corps central monumental & 2 pavillons d'angle Est
-    addBox(17.5, 23.2, 26, cx, 11.6, 0, matStoneLight);
+    addBox(12.5, 23.2, 26, cx - 2.5, 11.6, 0, matStoneLight); // en retrait : colonnes et fronton restent visibles
+    addBox(0.3, 12.2, 25, cx + 3.9, 15.6, 0, matStoneDark, exteriorGroup, { cast: false }); // fond ombré derrière les colonnes
+    addBox(0.4, 7.6, 4.8, cx + 3.9, 3.8, 0, matShadowBay, exteriorGroup, { cast: false }); // portail central
+    addBox(0.4, 7.4, 3.4, cx + 4.0, 14.6, 0, matShadowBay, exteriorGroup, { cast: false });
     addBox(17.2, 23.2, 20, cx, 11.6, -68, matStoneLight);
     addBox(17.2, 23.2, 20, cx, 11.6, +68, matStoneLight);
     // Grand entablement corinthien & balustrade sommitale continue
@@ -905,58 +911,106 @@ export function buildLouvreMonument(scene) {
     addBox(34, 0.14, 34, gx, 0.16, gz, matLawn, envGroup, { cast: false });
   });
 
+  // Le modèle de la Cour Carrée (repère 16..156 × -78..78) est posé sur le quadrilatère réel du palais (OpenStreetMap) :
+  // les quatre ailes et la cour prennent ainsi leurs vraies dimensions.
+  {
+    const quad = [[50, -83], [214, -90], [220, 78], [56, 84]]; // angles NO, NE, SE, SO
+    const interp = (v, from, to) => {
+      let k = 1;
+      while (k < from.length - 1 && v > from[k]) k++;
+      return to[k - 1] + ((v - from[k - 1]) / (from[k] - from[k - 1])) * (to[k] - to[k - 1]);
+    };
+    const v = new THREE.Vector3();
+    const bend = (mesh, rigid) => {
+      mesh.updateMatrix();
+      const target = (x, z) => {
+        const a = interp(x, [16, 33, 138, 156], [0, 0.135, 0.872, 1]);
+        const b = interp(z, [-78, -61.75, 61.75, 78], [0, 0.115, 0.845, 1]);
+        const lerp = (i, k) => (quad[0][k] * (1 - a) + quad[1][k] * a) * (1 - b) + (quad[3][k] * (1 - a) + quad[2][k] * a) * b;
+        return [lerp(0, 0), lerp(0, 1)];
+      };
+      if (rigid) {
+        [mesh.position.x, mesh.position.z] = target(mesh.position.x, mesh.position.z);
+        return;
+      }
+      const pos = mesh.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrix);
+        const [x, z] = target(v.x, v.z);
+        pos.setXYZ(i, x, v.y, z);
+      }
+      mesh.position.set(0, 0, 0);
+      mesh.rotation.set(0, 0, 0);
+      mesh.geometry.computeVertexNormals();
+    };
+    exteriorGroup.children.slice(courCarreeStart[0]).forEach((m) => bend(m, m.geometry.type === 'CylinderGeometry'));
+    envGroup.children.slice(courCarreeStart[1]).forEach((m) => bend(m, m.geometry.type === 'CylinderGeometry'));
+  }
+
   // ==========================================================================
   // 5. AILES RICHELIEU (NORD) & DENON (SUD) — COUR NAPOLÉON & PAVILLONS ROYAUX
   // ==========================================================================
 
-  // A. Façades intérieures sur Cour Napoléon (lz = -78 Nord & lz = +78 Sud)
-  // Aile Nord (Richelieu) : Pavillon Colbert (-18) — Pavillon Richelieu (-75, passage ouvert!) — Pavillon Turgot (-132)
-  addLouvreWing({ x: -46, z: -78, w: 40, d: 15.5, wallH: 22.0, roofH: 6.4 });
-  addLouvreWing({ x: -104, z: -78, w: 40, d: 15.5, wallH: 22.0, roofH: 6.4 });
-  addRoyalPavilion({ x: -18, z: -78, w: 22, d: 21, wallH: 25.0, roofH: 11.2 }); // Pavillon Colbert
-  addRoyalPavilion({ x: -75, z: -78, w: 26, d: 22, wallH: 26.2, roofH: 12.5, hasPassageZ: true, passageW: 11.0, passageH: 9.0 }); // Pavillon Richelieu (passage ouvert vers Palais-Royal!)
-  addRoyalPavilion({ x: -132, z: -78, w: 22, d: 21, wallH: 25.0, roofH: 11.2 }); // Pavillon Turgot
+  // Dimensions relevées sur l'emprise réelle : façades sur cour à lz = ±63, rue de Rivoli vers -138, quai vers +139
+  const rivoliStart = exteriorGroup.children.length;
+  // Aile Richelieu, côté cour : pavillons Turgot, Richelieu (passage ouvert vers le Palais-Royal) et Colbert
+  addRoyalPavilion({ x: -152, z: -75, w: 22, d: 23, wallH: 25.0, roofH: 11.2 });
+  addLouvreWing({ x: -115, z: -74, w: 52, d: 19, wallH: 22.0, roofH: 6.4 });
+  addRoyalPavilion({ x: -76, z: -75, w: 26, d: 24, wallH: 26.2, roofH: 12.5, hasPassageZ: true, passageW: 11.0, passageH: 9.0 });
+  addLouvreWing({ x: -42, z: -74, w: 42, d: 19, wallH: 22.0, roofH: 6.4 });
+  addRoyalPavilion({ x: -10, z: -75, w: 22, d: 23, wallH: 25.0, roofH: 11.2 });
+  addLouvreWing({ x: 27, z: -73, w: 52, d: 18, wallH: 21.8, roofH: 6.2 });
+  // Côté rue de Rivoli
+  addLouvreWing({ x: -127, z: -128, w: 76, d: 18, wallH: 22.0, roofH: 6.2 });
+  addRoyalPavilion({ x: -76, z: -128, w: 26, d: 21, wallH: 24.5, roofH: 9.8, hasPassageZ: true, passageW: 11.0, passageH: 9.0 });
+  addLouvreWing({ x: -12, z: -128, w: 102, d: 18, wallH: 22.0, roofH: 6.2 });
+  // Ailes de liaison et verrières des cours Puget, Marly et Khorsabad
+  [[-153, 18], [-85, 7], [-67, 7], [-3, 13], [31, 14]].forEach(([x, w]) => {
+    addLouvreWing({ x, z: -101.5, w, d: 36, wallH: 21.5, roofH: 5.5 });
+  });
+  addBox(55, 0.6, 36, -116, 20.5, -101.5, matSkylightGlass, exteriorGroup, { cast: false });
+  addBox(54, 0.6, 36, -36.5, 20.5, -101.5, matSkylightGlass, exteriorGroup, { cast: false });
+  addBox(20, 0.6, 36, 14, 20.5, -101.5, matSkylightGlass, exteriorGroup, { cast: false });
+  // Guichets du Carrousel, aile de Marsan (musée des Arts décoratifs) et pavillon de Marsan
+  addRoyalPavilion({ x: -188, z: -128, w: 47, d: 21, wallH: 24.5, roofH: 10.2, hasPassageZ: true, passageW: 34.0, passageH: 9.5 });
+  addLouvreWing({ x: -305, z: -128, w: 188, d: 21, wallH: 22.0, roofH: 6.2 });
+  addRoyalPavilion({ x: -412, z: -126, w: 27, d: 31, wallH: 26.8, roofH: 12.8 });
+  // La rue de Rivoli n'est pas parallèle au palais : les corps extérieurs suivent son biais
+  exteriorGroup.children.slice(rivoliStart).forEach((m) => {
+    m.updateMatrix();
+    const pos = m.geometry.attributes.position;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m.matrix);
+      const k = THREE.MathUtils.clamp((-84 - v.z) / 34, 0, 1);
+      pos.setXYZ(i, v.x, v.y, v.z + k * (0.075 * (v.x + 75)));
+    }
+    m.position.set(0, 0, 0);
+    m.rotation.set(0, 0, 0);
+  });
 
-  // Aile Sud (Denon) : Pavillon Daru (-18) — Pavillon Denon (-75, portail ouvert vers Galerie Denon/Joconde!) — Pavillon Mollien (-132)
-  addLouvreWing({ x: -46, z: +78, w: 40, d: 15.5, wallH: 22.0, roofH: 6.4 });
-  addLouvreWing({ x: -104, z: +78, w: 40, d: 15.5, wallH: 22.0, roofH: 6.4 });
-  addRoyalPavilion({ x: -18, z: +78, w: 22, d: 21, wallH: 25.0, roofH: 11.2 }); // Pavillon Daru
-  addRoyalPavilion({ x: -75, z: +78, w: 26, d: 22, wallH: 26.2, roofH: 12.5, hasPassageZ: true, passageW: 11.5, passageH: 9.2 }); // Pavillon Denon (entrée ouverte vers Joconde!)
-  addRoyalPavilion({ x: -132, z: +78, w: 22, d: 21, wallH: 25.0, roofH: 11.2 }); // Pavillon Mollien
-
-  // B. Grandes Ailes Extérieures (Rue de Rivoli lz = -112 & Quai François-Mitterrand lz = +112)
-  // Traverses & Verrières des Cours Marly/Puget (Nord) et Visconti/Lefuel (Sud)
-  // Nord (Rue de Rivoli) : passage Richelieu percé à lx = -75 et Guichets du Carrousel à lx = -164 !
-  addLouvreWing({ x: -24, z: -112, w: 82, d: 15.0, wallH: 22.0, roofH: 6.2 });
-  addRoyalPavilion({ x: -75, z: -112, w: 22, d: 17.5, wallH: 24.5, roofH: 9.8, hasPassageZ: true, passageW: 11.0, passageH: 9.0 }); // Portail Nord Passage Richelieu
-  addLouvreWing({ x: -118, z: -112, w: 66, d: 15.0, wallH: 22.0, roofH: 6.2 });
-  addRoyalPavilion({ x: -164, z: -112, w: 28, d: 18.0, wallH: 24.5, roofH: 10.2, hasPassageZ: true, passageW: 13.0, passageH: 9.5 }); // Guichets du Carrousel Nord
-  addLouvreWing({ x: -190, z: -112, w: 26, d: 15.0, wallH: 22.0, roofH: 6.2 });
-  addRoyalPavilion({ x: -208, z: -110, w: 24, d: 26, wallH: 26.8, roofH: 12.8 }); // PAVILLON DE MARSAN (NW)
-
-  // Ailes de liaison Nord + grandes verrières zénithales des Cours Puget & Marly
-  addLouvreWing({ x: -18, z: -95, w: 14, d: 20, wallH: 21.5, roofH: 5.5 });
-  addLouvreWing({ x: -132, z: -95, w: 14, d: 20, wallH: 21.5, roofH: 5.5 });
-  addBox(40, 0.6, 20, -46, 20.5, -95, matSkylightGlass, exteriorGroup, { cast: false }); // Verrière Cour Marly
-  addBox(40, 0.6, 20, -104, 20.5, -95, matSkylightGlass, exteriorGroup, { cast: false }); // Verrière Cour Puget
-
-  // Sud (Quai François-Mitterrand / Grande Galerie du bord de l'eau)
-  // Note : l'espace lx ∈ [-106, -44], lz ∈ [+84, +110] accueille l'intérieur visitable Salle des États / Joconde !
-  addLouvreWing({ x: -12, z: +112, w: 64, d: 14.5, wallH: 22.0, roofH: 6.2 });
-  addLouvreWing({ x: -75, z: +116, w: 66, d: 9.0, wallH: 22.0, roofH: 5.8 }); // Mur Sud extérieur de la Salle des États
-  addLouvreWing({ x: -124, z: +112, w: 36, d: 14.5, wallH: 22.0, roofH: 6.2 });
-  addRoyalPavilion({ x: -164, z: +112, w: 28, d: 18.0, wallH: 24.5, roofH: 10.2, hasPassageZ: true, passageW: 13.0, passageH: 9.5 }); // Guichets du Carrousel Sud
-  addLouvreWing({ x: -190, z: +112, w: 26, d: 15.0, wallH: 22.0, roofH: 6.2 });
-  addRoyalPavilion({ x: -208, z: +110, w: 24, d: 26, wallH: 26.8, roofH: 12.8 }); // PAVILLON DE FLORE (SW sur la Seine!)
-
-  // Ailes de liaison Sud (encadrant la Salle des États / Joconde) + verrière zénithale
-  addLouvreWing({ x: -18, z: +95, w: 14, d: 20, wallH: 21.5, roofH: 5.5 });
-  addLouvreWing({ x: -132, z: +95, w: 14, d: 20, wallH: 21.5, roofH: 5.5 });
-  addBox(64, 0.8, 28, -75, 21.8, +99, matSkylightGlass, exteriorGroup, { cast: false }); // Grande verrière de la Salle des États
-
-  // Relie les façades Est de Richelieu/Denon à la Cour Carrée
-  addLouvreWing({ x: 14, z: -74, w: 16, d: 16, wallH: 21.8, roofH: 6.2 });
-  addLouvreWing({ x: 14, z: +74, w: 16, d: 16, wallH: 21.8, roofH: 6.2 });
+  // Aile Denon, côté cour : pavillons Mollien, Denon (portail ouvert vers la Joconde) et Daru
+  addRoyalPavilion({ x: -152, z: 74, w: 22, d: 23, wallH: 25.0, roofH: 11.2 });
+  addLouvreWing({ x: -114.5, z: 73.5, w: 53, d: 19, wallH: 22.0, roofH: 6.4 });
+  addRoyalPavilion({ x: -75, z: 72.5, w: 26, d: 22, wallH: 26.2, roofH: 12.5, hasPassageZ: true, passageW: 11.5, passageH: 9.2 });
+  addLouvreWing({ x: -41.5, z: 73.5, w: 41, d: 19, wallH: 22.0, roofH: 6.4 });
+  addRoyalPavilion({ x: -10, z: 74, w: 22, d: 23, wallH: 25.0, roofH: 11.2 });
+  addLouvreWing({ x: 28, z: 74, w: 54, d: 20, wallH: 21.8, roofH: 6.2 });
+  // Grande Galerie au bord de la Seine
+  addLouvreWing({ x: -125, z: 131.5, w: 74, d: 15, wallH: 22.0, roofH: 6.2 });
+  addRoyalPavilion({ x: -75, z: 131, w: 26, d: 18, wallH: 24.5, roofH: 9.8 });
+  addLouvreWing({ x: -9, z: 130, w: 106, d: 15, wallH: 22.0, roofH: 6.2 });
+  // Ailes de liaison ; l'espace lx ∈ [-106, -44], lz ∈ [+84, +112] reste libre pour la salle des États
+  addLouvreWing({ x: -152, z: 103.5, w: 19, d: 40, wallH: 21.5, roofH: 5.5 });
+  addLouvreWing({ x: 18, z: 103.5, w: 49, d: 40, wallH: 21.5, roofH: 5.5 });
+  addLouvreWing({ x: -75, z: 117.5, w: 66, d: 10, wallH: 22.0, roofH: 5.8 }); // Mur sud de la salle des États
+  addBox(64, 0.8, 30, -75, 21.8, 98, matSkylightGlass, exteriorGroup, { cast: false }); // Grande verrière de la salle des États
+  // Guichets du Carrousel, pavillon des États, Grande Galerie ouest et pavillon de Flore
+  addLouvreWing({ x: -173, z: 131.5, w: 26, d: 15, wallH: 22.0, roofH: 6.2 });
+  addRoyalPavilion({ x: -211, z: 135, w: 54, d: 19, wallH: 24.5, roofH: 10.2, hasPassageZ: true, passageW: 38.0, passageH: 9.5 });
+  addLouvreWing({ x: -331, z: 138, w: 186, d: 16, wallH: 22.0, roofH: 6.2 });
+  addLouvreWing({ x: -293, z: 121, w: 66, d: 20, wallH: 22.0, roofH: 6.2 });
+  addRoyalPavilion({ x: -436, z: 140, w: 28, d: 31, wallH: 26.8, roofH: 12.8 });
 
   // ==========================================================================
   // 6. LA GRANDE PYRAMIDE DU LOUVRE (I. M. PEI, 1989 — 35,4 m × 35,4 m × 21,64 m)
@@ -1119,29 +1173,19 @@ export function buildLouvreMonument(scene) {
     addCyl(0.28, 0.28, 0.55, 8, sx + 0.1, 8.7, sz, matBronzeLead, envGroup);
   }
 
-  // Jardins à la française du Carrousel (Ouest de la Cour Napoléon)
-  [
-    [-176, -54, 46, 32],
-    [-176, +54, 46, 32],
-  ].forEach(([gx, gz, gw, gd]) => {
-    addBox(gw, 0.16, gd, gx, 0.16, gz, matLawn, envGroup, { cast: false });
-    addBox(gw + 1.2, 0.45, 0.9, gx, 0.35, gz - gd * 0.5, matHedge, envGroup, { cast: false });
-    addBox(gw + 1.2, 0.45, 0.9, gx, 0.35, gz + gd * 0.5, matHedge, envGroup, { cast: false });
-  });
-
   // 40 Candélabres Second Empire à globes dorés (Cour Napoléon + Cour Carrée, 2 InstancedMesh)
   const lampCoords = [];
   for (let lx = -132; lx <= -18; lx += 28.5) {
     lampCoords.push([lx, -58], [lx, +58]);
   }
   for (let lz = -46; lz <= 46; lz += 23) {
-    lampCoords.push([-132, lz], [-2, lz]);
+    lampCoords.push([-150, lz], [26, lz]);
   }
-  for (let lx = 44; lx <= 128; lx += 28) {
-    lampCoords.push([lx, -54], [lx, +54]);
+  for (let lx = 86; lx <= 182; lx += 32) {
+    lampCoords.push([lx, -52], [lx, +46]);
   }
-  [44, 128].forEach((lx) => {
-    [-22, 22].forEach((lz) => lampCoords.push([lx, lz]));
+  [86, 182].forEach((lx) => {
+    [-24, 18].forEach((lz) => lampCoords.push([lx, lz]));
   });
   const polesInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.20, 4.4, 7), matBronzeLead, lampCoords.length);
   const globesInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 8, 6), matLampGlow, lampCoords.length);
@@ -1343,9 +1387,13 @@ export function buildLouvreMonument(scene) {
   addWallCircles(PYR_X - 17.5, +17.5, PYR_X + 17.5, +17.5, 1.1);
   addWallCircles(PYR_X - 17.5, -17.5, PYR_X - 17.5, +17.5, 1.1);
   // Piliers de la Cour Carrée & ailes principales (en gardant ouverts les passages Sully, Richelieu & Denon!)
-  addWallCircles(24, -76, 24, -8, 4.5);
-  addWallCircles(24, +8, 24, +76, 4.5);
-  addWallCircles(146, -76, 146, +76, 5.5);
+  addWallCircles(61, -78, 64, -12, 6);
+  addWallCircles(64, +6, 67, +76, 6);
+  addWallCircles(203, -82, 209, +72, 6);
+  addWallCircles(-150, -74, -84, -74, 5);
+  addWallCircles(-68, -74, 50, -74, 5);
+  addWallCircles(-150, 73, -83, 73, 5);
+  addWallCircles(-67, 73, 50, 73, 5);
   // Murs de la Salle des États / Joconde
   addWallCircles(-105, 112, -45, 112, 1.5);
   addWallCircles(-105, 84, -105, 112, 1.5);
@@ -1364,7 +1412,7 @@ export function buildLouvreMonument(scene) {
       return 0.26;
     }
     // Cour Napoléon & Cour Carrée
-    if (lx >= -220 && lx <= 160 && Math.abs(lz) <= 123) {
+    if ((lx >= -162 && lx <= 48 && Math.abs(lz) <= 64) || (lx > 48 && lx <= 204 && lz > -74 && lz < 66)) {
       return 0.16;
     }
     return 0.08;
@@ -1455,10 +1503,10 @@ export function buildLouvreMonument(scene) {
       title: 'Pavillon de l’Horloge & Cour Carrée',
       era: '1546 – 1660 • Renaissance (Lescot & Lemercier)',
       location: 'Aile Sully • Cœur historique du palais',
-      localMarker: [24, 34, 0],
-      localCam: [-38, 28, -32],
-      localTarget: [32, 20, 0],
-      localFps: [-6, 1.85, 0],
+      localMarker: [63, 34, -3],
+      localCam: [2, 28, -34],
+      localTarget: [71, 20, -3],
+      localFps: [34, 1.85, -2],
       history:
         "Le Pavillon de l'Horloge (ou Pavillon Sully), élevé par Jacques Lemercier sous Louis XIII, forme la charnière solennelle entre la Cour Napoléon et la Cour Carrée. Son grand passage à trois arches ouvre sur la plus harmonieuse cour Renaissance et Classique de Paris, quatre fois plus vaste que le château médiéval d'origine.",
       anecdote:
@@ -1471,10 +1519,10 @@ export function buildLouvreMonument(scene) {
       title: 'La Colonnade de Perrault',
       era: '1667 – 1674 • Classicisme français (Louis XIV)',
       location: 'Façade Est • Face à Saint-Germain-l’Auxerrois',
-      localMarker: [154, 24, 0],
-      localCam: [204, 26, 46],
-      localTarget: [148, 15, 0],
-      localFps: [168, 1.85, 16],
+      localMarker: [216, 24, -5],
+      localCam: [268, 28, 42],
+      localTarget: [209, 15, -5],
+      localFps: [234, 1.85, 12],
       history:
         "Commandée par Louis XIV et Colbert après le rejet du projet baroque du Bernin, la Colonnade Est (173 m de long) est le manifeste absolu du classicisme français. Vingt-huit paires de colonnes corinthiennes cannelées s'y détachent sur une galerie profondément ombrée, surmontées d'un fronton triangulaire et d'une balustrade continue à l'italienne.",
       anecdote:
@@ -1519,8 +1567,8 @@ export function buildLouvreMonument(scene) {
       title: 'Pavillons de Flore & de Marsan • Axe Historique',
       era: 'XVIe – XIXe s. • Ouverture vers les Tuileries',
       location: 'Façade Ouest & Jardins du Carrousel',
-      localMarker: [-208, 36, 110],
-      localCam: [-265, 62, 138],
+      localMarker: [-436, 40, 140],
+      localCam: [-500, 66, 190],
       localTarget: [-145, 16, 10],
       localFps: [-176, 1.85, 22],
       history:
@@ -1582,10 +1630,10 @@ export function buildLouvreMonument(scene) {
     colliders,
     circleColliders,
     worldBounds: {
-      minX: LOUVRE_WORLD_POS.x - 245,
-      maxX: LOUVRE_WORLD_POS.x + 205,
-      minZ: LOUVRE_WORLD_POS.z - 195,
-      maxZ: LOUVRE_WORLD_POS.z + 195,
+      minX: LOUVRE_WORLD_POS.x - 500,
+      maxX: LOUVRE_WORLD_POS.x + 270,
+      minZ: LOUVRE_WORLD_POS.z - 330,
+      maxZ: LOUVRE_WORLD_POS.z + 270,
     },
     fpsSpawnPos: louvreLocalToWorld(PYR_X + 26, 1.85, 8),
     fpsSpawnTarget: louvreLocalToWorld(PYR_X, 11, 0),

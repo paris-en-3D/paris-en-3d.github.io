@@ -11,6 +11,8 @@ import { worldToLouvreLocal } from './monuments/louvre.js';
 import { worldToGrandPalaisLocal } from './monuments/grand-palais.js';
 import { worldToPompidouLocal } from './monuments/pompidou.js';
 import { worldToOrsayLocal } from './monuments/orsay.js';
+import { worldToSaintSulpiceLocal, SAINT_SULPICE_WORLD_POS } from './monuments/saint-sulpice.js';
+import { worldToSaintEustacheLocal } from './monuments/saint-eustache.js';
 
 /**
  * ============================================================================
@@ -62,7 +64,9 @@ export function createCameraController({
     getFloorHeightAt = null,
     fpsSpawnPos = null,
     fpsSpawnTarget = null,
+    collisionFrame = null,
   }) {
+    context.collisionFrame = collisionFrame;
     context.monumentId = id;
     context.colliders = colliders;
     context.circleColliders = circleColliders;
@@ -108,7 +112,24 @@ export function createCameraController({
   const ARC_COS = Math.cos(ARC_ROT_Y);
   const ARC_SIN = Math.sin(ARC_ROT_Y);
 
+  /** Certains monuments décrivent leurs murs dans leur propre repère : on y passe le temps du calcul. */
   function resolveCollisions(pos) {
+    const f = context.collisionFrame;
+    if (!f) return resolveCollisionsInFrame(pos);
+    const c = Math.cos(f.rotY);
+    const s = Math.sin(f.rotY);
+    const dx = pos.x - f.x;
+    const dz = pos.z - f.z;
+    pos.x = dx * c - dz * s;
+    pos.z = dx * s + dz * c;
+    resolveCollisionsInFrame(pos);
+    const lx = pos.x;
+    const lz = pos.z;
+    pos.x = f.x + lx * c + lz * s;
+    pos.z = f.z - lx * s + lz * c;
+  }
+
+  function resolveCollisionsInFrame(pos) {
     const wb = context.worldBounds;
     pos.x = THREE.MathUtils.clamp(pos.x, wb.minX, wb.maxX);
     pos.z = THREE.MathUtils.clamp(pos.z, wb.minZ, wb.maxZ);
@@ -387,10 +408,12 @@ export function createCameraController({
   }
 
   function getZoneName() {
-    const { x, y, z } = camera.position;
+    const { y } = camera.position;
+    let { x, z } = camera.position;
 
     // 1. Secteur Saint-Eustache (0, 0)
     if (Math.hypot(x, z) < 180) {
+      ({ x, z } = worldToSaintEustacheLocal(x, z));
       if (y > 26 && state.mode === 'orbit') return 'Paris • Quartier des Halles';
       if (x >= 41.5 && x <= 57 && Math.abs(z) < 5.8 && y < 14) return 'Saint-Eustache • Chapelle de la Vierge';
       if (x >= 26 && Math.hypot(x - 26, z) < 19.2 && y < 32) return 'Saint-Eustache • Déambulatoire & Chevet';
@@ -401,8 +424,8 @@ export function createCameraController({
       return 'Parvis de Saint-Eustache';
     }
 
-    // 2. Secteur Tour Eiffel (-3694, +556)
-    const dEiffel = Math.hypot(x + 3694, z - 556);
+    // 2. Secteur Tour Eiffel (-3693,6 ; +573)
+    const dEiffel = Math.hypot(x + 3693.6, z - 573);
     if (dEiffel < 650) {
       if (dEiffel < 55 && y > 250) return 'Tour Eiffel • Sommet (276 – 330 m)';
       if (dEiffel < 55 && y > 100) return 'Tour Eiffel • 2e Étage (115,7 m)';
@@ -533,6 +556,21 @@ export function createCameraController({
       if (os.lx < -88) return "Musée d'Orsay • Parvis Bellechasse & Statues des Continents";
       if (os.lz < -34) return "Musée d'Orsay • Façade Beaux-Arts (Quai Anatole-France)";
       return "Musée d'Orsay • Rive Gauche";
+    }
+
+    // 2l. Église & place Saint-Sulpice
+    const sul = worldToSaintSulpiceLocal(x, z);
+    if (sul.lx > -140 && sul.lx < 64 && Math.abs(sul.lz) < 36) {
+      const absZ = Math.abs(sul.lz);
+      if (y < SAINT_SULPICE_WORLD_POS.y + 32 && sul.lx > -46 && absZ < 26) {
+        if (sul.lx > 46) return 'Saint-Sulpice • Chapelle de la Vierge';
+        if (sul.lx > 5 && sul.lx < 19 && absZ > 7) return sul.lz < 0 ? 'Saint-Sulpice • Transept Nord (Gnomon)' : 'Saint-Sulpice • Transept Sud';
+        if (sul.lx < -34 && sul.lz > 13.5) return 'Saint-Sulpice • Chapelle des Saints-Anges (Delacroix)';
+        if (sul.lx > 19) return 'Saint-Sulpice • Chœur & Déambulatoire';
+        return 'Saint-Sulpice • Grande Nef';
+      }
+      if (sul.lx < -62) return 'Place Saint-Sulpice • Fontaine des Quatre-Évêques';
+      return 'Église Saint-Sulpice';
     }
 
     // 3. Proximité immédiate d'un monument Découverte ou de la Seine

@@ -44,7 +44,7 @@ const WALK_ENTRANCES = {
   'palais-bourbon': { lat: 48.8623, lon: 2.3186 },      // Quai d'Orsay / Pont de la Concorde
   madeleine: { lat: 48.8694, lon: 2.3245 },             // Marches Sud Place de la Madeleine
   'saint-sulpice': { lat: 48.8509, lon: 2.3340 },       // Place Saint-Sulpice (devant les tours)
-  'palais-elysee': { lat: 48.8700, lon: 2.3166 },       // Rue du Faubourg Saint-Honoré
+  'palais-elysee': { lat: 48.87055, lon: 2.31731 },       // Rue du Faubourg Saint-Honoré
   'bourse-commerce': { lat: 48.8628, lon: 2.3424 },     // Rue de Viarmes (Parvis Ouest)
   'institut-de-france': { lat: 48.8573, lon: 2.3370 },  // Quai de Conti (face au Pont des Arts)
   sorbonne: { lat: 48.8487, lon: 2.3428 },              // Place de la Sorbonne
@@ -55,6 +55,8 @@ const WALK_ENTRANCES = {
   'place-des-vosges': { lat: 48.8550, lon: 2.3655 },    // Rue de Birague / Place des Vosges
   'palais-brongniart': { lat: 48.8691, lon: 2.3408 },   // Place de la Bourse (devant le péristyle)
   'place-concorde': { lat: 48.8656, lon: 2.3212 },      // Place de la Concorde
+  'gare-du-nord': { lat: 48.88011, lon: 2.35495 },       // Place Napoléon-III (parvis)
+  'maison-radio': { lat: 48.85177, lon: 2.2792 },        // Avenue du Président-Kennedy
   'tuileries-orangerie': { lat: 48.8636, lon: 2.3266 }, // Allée centrale / Quai des Tuileries
 };
 
@@ -795,7 +797,7 @@ export function parseRoutingBinary(buf) {
     let bestSq = bestAnySq;
     if (
       bestStreetId !== -1 &&
-      (bestAnyId === -1 || (bestStreetSq <= 65 * 65 && bestStreetSq <= bestAnySq * 2.2) || bestStreetSq <= bestAnySq * 1.45)
+      (bestAnyId === -1 || bestStreetSq <= bestAnySq * 1.45)
     ) {
       bestId = bestStreetId;
       bestSq = bestStreetSq;
@@ -876,9 +878,9 @@ export function parseRoutingBinary(buf) {
         const v = adjTo[idx];
         if (closedStamp[v] === stamp) continue;
         const e = adjEdge[idx];
-        // Privilégie fortement les vraies rues bitumées 3D affichées (bit 1 == 0) face aux sentiers non rendus (bit 1 == 2)
+        // Légère préférence pour les rues (bit 1 == 0) ; allées, escaliers et passages (bit 1 == 2) restent empruntables
         const baseW = edgeDistDm[e] * 0.5;
-        const w = (edgeFlags[e] & 2) ? baseW * 2.35 : baseW;
+        const w = (edgeFlags[e] & 2) ? baseW * 1.08 : baseW;
         const ng = gu + w;
         if (visitedStamp[v] !== stamp || ng < gScore[v]) {
           visitedStamp[v] = stamp;
@@ -1022,7 +1024,9 @@ export function parseRoutingBinary(buf) {
     const dist = Array.from({ length: n }, () => new Float32Array(n));
     for (let i = 0; i < n; i++) {
       for (let j = i + 1; j < n; j++) {
-        const d = routeDistanceOnly(stops[i].pos.x, stops[i].pos.z, stops[j].pos.x, stops[j].pos.z);
+        const a = getStopWalkCoords(stops[i]).pos;
+        const b = getStopWalkCoords(stops[j]).pos;
+        const d = routeDistanceOnly(a.x, a.z, b.x, b.z);
         dist[i][j] = d;
         dist[j][i] = d;
       }

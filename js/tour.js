@@ -9,6 +9,7 @@ import {
   getTourPoiText,
   getTourFinaleText,
 } from './i18n.js';
+import { getPracticalInfo, METRO_LINE_COLORS } from './practical-info.js';
 
 /**
  * ============================================================================
@@ -780,6 +781,80 @@ export function createTourSystem({
     domElement.classList.remove('pointer-hover');
   }
 
+  const LIGHT_RATP_LINES = new Set(['1', '3bis', '6', '7', '7bis', '8', '9', '10', '13', 'C']);
+
+  function escapePracticalHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderPracticalInfoHtml(monumentId, { includeHeading = false } = {}) {
+    const info = getPracticalInfo(monumentId, getLang());
+    if (!info) return '';
+    const badges = (info.metro?.lines || [])
+      .map((line) => {
+        const bg = METRO_LINE_COLORS[line] || '#153466';
+        const fg = LIGHT_RATP_LINES.has(String(line)) ? '#141720' : '#ffffff';
+        return `<span class="practical-ratp-badge" style="background:${bg};color:${fg}">${escapePracticalHtml(line)}</span>`;
+      })
+      .join('');
+    const freePill = info.isFree
+      ? `<span class="practical-free-pill">${escapePracticalHtml(t('practicalFree'))}</span>`
+      : '';
+    const heading = includeHeading
+      ? `<div class="practical-box-heading">ℹ️ ${escapePracticalHtml(t('practicalTitle'))}</div>`
+      : '';
+    const ctaText = info.ticketLabel || t('practicalCta');
+    const ctaHtml = info.ticketUrl
+      ? `<a class="practical-cta-link" href="${escapePracticalHtml(info.ticketUrl)}" target="_blank" rel="noopener noreferrer">${escapePracticalHtml(ctaText)}</a>`
+      : '';
+
+    return `
+      ${heading}
+      <div class="practical-row">
+        <span class="practical-ico" aria-hidden="true">🕒</span>
+        <span class="practical-val"><strong>${escapePracticalHtml(t('practicalHours'))} :</strong>${escapePracticalHtml(info.hours)}</span>
+      </div>
+      <div class="practical-row">
+        <span class="practical-ico" aria-hidden="true">🎟️</span>
+        <span class="practical-val"><strong>${escapePracticalHtml(t('practicalPrice'))} :</strong>${freePill}${escapePracticalHtml(info.price)}</span>
+      </div>
+      <div class="practical-row">
+        <span class="practical-ico" aria-hidden="true">⏱️</span>
+        <span class="practical-val"><strong>${escapePracticalHtml(t('practicalDuration'))} :</strong>${escapePracticalHtml(info.duration)}</span>
+      </div>
+      <div class="practical-row">
+        <span class="practical-ico" aria-hidden="true">🚇</span>
+        <span class="practical-val practical-metro-wrap"><strong>${escapePracticalHtml(t('practicalMetro'))} :</strong><span>${escapePracticalHtml(info.metro?.station || '')}</span>${badges}</span>
+      </div>
+      ${ctaHtml}
+    `;
+  }
+
+  function updateSidebarPracticalInfo(monument) {
+    if (!ui.sidebarPracticalDetails || !ui.sidebarPracticalBody) return;
+    if (!monument || monument.status !== 'detailed') {
+      ui.sidebarPracticalDetails.hidden = true;
+      ui.sidebarPracticalDetails.open = false;
+      return;
+    }
+    const info = getPracticalInfo(monument.id, getLang());
+    if (!info) {
+      ui.sidebarPracticalDetails.hidden = true;
+      return;
+    }
+    ui.sidebarPracticalBody.innerHTML = renderPracticalInfoHtml(monument.id, { includeHeading: false });
+    if (ui.sidebarPracticalPill) {
+      ui.sidebarPracticalPill.textContent = t('practicalFree');
+      ui.sidebarPracticalPill.hidden = !info.isFree;
+    }
+    ui.sidebarPracticalDetails.hidden = false;
+    ui.sidebarPracticalDetails.open = false;
+  }
+
   function setMonumentTour({ monument, introChapter = null, pois = [] }) {
     if (state.isAutoTour) {
       state.isAutoTour = false;
@@ -809,6 +884,7 @@ export function createTourSystem({
     }
     rebuildMarkers();
     rebuildSidebarList();
+    updateSidebarPracticalInfo(monument);
     updateSidebarSelection();
     updateAudioUI();
   }
@@ -849,6 +925,7 @@ export function createTourSystem({
     ui.cardLocation.textContent = chapter.location;
     ui.cardHistory.textContent = chapter.history;
     ui.cardAnecdote.textContent = chapter.anecdote;
+    if (ui.poiPracticalBox) ui.poiPracticalBox.hidden = true;
     if (ui.btnCardSpeak) ui.btnCardSpeak.hidden = false;
     if (ui.poiCardActions) ui.poiCardActions.hidden = false;
     if (ui.cardEnterFpsBtn) {
@@ -890,6 +967,11 @@ export function createTourSystem({
     ui.cardLocation.textContent = mt.district || 'Paris';
     ui.cardHistory.textContent = mt.summary || '';
     ui.cardAnecdote.textContent = mt.anecdote || '';
+    if (ui.poiPracticalBox) {
+      const html = renderPracticalInfoHtml(monument.id, { includeHeading: true });
+      ui.poiPracticalBox.innerHTML = html;
+      ui.poiPracticalBox.hidden = !html;
+    }
     if (ui.btnCardSpeak) ui.btnCardSpeak.hidden = true;
     if (ui.cardPrevBtn) ui.cardPrevBtn.hidden = true;
     if (ui.cardNextBtn) ui.cardNextBtn.hidden = true;
@@ -972,6 +1054,7 @@ export function createTourSystem({
             'orsay': "du Musée d'Orsay",
             'fondation-lv': 'de la Fondation Louis Vuitton',
             'la-defense': 'de La Défense et de la Grande Arche',
+            'saint-sulpice': "de l'Église Saint-Sulpice",
           };
           let deMonName = byId[monument.id];
           if (!deMonName) {
@@ -1528,6 +1611,7 @@ export function createTourSystem({
       ui.sidebarTitle.textContent = getMonumentText(currentMonument).shortName;
     }
     rebuildSidebarList();
+    updateSidebarPracticalInfo(currentMonument);
     updateSidebarSelection();
     updateAudioUI();
     if (ui.poiCard && ui.poiCard.open && currentMonument) {
