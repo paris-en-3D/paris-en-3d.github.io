@@ -4095,3 +4095,407 @@ body.film-actif > *:not(#viewport):not(#film-ouverture):not(#loading-overlay) {
 .ambiance-son input:disabled {
   opacity: 0.4;
 }
+
+/* Accès rapide : photo et jeu */
+.acces-rapide {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 14;
+  display: flex;
+  gap: 8px;
+}
+
+.acces-rapide .chip-btn {
+  background: var(--glass-bg-strong);
+}
+
+body.cruise-active .acces-rapide,
+body.cinema-preview-active .acces-rapide {
+  display: none;
+}
+
+body.photo-actif > *:not(#viewport):not(#photo-mode),
+body.jeu-actif > *:not(#viewport):not(#jeu-panneau) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+body.photo-actif .poi-tooltip,
+body.jeu-actif .poi-tooltip {
+  display: none;
+}
+
+/* Mode photo */
+.photo-mode {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.photo-mode[hidden],
+.jeu-panneau[hidden] {
+  display: none;
+}
+
+.photo-cadre {
+  position: absolute;
+  box-shadow: 0 0 0 200vmax rgba(5, 8, 14, 0.62);
+}
+
+.photo-cadre.grille {
+  background-image:
+    linear-gradient(to right, transparent calc(33.33% - 1px), rgba(255, 255, 255, 0.38) calc(33.33% - 1px), rgba(255, 255, 255, 0.38) 33.33%, transparent 33.33%, transparent calc(66.66% - 1px), rgba(255, 255, 255, 0.38) calc(66.66% - 1px), rgba(255, 255, 255, 0.38) 66.66%, transparent 66.66%),
+    linear-gradient(to bottom, transparent calc(33.33% - 1px), rgba(255, 255, 255, 0.38) calc(33.33% - 1px), rgba(255, 255, 255, 0.38) 33.33%, transparent 33.33%, transparent calc(66.66% - 1px), rgba(255, 255, 255, 0.38) calc(66.66% - 1px), rgba(255, 255, 255, 0.38) 66.66%, transparent 66.66%);
+}
+
+.photo-point {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  border: 2px solid var(--gold-bright);
+  border-radius: 8px;
+  opacity: 0;
+}
+
+.photo-point.visible {
+  animation: photo-point 1.6s ease both;
+}
+
+@keyframes photo-point {
+  0% { opacity: 0; transform: scale(1.5); }
+  18%, 70% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; }
+}
+
+.photo-mode.eclair::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  animation: photo-eclair 0.45s ease-out both;
+}
+
+@keyframes photo-eclair {
+  from { opacity: 0.85; }
+  to { opacity: 0; }
+}
+
+.photo-statut {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 9px 16px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(10, 14, 22, 0.78);
+  color: #fff;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.photo-statut:empty {
+  display: none;
+}
+
+.photo-panneau {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  padding: 12px 18px;
+  transform: translateX(-50%);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg-strong);
+  pointer-events: auto;
+}
+
+.photo-reglages {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 20px;
+}
+
+.photo-reglages label {
+  display: grid;
+  gap: 4px;
+  width: 190px;
+  font-size: 0.82rem;
+}
+
+.photo-reglages label > span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.photo-reglages output {
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-reglages input {
+  width: 100%;
+  accent-color: var(--gold);
+}
+
+.photo-declencheur {
+  flex: none;
+  width: 66px;
+  height: 66px;
+  padding: 5px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.photo-declencheur span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.12s ease;
+}
+
+.photo-declencheur:hover span {
+  background: var(--gold-bright);
+}
+
+.photo-declencheur:active span {
+  transform: scale(0.86);
+}
+
+.photo-choix {
+  display: grid;
+  gap: 8px;
+}
+
+.photo-choix > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.photo-choix .chip-btn {
+  padding: 5px 10px;
+}
+
+.photo-choix #photo-grille,
+.photo-fermer {
+  margin-left: auto;
+}
+
+/* Jeu de découverte */
+.jeu-panneau {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, calc(100vw - 28px));
+  max-height: calc(100vh - 28px);
+  padding: 14px 16px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg-strong);
+}
+
+.jeu-panneau header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.jeu-panneau h2 {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+}
+
+#jeu-avancement {
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+#jeu-corps {
+  display: grid;
+  gap: 11px;
+  overflow-y: auto;
+}
+
+#jeu-corps p,
+#jeu-corps h3 {
+  margin: 0;
+}
+
+.jeu-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+.jeu-indice {
+  padding: 10px 12px;
+  border-left: 3px solid var(--gold);
+  background: var(--gold-soft);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.jeu-texte {
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.jeu-aide-texte {
+  font-size: 0.84rem;
+  line-height: 1.4;
+  opacity: 0.82;
+}
+
+.jeu-nom {
+  font-size: 1.05rem;
+}
+
+.jeu-points {
+  color: var(--gold-bright);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.jeu-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  padding-top: 6px;
+  background: #141a26;
+}
+
+.jeu-actions .nav-btn {
+  flex: 1;
+}
+
+.jeu-niveaux {
+  display: grid;
+  gap: 8px;
+}
+
+.jeu-niveau {
+  display: grid;
+  gap: 2px;
+  padding: 11px 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.jeu-niveau:hover,
+.jeu-niveau:focus-visible {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.jeu-niveau span,
+.jeu-niveau em {
+  font-size: 0.82rem;
+  font-style: normal;
+  opacity: 0.82;
+}
+
+.jeu-niveau em {
+  color: var(--gold-bright);
+  opacity: 1;
+}
+
+.jeu-bilan {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+}
+
+.jeu-bilan li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+@media (max-width: 1000px) {
+  .photo-panneau {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 16px;
+    padding: 10px 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .photo-reglages {
+    gap: 4px 14px;
+  }
+
+  .photo-reglages label {
+    width: min(160px, 40vw);
+    font-size: 0.74rem;
+  }
+
+  .photo-declencheur {
+    width: 54px;
+    height: 54px;
+  }
+
+  .photo-choix > div {
+    justify-content: center;
+  }
+
+  .photo-choix #photo-grille,
+  .photo-choix .photo-fermer {
+    margin-left: 0;
+  }
+
+  .jeu-panneau {
+    top: auto;
+    bottom: 10px;
+    left: 10px;
+    width: calc(100vw - 20px);
+    max-height: 52vh;
+  }
+
+  .jeu-photo {
+    max-height: 21vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-mode.eclair::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+.jeu-actions .nav-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}

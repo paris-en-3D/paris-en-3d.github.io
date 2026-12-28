@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { seineUniforms } from './lumieres-seine.js';
 import { t as tr, isEn } from './i18n.js';
 
 /**
@@ -25,6 +26,7 @@ function createSkyDome() {
       uSunGlowStrength: { value: 0.55 },
       uStarFactor: { value: 0.0 },
       uStars: { value: 1.0 },
+      uLune: seineUniforms.uLune,
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldDir;
@@ -43,6 +45,7 @@ function createSkyDome() {
       uniform float uSunGlowStrength;
       uniform float uStarFactor;
       uniform float uStars;
+      uniform vec4 uLune;
       varying vec3 vWorldDir;
 
       float hash(vec3 p) {
@@ -76,6 +79,21 @@ function createSkyDome() {
             float twinkle = (s - 0.9965) / 0.0035;
             sky += vec3(0.88, 0.92, 1.0) * twinkle * uStarFactor * uStars * smoothstep(0.08, 0.35, h);
           }
+        }
+
+        // Lune, ses mers et son halo
+        if (uLune.w > 0.01) {
+          float lc = dot(dir, uLune.xyz);
+          vec3 lx = normalize(cross(vec3(0.0, 1.0, 0.0), uLune.xyz));
+          vec2 lp = vec2(dot(dir, lx), dot(dir, cross(uLune.xyz, lx))) / 0.0165;
+          float lr = length(lp);
+          float lune = smoothstep(1.0, 0.90, lr) * step(0.0, lc);
+          float mers = smoothstep(0.62, 0.20, length(lp - vec2(-0.28, 0.25))) + smoothstep(0.42, 0.12, length(lp - vec2(0.32, 0.38))) * 0.8
+            + smoothstep(0.40, 0.10, length(lp - vec2(0.12, -0.20))) * 0.5;
+          vec3 lcol = vec3(1.0, 0.95, 0.84) * (0.98 - 0.20 * min(mers, 1.2)) * (1.0 - 0.18 * lr * lr);
+          float lhalo = pow(max(lc, 0.0), 420.0) * 0.26 + pow(max(lc, 0.0), 40.0) * 0.09;
+          sky += vec3(0.62, 0.74, 1.0) * lhalo * uLune.w * uStars * (1.0 - lune);
+          sky = mix(sky, lcol, lune * uLune.w * uStars);
         }
 
         gl_FragColor = vec4(sky, 1.0);
@@ -243,7 +261,7 @@ export function createLightingSystem(scene) {
       hour: 20.0,
       label: 'Crépuscule',
       top: new THREE.Color(0x1e2c54),
-      horizon: new THREE.Color(0xd9734a),
+      horizon: new THREE.Color(0xeb9668),
       sunColor: new THREE.Color(0xff7e3f),
       sunIntensity: 1.0,
       hemiSky: new THREE.Color(0x748cb5),
@@ -256,10 +274,42 @@ export function createLightingSystem(scene) {
       glassGlow: 0.58,
     },
     {
+      hour: 20.7,
+      label: 'Fin du crépuscule',
+      top: new THREE.Color(0x13265a),
+      horizon: new THREE.Color(0x9a7f9e),
+      sunColor: new THREE.Color(0xd08a78),
+      sunIntensity: 0.5,
+      hemiSky: new THREE.Color(0x56709f),
+      hemiGround: new THREE.Color(0x3a3436),
+      hemiIntensity: 0.52,
+      ambientIntensity: 0.22,
+      glowColor: new THREE.Color(0xff9a62),
+      glowStrength: 0.42,
+      nightFactor: 0.87,
+      glassGlow: 0.46,
+    },
+    {
+      hour: 21.2,
+      label: 'Heure bleue',
+      top: new THREE.Color(0x0b1d4c),
+      horizon: new THREE.Color(0x36568f),
+      sunColor: new THREE.Color(0x6684b8),
+      sunIntensity: 0.3,
+      hemiSky: new THREE.Color(0x355086),
+      hemiGround: new THREE.Color(0x221f27),
+      hemiIntensity: 0.40,
+      ambientIntensity: 0.16,
+      glowColor: new THREE.Color(0xd08a80),
+      glowStrength: 0.14,
+      nightFactor: 0.95,
+      glassGlow: 0.36,
+    },
+    {
       hour: 22.0,
       label: 'Nuit parisienne',
-      top: new THREE.Color(0x070d1c),
-      horizon: new THREE.Color(0x15223d),
+      top: new THREE.Color(0x081430),
+      horizon: new THREE.Color(0x1b2f58),
       sunColor: new THREE.Color(0x5274a8),
       sunIntensity: 0.22,
       hemiSky: new THREE.Color(0x22365c),
@@ -359,7 +409,7 @@ export function createLightingSystem(scene) {
     skyMat.uniforms.uSunGlowColor.value.copy(cGlow);
     skyMat.uniforms.uSunGlowStrength.value = glowStr * (1 - c);
     skyMat.uniforms.uStarFactor.value = Math.max(0, (state.nightFactor - 0.55) / 0.45);
-    skyMat.uniforms.uStars.value = 1 - c;
+    skyMat.uniforms.uStars.value = (1 - c) * THREE.MathUtils.smoothstep(state.nightFactor, 0.80, 0.97);
 
     fog.color.copy(cHorizon);
     sunLight.color.copy(cSun);

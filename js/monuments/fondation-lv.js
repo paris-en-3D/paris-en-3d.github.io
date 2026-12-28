@@ -18,16 +18,18 @@ import { mergeStaticGroupByMaterial } from '../perf-manager.js';
  * ============================================================================
  */
 
-export const FLV_WORLD_POS = new THREE.Vector3(-5969, 0, -1468);
-export const FLV_ROT_Y = 0.28;
+// Emprise réelle (IGN BD TOPO : 151 m × 65 m) entre le Jardin d'Acclimatation, au nord, et l'avenue du Mahatma Gandhi,
+// au sud, où se trouve l'entrée. Le repère local a l'entrée côté -z : il est donc retourné (z local = nord-sud inversé).
+export const FLV_WORLD_POS = new THREE.Vector3(-5956, 0, -1476);
+export const FLV_ROT_Y = 0.02;
 const COS_F = Math.cos(FLV_ROT_Y);
 const SIN_F = Math.sin(FLV_ROT_Y);
 
 export function flvLocalToWorld(lx, ly, lz) {
   return new THREE.Vector3(
-    FLV_WORLD_POS.x + lx * COS_F + lz * SIN_F,
+    FLV_WORLD_POS.x + lx * COS_F - lz * SIN_F,
     FLV_WORLD_POS.y + ly,
-    FLV_WORLD_POS.z - lx * SIN_F + lz * COS_F
+    FLV_WORLD_POS.z - lx * SIN_F - lz * COS_F
   );
 }
 
@@ -36,7 +38,7 @@ export function worldToFlvLocal(wx, wz) {
   const dz = wz - FLV_WORLD_POS.z;
   return {
     lx: dx * COS_F - dz * SIN_F,
-    lz: dx * SIN_F + dz * COS_F,
+    lz: -(dx * SIN_F + dz * COS_F),
   };
 }
 
@@ -206,6 +208,7 @@ export function buildFondationLVMonument(scene) {
   root.name = 'FondationLVMonument';
   root.position.copy(FLV_WORLD_POS);
   root.rotation.y = FLV_ROT_Y;
+  root.scale.z = -1;
   scene.add(root);
 
   const exteriorGroup = new THREE.Group();
@@ -333,27 +336,53 @@ export function buildFondationLVMonument(scene) {
   // ==========================================================================
   // 1. BASSIN-MIROIR AFFLEURANT LE BOIS & CASCADE EN 12 GRADINS ANIMÉS
   // ==========================================================================
-  // Bassin-miroir (162 m × 76 m) bordé d'une fine margelle blanche épurée (sans grosse dalle beige !)
-  addBox(exteriorGroup, 166, 0.7, 80, 2, 0.35, 0, matDuctalTrim, { cast: false });
-  addBox(exteriorGroup, 160, 0.55, 74, 2, 0.52, 0, matPoolWater, { cast: false });
+  // Bassins réels (carte OpenStreetMap, mètres autour de -5969/-1468). Celui de l'ouest est dessiné par parcs.js.
+  const site = new THREE.Group();
+  site.name = 'FLV_Site';
+  site.position.set(-5969, 0, -1468);
+  scene.add(site);
+  const plaque = (pts, y, mat) => {
+    const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), mat);
+    m.position.y = y;
+    m.receiveShadow = true;
+    site.add(m);
+    return m;
+  };
+  const muret = ([ax, az], [bx, bz], h, ep = 0.5) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(bx - ax, bz - az) + ep, h, ep), matDuctalTrim);
+    m.position.set((ax + bx) / 2, h / 2, (az + bz) / 2);
+    m.rotation.y = -Math.atan2(bz - az, bx - ax);
+    m.castShadow = true;
+    site.add(m);
+  };
+  // Bassin au pied de l'auditorium, puis parvis d'entrée ouvert sur l'avenue du Mahatma Gandhi
+  plaque([[8, 24], [77, 2], [67, -28], [54, -30], [30, -28], [8, 0]], 0.32, matPoolWater);
+  plaque([[-15, 21.5], [-9, 6], [9, 6], [8, 24.5], [24, 27.5], [18, 32], [6, 33], [-6, 31.5]], 0.36, matStonePaving);
+  [[[-80, -1], [-65, 4]], [[-65, 4], [-15, 21]], [[-80, -1], [-72, -40]], [[8, 24], [77, 2]]].forEach(([a, b]) => muret(a, b, 0.8));
 
-  // Parvis d'entrée élégant au Nord-Est uniquement (côté Avenue du Mahatma Gandhi)
-  addBox(exteriorGroup, 62, 0.38, 30, 56, 0.24, -48, matStonePaving, { cast: false });
-  // Passerelle d'accès franchissant le bassin vers le Hall
-  addBox(exteriorGroup, 26, 0.55, 18, 48, 0.88, -28, matStonePaving, { cast: false });
-
-  // Cascade monumentale en 12 marches d'eau descendant côté Est (face à la Grotte & l'Auditorium)
+  // Cascade en gradins : l'eau descend de l'est vers l'auditorium
   const cascadeStrips = [];
-  for (let st = 0; st < 12; st++) {
-    const sx = 38 + st * 2.7;
-    const sy = 5.6 - st * 0.40;
-    const sw = 2.5;
-    const sd = 26 - st * 0.5;
-    addBox(exteriorGroup, sw, 0.42, sd, sx, sy, 14, matDuctalTrim, { cast: false });
-    const foam = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.18, sd - 0.5), matCascadeFoam);
-    foam.position.set(sx + 1.1, sy + 0.16, 14);
-    animGroup.add(foam);
-    cascadeStrips.push({ mesh: foam, baseY: sy + 0.16, phase: st * 0.55 });
+  const GRADINS = 12;
+  const bord = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  for (let st = 0; st < GRADINS; st++) {
+    const t0 = st / GRADINS;
+    const t1 = (st + 1) / GRADINS;
+    const h = 0.45 + st * 0.16;
+    const n0 = bord([67, -28], [127, -37], t0);
+    const n1 = bord([67, -28], [127, -37], t1);
+    const s0 = bord([77, 2], [133, -15], t0);
+    const s1 = bord([77, 2], [133, -15], t1);
+    plaque([s0, s1, n1, n0], h, matPoolWater);
+    muret(n0, s0, h - 0.03, 0.2);
+    muret(n0, n1, h + 0.35);
+    muret(s0, s1, h + 0.35);
+    if (st === GRADINS - 1) muret(n1, s1, h + 0.35);
+    const foam = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(s0[0] - n0[0], s0[1] - n0[1]) - 0.6, 0.14, 0.32), matCascadeFoam);
+    foam.position.set((n0[0] + s0[0]) / 2 - 0.2, h - 0.08, (n0[1] + s0[1]) / 2);
+    foam.rotation.y = -Math.atan2(s0[1] - n0[1], s0[0] - n0[0]);
+    site.add(foam);
+    cascadeStrips.push({ mesh: foam, baseY: h - 0.08, phase: st * 0.55 });
   }
 
   // ==========================================================================
@@ -492,102 +521,7 @@ export function buildFondationLVMonument(scene) {
     interiorLights.push({ light: pl, base: cfg.base, night: cfg.night });
   });
 
-  // ==========================================================================
-  // 5. LE BOIS DE BOULOGNE LUXURIANT (~620 ARBRES), JARDIN D'ACCLIMATATION & LAC INFÉRIEUR
-  // ==========================================================================
-  addBox(envGroup, 680, 0.22, 13, 140, 0.14, -74, matForestPath, { cast: false });
-  addBox(envGroup, 11, 0.22, 560, -142, 0.14, 80, matForestPath, { cast: false });
-  addBox(envGroup, 520, 0.22, 10, -120, 0.14, 165, matForestPath, { ry: 0.22, cast: false });
-
-  // Jardin d'Acclimatation voisin (Nord-Est) : rivière & kiosque
-  const jdaRiver = new THREE.Mesh(new THREE.CylinderGeometry(28, 28, 0.28, 24), matPoolWater);
-  jdaRiver.scale.set(2.2, 1, 0.55);
-  jdaRiver.position.set(172, 0.16, -24);
-  envGroup.add(jdaRiver);
-  addCyl(envGroup, 9.5, 9.8, 0.8, 12, 186, 0.4, -78, matStonePaving, { cast: false });
-  addCyl(envGroup, 8.2, 9.2, 4.2, 12, 186, 6.2, -78, matGoldLV);
-  for (let ki = 0; ki < 8; ki++) {
-    const ka = (ki / 8) * Math.PI * 2;
-    addCyl(envGroup, 0.24, 0.28, 4.6, 6, 186 + Math.cos(ka) * 7.2, 2.8, -78 + Math.sin(ka) * 7.2, matDuctal);
-  }
-
-  // Grand Lac Inférieur du Bois de Boulogne (Sud-Ouest) + île boisée
-  const lacInf = new THREE.Mesh(new THREE.CylinderGeometry(120, 120, 0.3, 28), matPoolWater);
-  lacInf.scale.set(1.15, 1, 2.35);
-  lacInf.rotation.y = 0.24;
-  lacInf.position.set(-340, 0.14, 340);
-  envGroup.add(lacInf);
-  const lacIsland = new THREE.Mesh(new THREE.CylinderGeometry(38, 42, 1.4, 18), matLawn);
-  lacIsland.scale.set(0.85, 1, 2.1);
-  lacIsland.rotation.y = 0.24;
-  lacIsland.position.set(-340, 0.6, 340);
-  envGroup.add(lacIsland);
-
-  // Forêt dense du Bois de Boulogne (~620 arbres variés en 2 InstancedMesh = 2 DC)
-  const treeCoords = [];
-  let tSeed = 2014;
-  const tRnd = () => {
-    tSeed = (tSeed * 1664525 + 1013904223) >>> 0;
-    return (tSeed & 0xffff) / 0xffff;
-  };
-
-  for (let i = 0; i < 780; i++) {
-    const tx = -640 + tRnd() * 1080;
-    const tz = -400 + tRnd() * 1060;
-
-    // Dégager la Fondation, son bassin et son parvis d'entrée
-    if (Math.abs(tx - 2) < 98 && Math.abs(tz) < 54) continue;
-    if (tx > 20 && tx < 92 && tz > -66 && tz < -28) continue;
-    // Dégager les allées
-    if (Math.abs(tz + 74) < 13 && tx > -150 && tx < 440) continue;
-    if (Math.abs(tx + 142) < 11 && tz > -160 && tz < 350) continue;
-    // Dégager la rivière du Jardin d'Acclimatation et le kiosque
-    if (Math.hypot((tx - 172) / 2.2, (tz + 24) / 0.55) < 34) continue;
-    if (Math.hypot(tx - 186, tz + 78) < 16) continue;
-    // Dégager l'eau du Lac Inférieur (en gardant son île boisée !)
-    const dLac = Math.hypot((tx + 340) / 1.15, (tz - 340) / 2.35);
-    const dIsl = Math.hypot((tx + 340) / 0.85, (tz - 340) / 2.1);
-    if (dLac < 122 && dIsl > 34) continue;
-
-    treeCoords.push({
-      x: tx,
-      z: tz,
-      scale: 0.82 + tRnd() * 0.92,
-      tone: tRnd(),
-    });
-  }
-
-  if (treeCoords.length > 0) {
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.92 });
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88 });
-    const trunksInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.52, 6.2, 6), trunkMat, treeCoords.length);
-    const crownsInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(4.6, 1), leafMat, treeCoords.length);
-    const dummy = new THREE.Object3D();
-    const col = new THREE.Color();
-
-    treeCoords.forEach((tr, idx) => {
-      dummy.position.set(tr.x, 3.1 * tr.scale, tr.z);
-      dummy.rotation.set(0, idx * 0.9, 0);
-      dummy.scale.set(tr.scale, tr.scale, tr.scale);
-      dummy.updateMatrix();
-      trunksInst.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(tr.x, (6.2 + 3.5) * tr.scale, tr.z);
-      dummy.scale.set(tr.scale * 1.12, tr.scale * 0.92, tr.scale * 1.12);
-      dummy.updateMatrix();
-      crownsInst.setMatrixAt(idx, dummy.matrix);
-
-      if (tr.tone < 0.30) col.setHex(0x2c5c29);
-      else if (tr.tone < 0.65) col.setHex(0x3f7334);
-      else if (tr.tone < 0.88) col.setHex(0x55883c);
-      else col.setHex(0x7e913a);
-      crownsInst.setColorAt(idx, col);
-    });
-    trunksInst.instanceMatrix.needsUpdate = true;
-    crownsInst.instanceMatrix.needsUpdate = true;
-    if (crownsInst.instanceColor) crownsInst.instanceColor.needsUpdate = true;
-    envGroup.add(trunksInst, crownsInst);
-  }
+  // Le bois et le Jardin d'Acclimatation viennent du plan réel : js/monuments/parcs.js
 
   // Fusion géométrique par matériau (garde très peu de draw calls !)
   mergeStaticGroupByMaterial(exteriorGroup);
@@ -630,15 +564,15 @@ export function buildFondationLVMonument(scene) {
       shortTitle: 'Parvis, Bassin & Cascade',
       title: 'Le Parvis, le Bassin-Miroir et la Cascade',
       era: '2014 • Eau & Lumière',
-      location: 'Façade Nord-Est • Entrée principale',
+      location: 'Façade sud • Entrée, avenue du Mahatma Gandhi',
       history:
         "La Fondation semble flotter sur un vaste bassin-miroir de 150 mètres de long qui double visuellement la hauteur de ses voiles de verre. Côté Est, une cascade monumentale en douze gradins descend de la Grotte vers le parvis d'accueil, animant l'entrée d'un murmure d'eau continu.",
       anecdote:
         "Frank Gehry a voulu que le visiteur traverse littéralement un plan d'eau pour pénétrer dans le musée, comme on embarque à bord d'un grand voilier amarré au bord du bois de Boulogne.",
       markerPos: flvLocalToWorld(56, 12, -16),
-      cameraPos: flvLocalToWorld(126, 28, -56),
+      cameraPos: flvLocalToWorld(112, 34, -82),
       target: flvLocalToWorld(32, 10, 4),
-      fpsPos: flvLocalToWorld(68, 1.8, -24),
+      fpsPos: flvLocalToWorld(6, 1.8, -50),
     },
     {
       id: 'flv-douze-voiles',
@@ -753,6 +687,7 @@ export function buildFondationLVMonument(scene) {
 
   return {
     root,
+    site,
     exteriorGroup,
     interiorGroup,
     envGroup,
@@ -768,7 +703,7 @@ export function buildFondationLVMonument(scene) {
       maxZ: FLV_WORLD_POS.z + 420,
     },
     getFloorHeightAt,
-    fpsSpawnPos: flvLocalToWorld(74, 1.85, -24),
+    fpsSpawnPos: flvLocalToWorld(6, 1.85, -50),
     fpsSpawnTarget: flvLocalToWorld(10, 16, 0),
     setLodLevel,
     update,

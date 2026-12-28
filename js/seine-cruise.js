@@ -1,14 +1,13 @@
 import * as THREE from 'three';
-import { gpsToMeters } from './paris-data.js';
 import { mergeStaticGroupByMaterial } from './perf-manager.js';
 import { getLang, t, onLangChange } from './i18n.js';
+import { createParcours } from './seine-parcours.js?v=20261229e';
 
 /**
  * ============================================================================
  * CROISIÈRE BATEAU-MOUCHE 3D SUR LA SEINE — D'EST EN OUEST (ÎLE SAINT-LOUIS → BIR-HAKEIM)
- * - Courbe CatmullRomCurve3 calée 100 % sur le chenal navigable OSM de la Seine
- * - Synchronisation exacte durée audio ↔ tronçon [uStart, uEnd] de chaque monument
- * - Caméra chorégraphiée (panoramique cinématique auto-pan) + regard libre 360° souris
+ * - Trajet, horaire et regards calés phrase par phrase sur la voix off : js/seine-parcours.js
+ * - Caméra guidée vers ce que la voix décrit + regard libre 360° à la souris
  * - Proue & pont panoramique 3D fusionnés par matériau (faible nombre de draw calls)
  * - 8 chapitres audio-guidés bilingues FR (Laurent) / EN (Toby) avec repli Web Speech
  * ============================================================================
@@ -17,26 +16,18 @@ import { getLang, t, onLangChange } from './i18n.js';
 export const CRUISE_CHAPTERS = [
   {
     id: '01-depart-saint-louis',
-    gps: [48.84966, 2.35867],
     durationSec: { fr: 20.18, en: 23.11 },
-    // [t, yaw (+ = gauche/Rive Gauche, - = droite/Rive Droite), pitch (+ = haut)]
-    panKeyframes: [
-      [0.0, -0.22, 0.06],
-      [0.45, -0.14, 0.05],
-      [0.82, -0.18, 0.08],
-      [1.0, -0.35, 0.12],
-    ],
     title: {
-      fr: 'Île Saint-Louis & Pont de la Tournelle',
-      en: 'Île Saint-Louis & Pont de la Tournelle',
+      fr: 'Île Saint-Louis & Pont Marie',
+      en: 'Île Saint-Louis & Pont Marie',
     },
     shortTitle: {
       fr: 'Île Saint-Louis',
       en: 'Île Saint-Louis',
     },
     meta: {
-      fr: 'Départ Est • Bras Sud • 4e / 5e arr.',
-      en: 'East Departure • South Arm • 4th / 5th arr.',
+      fr: 'Départ Est • Bras Marie • 4e arr.',
+      en: 'East Departure • Marie Arm • 4th arr.',
     },
     text: {
       fr: "Bienvenue à bord de notre bateau-mouche pour cette croisière sur la Seine, au cœur de Paris ! Nous quittons l'île Saint-Louis, joyau du dix-septième siècle aux hôtels particuliers paisibles, en glissant sous les arches élégantes du pont Marie. Surnommé le pont des amoureux, il marque le début de notre voyage d'est en ouest à travers deux mille ans d'histoire parisienne.",
@@ -45,16 +36,7 @@ export const CRUISE_CHAPTERS = [
   },
   {
     id: '02-notre-dame',
-    gps: [48.85130, 2.35375],
     durationSec: { fr: 21.77, en: 26.20 },
-    // Petit Bras (Sud) : vue 100 % dégagée sur le chevet, les arcs-boutants, la flèche et la façade Sud de Notre-Dame à tribord (droite) !
-    panKeyframes: [
-      [0.0, -0.38, 0.14],
-      [0.35, -0.96, 0.28],
-      [0.65, -1.28, 0.30],
-      [0.88, -0.92, 0.20],
-      [1.0, -0.34, 0.10],
-    ],
     title: {
       fr: 'Cathédrale Notre-Dame de Paris',
       en: 'Notre-Dame de Paris Cathedral',
@@ -64,8 +46,8 @@ export const CRUISE_CHAPTERS = [
       en: 'Notre-Dame',
     },
     meta: {
-      fr: 'Tribord • Petit Bras • Île de la Cité',
-      en: 'Starboard • South Arm • Île de la Cité',
+      fr: 'Chevet & flanc sud • Petit Bras • Île de la Cité',
+      en: 'Apse & south side • Small Arm • Île de la Cité',
     },
     text: {
       fr: "Voici l'île de la Cité, berceau antique de Paris, dominée par la silhouette majestueuse de Notre-Dame. Édifiée à partir de 1163, ce chef-d'œuvre gothique veille sur le fleuve avec ses deux tours carrées, ses arcs-boutants aériens et sa flèche élancée, fièrement restaurée. Depuis l'eau, on admire toute la grâce de son chevet qui semble flotter tel un navire de pierre.",
@@ -74,23 +56,7 @@ export const CRUISE_CHAPTERS = [
   },
   {
     id: '03-conciergerie-pont-neuf',
-    gps: [48.85369, 2.34582],
     durationSec: { fr: 21.87, en: 25.29 },
-    // Pont Saint-Michel → arche Sud Pont-Neuf → contournement 100 % eau libre Square du Vert-Galant → confluence Nord (suivi direct ESE sur Pont-Neuf & les 4 tours de la Conciergerie!)
-    panKeyframes: [
-      [0.0, -0.32, 0.09],
-      [0.32, -0.45, 0.11],
-      [0.56, -0.35, 0.07],
-      [1.0, -0.36, 0.07],
-    ],
-    lookAtWindow: {
-      gps: [48.85630, 2.34540], // La Conciergerie (4 tours médiévales + Pont-Neuf en avant-plan)
-      y: 22,
-      tIn: 0.66,
-      tHoldStart: 0.74,
-      tHoldEnd: 0.88,
-      tOut: 0.96,
-    },
     title: {
       fr: 'La Conciergerie & le Pont-Neuf',
       en: 'The Conciergerie & Pont-Neuf',
@@ -100,8 +66,8 @@ export const CRUISE_CHAPTERS = [
       en: 'Conciergerie',
     },
     meta: {
-      fr: 'Pointe Ouest de la Cité • 1er arr.',
-      en: 'West tip of Île de la Cité • 1st arr.',
+      fr: 'Grand Bras • Pointe Ouest de la Cité • 1er arr.',
+      en: 'Main Arm • West tip of Île de la Cité • 1st arr.',
     },
     text: {
       fr: "Sur la pointe ouest de l'île de la Cité se dressent les tours médiévales de la Conciergerie, ancien palais royal devenu prison de Marie-Antoinette sous la Révolution. Juste devant nous s'étend le Pont-Neuf : malgré son nom, c'est le plus vieux pont de Paris encore debout, inauguré par Henri IV en 1607, célèbre pour ses douze arches et ses balcons en demi-lune.",
@@ -110,17 +76,7 @@ export const CRUISE_CHAPTERS = [
   },
   {
     id: '04-louvre-institut',
-    gps: [48.85838, 2.33860],
     durationSec: { fr: 21.81, en: 23.35 },
-    panKeyframes: [
-      [0.0, -0.32, 0.07],
-      [0.20, -0.76, 0.11],
-      [0.38, 1.32, 0.12],
-      [0.50, 1.66, 0.12],
-      [0.62, 2.02, 0.10],
-      [0.84, 0.85, 0.07],
-      [1.0, 0.34, 0.05],
-    ],
     title: {
       fr: 'Le Louvre, Pont des Arts & Institut de France',
       en: 'The Louvre, Pont des Arts & Institut de France',
@@ -140,14 +96,7 @@ export const CRUISE_CHAPTERS = [
   },
   {
     id: '05-orsay',
-    gps: [48.85945, 2.33245],
     durationSec: { fr: 22.07, en: 24.17 },
-    panKeyframes: [
-      [0.0, 0.34, 0.04],
-      [0.48, 0.74, 0.12],
-      [0.82, 0.48, 0.08],
-      [1.0, 0.04, 0.05],
-    ],
     title: {
       fr: "Musée d'Orsay & Quais des Bouquinistes",
       en: "Musée d'Orsay & Bouquinistes Quays",
@@ -167,14 +116,7 @@ export const CRUISE_CHAPTERS = [
   },
   {
     id: '06-concorde-assemblee',
-    gps: [48.86220, 2.32365],
     durationSec: { fr: 20.96, en: 24.40 },
-    panKeyframes: [
-      [0.0, -0.10, 0.05],
-      [0.34, -0.66, 0.10],
-      [0.70, 0.72, 0.11],
-      [1.0, 0.08, 0.06],
-    ],
     title: {
       fr: 'Place de la Concorde & Assemblée Nationale',
       en: 'Place de la Concorde & National Assembly',
@@ -194,14 +136,7 @@ export const CRUISE_CHAPTERS = [
   },
   {
     id: '07-alexandre-iii-grand-palais',
-    gps: [48.86365, 2.31820],
     durationSec: { fr: 22.39, en: 25.49 },
-    panKeyframes: [
-      [0.0, 0.0, 0.07],
-      [0.40, -0.64, 0.13],
-      [0.76, 0.66, 0.14],
-      [1.0, 0.14, 0.06],
-    ],
     title: {
       fr: 'Pont Alexandre-III, Grand Palais & Invalides',
       en: 'Pont Alexandre III, Grand Palais & Invalides',
@@ -221,15 +156,7 @@ export const CRUISE_CHAPTERS = [
   },
   {
     id: '08-tour-eiffel-bir-hakeim',
-    gps: [48.86355, 2.30460],
     durationSec: { fr: 21.93, en: 25.15 },
-    panKeyframes: [
-      [0.0, -0.26, 0.04],
-      [0.20, 0.08, 0.12],
-      [0.58, 0.62, 0.34],
-      [0.86, 0.22, 0.18],
-      [1.0, 0.08, 0.12],
-    ],
     title: {
       fr: "Pont de l'Alma, Tour Eiffel & Pont de Bir-Hakeim",
       en: "Pont de l'Alma, Eiffel Tower & Pont de Bir-Hakeim",
@@ -247,78 +174,6 @@ export const CRUISE_CHAPTERS = [
       en: "Passing Pont de l'Alma and its famous Zouave statue that gauges the river's floods, the Iron Lady finally rises in full glory before us! Standing three hundred and thirty meters tall, the Eiffel Tower commands the Champ-de-Mars opposite the Trocadéro gardens. Our cruise concludes near the graceful iron colonnades of Pont de Bir-Hakeim, offering one last unforgettable view of Paris.",
     },
   },
-];
-
-// Chenal navigable authentique des Bateaux-Mouches (100 % vérifié dans l'eau OSM réelle) :
-// Bras Sud (Petit Bras) devant le chevet & la façade Sud totalement dégagés de Notre-Dame → Pont-Neuf Sud → Bir-Hakeim
-const CRUISE_GPS_WAYPOINTS = [
-  [48.84966, 2.35867], // Départ Île Saint-Louis Sud (aval Pont de Sully)
-  [48.85009, 2.35730], // Quai de la Tournelle Est
-  [48.85045, 2.35621], // Approche Pont de la Tournelle
-  [48.85079, 2.35512], // Pont de la Tournelle (arche navigable)
-  [48.85130, 2.35375], // Pointe Est Île de la Cité / Square Jean-XXIII (chevet de Notre-Dame!)
-  [48.85142, 2.35238], // Pont de l'Archevêché
-  [48.85167, 2.35129], // Face aux arcs-boutants & rosace Sud de Notre-Dame
-  [48.85198, 2.35019], // Plein travers Sud de Notre-Dame (vue 100 % dégagée!)
-  [48.85236, 2.34910], // Quai de Montebello / Notre-Dame
-  [48.85282, 2.34801], // Pont au Double
-  [48.85331, 2.34691], // Petit-Pont - Cardinal-Lustiger
-  [48.85369, 2.34582], // Quai Saint-Michel (Sainte-Chapelle à tribord)
-  [48.85405, 2.34473], // Pont Saint-Michel
-  [48.85451, 2.34363], // Quai des Grands-Augustins
-  [48.85525, 2.34265], // Approche douce Pont-Neuf (Bras Sud)
-  [48.85602, 2.34172], // Alignement progressif vers l'arche Sud du Pont-Neuf
-  [48.85664, 2.34090], // Pont-Neuf Bras Sud (centre arche ouverte t=0.195, zéro pile!)
-  [48.85705, 2.33980], // Eau libre Ouest du Square du Vert-Galant (marge >= 22 m)
-  [48.85772, 2.33895], // Contournement large Ouest de la pointe de la Cité (100 % eau libre)
-  [48.85862, 2.33925], // Confluence Nord ouverte (perspective ESE dégagée dans le Grand Bras sur Pont-Neuf & les 4 tours de la Conciergerie!)
-  [48.85855, 2.33830], // Recentrage fluide vers l'arche centrale du Pont des Arts
-  [48.85848, 2.33753], // Pont des Arts (Louvre & Institut de France)
-  [48.85887, 2.33499], // Pont du Carrousel
-  [48.85943, 2.33254], // Quai du Louvre
-  [48.86007, 2.33012], // Pont Royal
-  [48.86076, 2.32802], // Tuileries / Quais des Bouquinistes
-  [48.86149, 2.32597], // Passerelle Senghor / Musée d'Orsay
-  [48.86214, 2.32385], // Quai Anatole-France
-  [48.86274, 2.32171], // Approche Concorde
-  [48.86340, 2.31960], // Pont de la Concorde (Concorde & Assemblée)
-  [48.86381, 2.31765], // Quai d'Orsay
-  [48.86374, 2.31560], // Approche Pont Alexandre-III
-  [48.86369, 2.31359], // Pont Alexandre-III (Grand Palais & Invalides)
-  [48.86363, 2.31125], // Pont des Invalides
-  [48.86363, 2.30889], // Port des Champs-Élysées
-  [48.86359, 2.30653], // Port du Gros-Caillou
-  [48.86354, 2.30416], // Approche Pont de l'Alma
-  [48.86353, 2.30179], // Pont de l'Alma (Zouave)
-  [48.86322, 2.29886], // Coude Alma → Debilly
-  [48.86249, 2.29634], // Passerelle Debilly
-  [48.86148, 2.29405], // Coude Debilly → Tour Eiffel
-  [48.86004, 2.29211], // Pont d'Iéna (Tour Eiffel & Trocadéro)
-  [48.85872, 2.29041], // Port de Suffren
-  [48.85738, 2.28885], // Approche Bir-Hakeim
-  [48.85614, 2.28714], // Pont de Bir-Hakeim (arche navigable Grand Bras)
-  [48.85485, 2.28538], // Final panoramique en aval de Bir-Hakeim
-];
-
-// Positions GPS des ponts traversés (abaissement doux sous les arches basses du Petit Bras)
-const CRUISE_BRIDGES_CLEARANCE = [
-  { gps: [48.85079, 2.35512], low: true },  // Pont de la Tournelle
-  { gps: [48.85142, 2.35238], low: true },  // Pont de l'Archevêché
-  { gps: [48.85282, 2.34801], low: true },  // Pont au Double
-  { gps: [48.85331, 2.34691], low: true },  // Petit-Pont
-  { gps: [48.85405, 2.34473], low: true },  // Pont Saint-Michel
-  { gps: [48.85664, 2.34090], low: true },  // Pont-Neuf (Bras Sud)
-  { gps: [48.85848, 2.33753], low: false }, // Pont des Arts
-  { gps: [48.85887, 2.33499], low: false }, // Pont du Carrousel
-  { gps: [48.86007, 2.33012], low: false }, // Pont Royal
-  { gps: [48.86149, 2.32597], low: false }, // Passerelle Senghor
-  { gps: [48.86340, 2.31960], low: false }, // Pont de la Concorde
-  { gps: [48.86369, 2.31359], low: false }, // Pont Alexandre-III
-  { gps: [48.86363, 2.31125], low: false }, // Pont des Invalides
-  { gps: [48.86353, 2.30179], low: false }, // Pont de l'Alma
-  { gps: [48.86249, 2.29634], low: false }, // Passerelle Debilly
-  { gps: [48.86004, 2.29211], low: false }, // Pont d'Iéna
-  { gps: [48.85614, 2.28714], low: false }, // Pont de Bir-Hakeim
 ];
 
 function createTeakDeckTexture() {
@@ -480,14 +335,6 @@ function buildCruiseBoatMesh() {
     emissiveIntensity: 0.6,
     roughness: 0.15,
   });
-  const matBeam = new THREE.MeshBasicMaterial({
-    color: 0xffe8b0,
-    transparent: true,
-    opacity: 0.0,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-  });
   const matNavRed = new THREE.MeshStandardMaterial({ color: 0xe63946, emissive: 0xd92638, emissiveIntensity: 0.9 });
   const matNavGreen = new THREE.MeshStandardMaterial({ color: 0x2ec474, emissive: 0x1ea85c, emissiveIntensity: 0.9 });
 
@@ -574,7 +421,6 @@ function buildCruiseBoatMesh() {
     staticParts.add(stanchion);
   });
 
-  const beamMeshes = [];
   for (const sx of [-1.45, 1.45]) {
     const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.34, 10), matBrass);
     housing.rotation.x = Math.PI * 0.5;
@@ -584,13 +430,6 @@ function buildCruiseBoatMesh() {
     const lens = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), matSearchlight);
     lens.position.set(sx, 1.12, 10.96);
     staticParts.add(lens);
-
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 16, 14, 1, true), matBeam);
-    cone.rotation.x = -Math.PI * 0.5 - 0.04;
-    cone.position.set(sx, 0.88, 19.0);
-    cone.visible = false;
-    root.add(cone);
-    beamMeshes.push(cone);
   }
 
   const portLight = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), matNavRed);
@@ -605,6 +444,19 @@ function buildCruiseBoatMesh() {
   staticParts.add(bowStaff);
 
   mergeStaticGroupByMaterial(staticParts);
+
+  // Guirlande d'ampoules le long du bastingage, et chapelet au ras du pont
+  const matAmpoule = new THREE.MeshStandardMaterial({ color: 0xffdfae, emissive: 0xff9538, emissiveIntensity: 0.2, roughness: 0.4 });
+  const guirlande = [];
+  for (let i = 0; i <= 64; i++) {
+    const p = railCurve.getPointAt(i / 64);
+    guirlande.push(new THREE.Vector3(p.x, p.y + 0.02 - 0.09 * Math.abs(Math.sin((i / 64) * Math.PI * 8)), p.z));
+  }
+  for (let i = 0; i <= 22; i++) guirlande.push(new THREE.Vector3(-2.5 + (i / 22) * 5, 1.60 - 0.07 * Math.abs(Math.sin((i / 22) * Math.PI * 4)), 5.31));
+  const ampoules = new THREE.InstancedMesh(new THREE.SphereGeometry(0.030, 8, 6), matAmpoule, guirlande.length);
+  guirlande.forEach((p, i) => ampoules.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p.x, p.y, p.z)));
+  ampoules.frustumCulled = false;
+  root.add(ampoules);
 
   const flagGroup = new THREE.Group();
   flagGroup.position.set(0, 1.88, 13.26);
@@ -681,55 +533,21 @@ function buildCruiseBoatMesh() {
   root.add(bowSpray);
 
   root.visible = false;
-  return {
-    root,
-    flagGroup,
-    wakeTex,
-    matWakeRibbon,
-    matBowSpray,
-    bowSpray,
-    matSearchlight,
-    matBeam,
-    beamMeshes,
-  };
-}
+  /** Pavillon, sillage et lumières du bateau */
+  function update(dt, { temps, vitesse, nuit }) {
+    const file = vitesse > 0.2;
+    flagGroup.rotation.y = Math.sin(temps * 5.2) * 0.16;
+    if (dt > 0) wakeTex.offset.y -= dt * vitesse * 0.085;
+    const speedNorm = THREE.MathUtils.clamp(vitesse / 12.5, 0, 2.2);
+    matWakeRibbon.opacity = (file ? 0.58 + Math.min(0.24, speedNorm * 0.14) : 0.18) * (1 - nuit * 0.52);
+    matBowSpray.opacity = (file ? 0.62 : 0.12) * (0.9 + Math.sin(temps * 4.2) * 0.1) * (1 - nuit * 0.5);
+    matAmpoule.emissiveIntensity = 0.15 + nuit * 1.25 + Math.sin(temps * 2.3) * 0.08 * nuit;
+    const sprayScale = 0.94 + Math.sin(temps * 3.8) * 0.05;
+    bowSpray.scale.set(sprayScale, 1, 0.95 + speedNorm * 0.06);
+    matSearchlight.emissiveIntensity = 0.55 + nuit * 2.6;
+  }
 
-/**
- * Évalue le panoramique cinématique (yaw, pitch) interpolé en smoothstep sur les keyframes du chapitre.
- */
-function samplePanKeyframes(keyframes, localT, out) {
-  const tClamped = THREE.MathUtils.clamp(localT, 0, 1);
-  if (!keyframes || keyframes.length === 0) {
-    out.yaw = 0;
-    out.pitch = 0.05;
-    return out;
-  }
-  if (tClamped <= keyframes[0][0]) {
-    out.yaw = keyframes[0][1];
-    out.pitch = keyframes[0][2];
-    return out;
-  }
-  const last = keyframes[keyframes.length - 1];
-  if (tClamped >= last[0]) {
-    out.yaw = last[1];
-    out.pitch = last[2];
-    return out;
-  }
-  for (let i = 0; i < keyframes.length - 1; i++) {
-    const a = keyframes[i];
-    const b = keyframes[i + 1];
-    if (tClamped >= a[0] && tClamped <= b[0]) {
-      const span = Math.max(1e-5, b[0] - a[0]);
-      const raw = (tClamped - a[0]) / span;
-      const s = raw * raw * (3 - 2 * raw); // smoothstep C1
-      out.yaw = a[1] + (b[1] - a[1]) * s;
-      out.pitch = a[2] + (b[2] - a[2]) * s;
-      return out;
-    }
-  }
-  out.yaw = last[1];
-  out.pitch = last[2];
-  return out;
+  return { root, update };
 }
 
 // Instances audio uniques au niveau module (voix off + musique piano acoustique Erik Satie)
@@ -843,45 +661,25 @@ export function createSeineCruise({
   onEnterCruise = () => {},
   onExitCruise = () => {},
 }) {
-  // 1. Courbe navigable 3D sur la Seine (y = 0.03 m, niveau de l'eau OSM)
+  // 1. Parcours et horaire (y = 0.03 m, niveau de l'eau OSM)
   const WATER_Y = 0.03;
-  const curvePts = CRUISE_GPS_WAYPOINTS.map(([lat, lon]) => {
-    const p = gpsToMeters(lat, lon);
-    return new THREE.Vector3(p.x, WATER_Y, p.z);
-  });
-  const riverCurve = new THREE.CatmullRomCurve3(curvePts, false, 'centripetal', 0.5);
-  const totalCurveLen = riverCurve.getLength(); // ~6 050 m
-
-  const bridgeWorldPts = CRUISE_BRIDGES_CLEARANCE.map((b) => {
-    const p = gpsToMeters(b.gps[0], b.gps[1]);
-    return { x: p.x, z: p.z, low: b.low };
-  });
-
-  // Projection exacte de chaque chapitre [uStart, uEnd] sur la courbe
-  const SAMPLE_N = 450;
-  const curveSamples = [];
-  for (let i = 0; i <= SAMPLE_N; i++) {
-    const u = i / SAMPLE_N;
-    curveSamples.push({ u, pt: riverCurve.getPointAt(u) });
+  const parcours = createParcours(CRUISE_CHAPTERS.map((c) => c.durationSec));
+  const horaires = { fr: parcours.buildTimeline('fr'), en: parcours.buildTimeline('en') };
+  const horaire = () => horaires[getLang()] || horaires.fr;
+  const chapters = CRUISE_CHAPTERS.map((ch) => ({ ...ch, u: 0, uEnd: 1 }));
+  function syncChapterPositions() {
+    const tl = horaire();
+    chapters.forEach((c, i) => {
+      c.u = tl.ch[i].s0 / parcours.total;
+      c.uEnd = i < chapters.length - 1 ? tl.ch[i + 1].s0 / parcours.total : 1;
+    });
   }
-  const chapters = CRUISE_CHAPTERS.map((ch, idx) => {
-    if (idx === 0) return { ...ch, u: 0.0, uEnd: 0.12 };
-    const target = gpsToMeters(ch.gps[0], ch.gps[1]);
-    let bestU = idx / CRUISE_CHAPTERS.length;
-    let bestD2 = Infinity;
-    for (let i = 0; i < curveSamples.length; i++) {
-      const s = curveSamples[i];
-      const d2 = (s.pt.x - target.x) ** 2 + (s.pt.z - target.z) ** 2;
-      if (d2 < bestD2) {
-        bestD2 = d2;
-        bestU = s.u;
-      }
-    }
-    return { ...ch, u: bestU, uEnd: 1.0 };
-  });
-  for (let i = 0; i < chapters.length; i++) {
-    chapters[i].uEnd = i < chapters.length - 1 ? chapters[i + 1].u : 1.0;
-  }
+  syncChapterPositions();
+
+  // Voile noir du passage d'un bras à l'autre, sous le pont au Double
+  const voile = document.createElement('div');
+  voile.style.cssText = 'position:fixed;inset:0;background:#05070c;opacity:0;pointer-events:none;z-index:1;display:none';
+  domElement.after(voile);
 
   // 2. Bateau-Mouche 3D visible
   const boat = buildCruiseBoatMesh();
@@ -889,7 +687,6 @@ export function createSeineCruise({
 
   // 3. État de la croisière
   const AUTO_PAN_RESUME_DELAY = 4.0; // secondes après relâchement manuel avant reprise douce de l'auto-pan
-  const CHAPTER_BREATHING_PAD_SEC = 1.25; // courte respiration entre la fin de la voix et le chapitre suivant
 
   const state = {
     active: false,
@@ -898,17 +695,22 @@ export function createSeineCruise({
     muted: false,
     subtitlesVisible: true,
     cinemaMode: false,
-    progress: 0, // [0..1]
+    progress: 0, // [0..1], position sur le fleuve
+    temps: 0, // horloge du parcours (s) : toute la position en découle
+    allure: 1,
+    attente: null, // null | 'en-cours' | 'passee' : la voix attend un lieu, dans un silence entre deux phrases
+    demandeAudio: 0,
+    heureAuto: true, // du crépuscule à la nuit
+    heurePosee: null,
     chapterIndex: -1,
     chapterAudioFinished: false,
-    activeAudioDuration: 0, // durée réelle audioEl.duration si chargée, sinon fallback manifeste
-    currentSpeedMps: 13.0,
-    targetSpeedMps: 13.0,
+    currentSpeedMps: 10,
     waveTime: 0,
     smoothedHeadingYaw: null,
     lookYaw: 0.18,
     lookPitch: 0.05,
     targetFov: 56,
+    fovLibre: false,
     isDragging: false,
     manualOverride: false,
     lastManualTime: -100,
@@ -951,22 +753,6 @@ export function createSeineCruise({
   musicEl.addEventListener('play', () => enforceInactiveSilence(musicEl, false));
   musicEl.addEventListener('playing', () => enforceInactiveSilence(musicEl, false));
 
-  audioEl.onloadedmetadata = () => {
-    if (!state.active) return;
-    if (Number.isFinite(audioEl.duration) && audioEl.duration > 4) {
-      state.activeAudioDuration = audioEl.duration;
-    }
-  };
-
-  function getEffectiveChapterDuration(idx) {
-    const ch = chapters[idx];
-    if (!ch) return 22.0;
-    const lang = getLang();
-    const fallback = ch.durationSec?.[lang] || ch.durationSec?.fr || 22.0;
-    const base = state.activeAudioDuration > 4 ? state.activeAudioDuration : fallback;
-    return base + CHAPTER_BREATHING_PAD_SEC;
-  }
-
   function stopNarration({ resetSrc = true } = {}) {
     audioRequestToken++;
     audioEl.onerror = null;
@@ -1007,19 +793,18 @@ export function createSeineCruise({
     }
   }
 
-  function playChapterAudio(idx, { force = false } = {}) {
+  function playChapterAudio(idx, { force = false, from = 0 } = {}) {
     // Verrou strict : impossible de lancer une voix off si la croisière est inactive, en pause, muette, ou chapitre déjà joué
     if (!state.active || state.paused || state.muted || idx < 0 || idx >= chapters.length) return;
     if (!force && playedChapters.has(idx)) return;
 
     stopNarration({ resetSrc: false });
     playedChapters.add(idx);
-    state.activeAudioDuration = 0;
     state.chapterAudioFinished = false;
+    state.demandeAudio = state.waveTime;
 
     const ch = chapters[idx];
     const lang = getLang();
-    state.activeAudioDuration = ch.durationSec?.[lang] || ch.durationSec?.fr || 22.0;
 
     const url = lang === 'en' ? `./audio/en/cruise/${ch.id}.mp3` : `./audio/laurent/cruise/${ch.id}.mp3`;
     const token = ++audioRequestToken;
@@ -1040,28 +825,49 @@ export function createSeineCruise({
       if (token !== audioRequestToken || !state.active || !audioEl.getAttribute('src')) return;
       triggerFallback();
     };
-    audioEl.muted = false;
-    audioEl.src = url;
-    audioEl.playbackRate = state.speed === 2 ? 1.45 : 1.0;
+    const lancer = () => {
+      audioEl.muted = false;
+      audioEl.playbackRate = state.speed === 2 ? 1.45 : 1.0;
+      const p = audioEl.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          // Si stop() / pause() / mute() / changement de chapitre a eu lieu pendant le chargement, coupe immédiatement
+          if (token !== audioRequestToken || !state.active || state.paused || state.muted) {
+            audioEl.muted = true;
+            audioEl.pause();
+          }
+        }).catch((err) => {
+          if (token !== audioRequestToken || !state.active || state.paused || state.muted) return;
+          if (err && (err.name === 'AbortError' || err.name === 'NotAllowedError')) return;
+          triggerFallback();
+        });
+      }
+    };
 
-    const p = audioEl.play();
-    if (p && typeof p.then === 'function') {
-      p.then(() => {
-        // Si stop() / pause() / mute() / changement de chapitre a eu lieu pendant le buffering, coupe immédiatement
-        if (token !== audioRequestToken || !state.active || state.paused || state.muted) {
-          audioEl.muted = true;
-          audioEl.pause();
-        }
-      }).catch((err) => {
-        if (token !== audioRequestToken || !state.active || state.paused || state.muted) return;
-        if (err && (err.name === 'AbortError' || err.name === 'NotAllowedError')) return;
-        triggerFallback();
-      });
+    if (from < 0.05) {
+      audioEl.src = url;
+      lancer();
+      return;
     }
+    // Reprise en cours de phrase : fichier chargé en entier, car certains serveurs locaux ne savent pas en lire un morceau
+    audioEl.removeAttribute('src');
+    fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status))))).then((blob) => {
+      if (token !== audioRequestToken || !state.active || state.paused || state.muted) return;
+      const local = URL.createObjectURL(blob);
+      audioEl.addEventListener('loadedmetadata', () => {
+        URL.revokeObjectURL(local);
+        if (token === audioRequestToken) audioEl.currentTime = voixIci() ?? from;
+      }, { once: true });
+      audioEl.src = local;
+      lancer();
+    }).catch(() => {
+      if (token === audioRequestToken) triggerFallback();
+    });
   }
 
   // 5. Construction dynamique des repères de chapitres dans la barre de progression
   const chapterBtns = [];
+
   function buildChapterTrackUI() {
     if (!ui.cruiseChaptersTrack) return;
     ui.cruiseChaptersTrack.innerHTML = '';
@@ -1161,7 +967,7 @@ export function createSeineCruise({
     const h = lighting.state.hour;
     ui.cruiseTimeBtns.forEach((btn) => {
       const presetH = parseFloat(btn.dataset.cruiseTime);
-      btn.classList.toggle('active', Math.abs(h - presetH) < 0.75);
+      btn.classList.toggle('active', Number.isNaN(presetH) ? state.heureAuto : !state.heureAuto && Math.abs(h - presetH) < 0.4);
     });
   }
 
@@ -1171,24 +977,46 @@ export function createSeineCruise({
     syncCruiseUI();
     if (playAudio && state.active && !state.paused) {
       playChapterAudio(idx, { force: forceAudio });
-    } else {
-      const ch = chapters[idx];
-      const lang = getLang();
-      state.activeAudioDuration = ch?.durationSec?.[lang] || ch?.durationSec?.fr || 22.0;
     }
+  }
+
+  /** Instant de la voix (s dans l'enregistrement) à l'heure du parcours ; null pendant une respiration musicale */
+  function voixIci() {
+    const c = horaire().ch[Math.max(0, state.chapterIndex)];
+    let v = state.temps - c.T0;
+    if (c.hold && v > c.hold.t) v = Math.max(c.hold.t, v - c.hold.duree);
+    return v >= 0 && v < c.voix - 0.4 ? v : null;
+  }
+
+  /** Place le bateau à l'instant T et lance la voix au bon endroit */
+  function allerA(T, { forceAudio = true } = {}) {
+    const tl = horaire();
+    state.temps = THREE.MathUtils.clamp(T, 0, tl.Tfin - 0.5);
+    let idx = tl.ch.length - 1;
+    while (idx > 0 && state.temps < tl.ch[idx].T0 - 1e-6) idx--;
+    const c = tl.ch[idx];
+    const v = state.temps - c.T0;
+    state.attente = c.hold && v >= c.hold.t ? (v < c.hold.t + c.hold.duree ? 'en-cours' : 'passee') : null;
+    state.progress = tl.posAt(state.temps) / parcours.total;
+    state.chapterIndex = idx;
+    state.manualOverride = false;
+    state.smoothedHeadingYaw = null;
+    lastProgressUiPct = -1;
+    playedChapters.delete(idx);
+    state.chapterAudioFinished = false;
+    stopNarration({ resetSrc: false });
+    syncCruiseUI();
+    const from = voixIci();
+    if (from === null) state.chapterAudioFinished = true;
+    else if (state.attente !== 'en-cours') playChapterAudio(idx, { force: forceAudio, from });
+    updateBoatAndCamera(0);
   }
 
   function jumpToChapter(idx, { userInitiated = true } = {}) {
     if (!state.active) return;
     const clamped = THREE.MathUtils.clamp(idx, 0, chapters.length - 1);
-    if (userInitiated) {
-      playedChapters.delete(clamped);
-    }
-    state.progress = chapters[clamped].u;
-    state.chapterIndex = -1;
-    state.manualOverride = false;
-    setChapter(clamped, { playAudio: true, forceAudio: userInitiated });
-    updateBoatAndCamera(0);
+    void userInitiated;
+    allerA(horaire().ch[clamped].T0);
   }
 
   // 6. Contrôle souris 360° libre + zoom FOV léger + reprise douce de l'auto-pan
@@ -1222,12 +1050,14 @@ export function createSeineCruise({
 
   function onWheel(e) {
     if (!state.active) return;
+    state.fovLibre = true;
     state.targetFov = THREE.MathUtils.clamp(state.targetFov + Math.sign(e.deltaY) * 2.5, 38, 68);
   }
 
   function onDoubleClick() {
     if (!state.active) return;
     state.manualOverride = false;
+    state.fovLibre = false;
     state.targetFov = 56;
   }
 
@@ -1243,7 +1073,7 @@ export function createSeineCruise({
     } else if (e.key === ' ') {
       e.preventDefault();
       // À la fin de la croisière (progress >= 1), Espace ne relance jamais le chapitre 1 par surprise
-      if (state.progress >= 0.998) return;
+      if (arrivee()) return;
       togglePause();
     }
   }
@@ -1289,12 +1119,17 @@ export function createSeineCruise({
       musicEl.muted = state.muted;
       if (state.muted) {
         stopNarration();
-      } else if (!state.paused && !state.chapterAudioFinished && state.progress < 0.998) {
-        playChapterAudio(Math.max(0, state.chapterIndex), { force: true });
+      } else if (!state.paused && !state.chapterAudioFinished && !arrivee()) {
+        reprendreVoix();
       }
       syncCruiseUI();
     });
   }
+  function reprendreVoix() {
+    const from = voixIci();
+    if (from !== null && state.attente !== 'en-cours') playChapterAudio(Math.max(0, state.chapterIndex), { force: true, from });
+  }
+
   function setSubtitlesVisible(visible) {
     state.subtitlesVisible = Boolean(visible);
     if (ui.cruiseSubtitleCard && state.active) {
@@ -1457,6 +1292,13 @@ export function createSeineCruise({
     ui.cruiseTimeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         btn.blur();
+        state.heureAuto = btn.dataset.cruiseTime === 'auto';
+        if (state.heureAuto) {
+          lighting.state.isPlaying = false;
+          suivreHeure(true);
+          syncTimePresetButtons();
+          return;
+        }
         const hour = parseFloat(btn.dataset.cruiseTime);
         if (!Number.isFinite(hour)) return;
         lighting.state.isPlaying = false;
@@ -1471,31 +1313,26 @@ export function createSeineCruise({
       if (!state.active) return;
       const rect = ui.cruiseProgressBar.getBoundingClientRect();
       const ratio = THREE.MathUtils.clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 0.999);
-      state.progress = ratio;
-      let targetIdx = 0;
-      for (let i = chapters.length - 1; i >= 0; i--) {
-        if (ratio >= chapters[i].u) {
-          targetIdx = i;
-          break;
-        }
-      }
-      playedChapters.delete(targetIdx);
-      state.manualOverride = false;
-      state.chapterIndex = -1;
-      setChapter(targetIdx, { playAudio: true, forceAudio: true });
-      updateBoatAndCamera(0);
+      allerA(horaire().timeAt(ratio * parcours.total));
     });
   }
 
   onLangChange(() => {
+    syncChapterPositions();
     buildChapterTrackUI();
     if (state.active) {
+      // On reste au même endroit du fleuve ; la voix reprend dans l'autre langue, à ce qu'elle dit de ce lieu
+      const enPause = state.paused;
+      if (!arrivee()) allerA(horaire().timeAt(state.progress * parcours.total));
+      if (enPause) stopNarration();
       syncCruiseUI();
-      if (!state.paused && !state.muted && !state.chapterAudioFinished && state.progress < 0.998) {
-        playChapterAudio(Math.max(0, state.chapterIndex), { force: true });
-      }
     }
   });
+
+  /** Voyage terminé (le bateau finit si lentement que la distance ne suffit pas à le dire) */
+  function arrivee() {
+    return state.temps >= horaire().Tfin - 0.05;
+  }
 
   // 8. Positionnement 3D du bateau & de la caméra panoramique (zéro allocation par frame)
   const tmpPos = new THREE.Vector3();
@@ -1506,147 +1343,97 @@ export function createSeineCruise({
   const tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
   const tmpBoatQuat = new THREE.Quaternion();
   const tmpLookQuat = new THREE.Quaternion();
-  const tmpAutoPan = { yaw: 0, pitch: 0.05 };
-
-  function computeBridgeDip(x, z) {
-    let maxDip = 0;
-    for (let i = 0; i < bridgeWorldPts.length; i++) {
-      const b = bridgeWorldPts[i];
-      const dx = x - b.x;
-      const dz = z - b.z;
-      const radius = b.low ? 34 : 28;
-      const dSq = dx * dx + dz * dz;
-      if (dSq < radius * radius) {
-        const d = Math.sqrt(dSq);
-        const k = 0.5 * (1 + Math.cos((d / radius) * Math.PI));
-        const dip = k * (b.low ? 0.56 : 0.30);
-        if (dip > maxDip) maxDip = dip;
-      }
-    }
-    return maxDip;
-  }
+  const regard = { yaw: 0, pitch: 0.05, fov: 56 };
+  let derniereS = 0;
 
   function updateBoatAndCamera(dt) {
-    const uClamped = THREE.MathUtils.clamp(state.progress, 0, 1);
-    riverCurve.getPointAt(uClamped, tmpPos);
-    // Tangente anticipée moyennée sur [u, u+0.006, u+0.012] + lissage exponentiel du cap (virages doux de vrai Bateau-Mouche)
-    riverCurve.getTangentAt(uClamped, tmpTan);
-    riverCurve.getTangentAt(Math.min(1, uClamped + 0.006), tmpTan2);
-    riverCurve.getTangentAt(Math.min(1, uClamped + 0.012), tmpTan3);
+    const tl = horaire();
+    const s = THREE.MathUtils.clamp(state.progress, 0, 1) * parcours.total;
+    // Passage d'un bras à l'autre (dans le noir) ou saut de chapitre : on repart sans inertie
+    const saut = dt <= 0 || (s >= parcours.coupe) !== (derniereS >= parcours.coupe);
+    derniereS = s;
+    parcours.pointAt(s, tmpPos);
+    // Cap anticipé et lissé : virages doux d'un vrai Bateau-Mouche
+    parcours.tangentAt(s, tmpTan);
+    parcours.tangentAt(parcours.ahead(s, 14), tmpTan2);
+    parcours.tangentAt(parcours.ahead(s, 28), tmpTan3);
     tmpTan.addScaledVector(tmpTan2, 0.85).addScaledVector(tmpTan3, 0.55).normalize();
 
     const targetHeadingYaw = Math.atan2(tmpTan.x, tmpTan.z);
-    if (dt <= 0 || state.smoothedHeadingYaw === null) {
+    let vire = 0;
+    if (saut || state.smoothedHeadingYaw === null) {
       state.smoothedHeadingYaw = targetHeadingYaw;
     } else {
-      let hDiff = targetHeadingYaw - state.smoothedHeadingYaw;
-      while (hDiff > Math.PI) hDiff -= Math.PI * 2;
-      while (hDiff < -Math.PI) hDiff += Math.PI * 2;
+      const hDiff = ecartAngle(targetHeadingYaw - state.smoothedHeadingYaw);
       state.smoothedHeadingYaw += hDiff * (1 - Math.exp(-dt * 2.6));
+      vire = THREE.MathUtils.clamp(hDiff, -0.4, 0.4);
     }
     const headingYaw = state.smoothedHeadingYaw;
     const tW = state.waveTime;
     const bobY = Math.sin(tW * 1.45) * 0.042 + Math.sin(tW * 2.35) * 0.016;
-    const roll = Math.sin(tW * 1.05) * 0.011;
+    const roll = Math.sin(tW * 1.05) * 0.011 + vire * 0.05;
     const pitch = Math.cos(tW * 1.35) * 0.005;
 
     boat.root.position.set(tmpPos.x, WATER_Y + bobY, tmpPos.z);
     boat.root.rotation.set(pitch, headingYaw, roll, 'YXZ');
 
-    // Animation pavillon & sillage en V dynamique lié à currentSpeedMps
-    boat.flagGroup.rotation.y = Math.sin(tW * 5.2) * 0.16;
-    const speedNorm = state.paused ? 0 : THREE.MathUtils.clamp(state.currentSpeedMps / 12.5, 0.18, 2.2);
-    if (!state.paused && dt > 0) {
-      boat.wakeTex.offset.y -= dt * (state.currentSpeedMps * 0.085);
-    }
     const nf = lighting ? lighting.state.nightFactor : 0;
-    // L'écume blanche reste nette de jour, dorée/argentée au coucher de soleil & nuit
-    const wakeOpacityBase = state.paused ? 0.18 : (0.58 + Math.min(0.24, speedNorm * 0.14));
-    boat.matWakeRibbon.opacity = wakeOpacityBase * (1 - nf * 0.22);
-    boat.matBowSpray.opacity = (state.paused ? 0.12 : 0.62) * (0.9 + Math.sin(tW * 4.2) * 0.1) * (1 - nf * 0.2);
-    const sprayScale = 0.94 + Math.sin(tW * 3.8) * 0.05;
-    boat.bowSpray.scale.set(sprayScale, 1, 0.95 + speedNorm * 0.06);
+    boat.update(dt, { temps: tW, vitesse: state.paused ? 0 : state.currentSpeedMps, nuit: nf });
 
-    // Éclairage nocturne des projecteurs de proue
-    boat.matSearchlight.emissiveIntensity = 0.55 + nf * 2.6;
-    const beamOpacity = Math.max(0, (nf - 0.3) / 0.7) * 0.14;
-    boat.matBeam.opacity = beamOpacity;
-    const showBeam = beamOpacity > 0.005;
-    for (let i = 0; i < boat.beamMeshes.length; i++) {
-      boat.beamMeshes[i].visible = showBeam;
-    }
+    const deckEyeY = 2.65;
+    tmpCamLocal.set(0, deckEyeY, 1.4);
+    tmpCamLocal.applyEuler(boat.root.rotation);
+    camera.position.copy(boat.root.position).add(tmpCamLocal);
 
-    // Chorégraphie cinématique auto-pan (reprise douce après 4 s d'inactivité manuelle)
+    // Regard guidé par la voix (reprise douce après 4 s sans toucher la souris)
     if (!state.isDragging) {
       if (state.manualOverride && (state.waveTime - state.lastManualTime) >= AUTO_PAN_RESUME_DELAY) {
         state.manualOverride = false;
       }
       if (!state.manualOverride) {
-        const chIdx = Math.max(0, state.chapterIndex);
-        const ch = chapters[chIdx] || chapters[0];
-        const chSpan = Math.max(1e-5, ch.uEnd - ch.u);
-        const localT = THREE.MathUtils.clamp((uClamped - ch.u) / chSpan, 0, 1);
-        samplePanKeyframes(ch.panKeyframes, localT, tmpAutoPan);
-
-        // Suivi angulaire exact d'un repère GPS (ex. 4 tours de la Conciergerie depuis la confluence Nord)
-        if (ch.lookAtWindow && localT > ch.lookAtWindow.tIn && localT < ch.lookAtWindow.tOut) {
-          const w = ch.lookAtWindow;
-          if (!w._world) w._world = gpsToMeters(w.gps[0], w.gps[1]);
-          let weight = 1;
-          if (localT < w.tHoldStart) {
-            const k = (localT - w.tIn) / Math.max(1e-4, w.tHoldStart - w.tIn);
-            weight = k * k * (3 - 2 * k);
-          } else if (localT > w.tHoldEnd) {
-            const k = 1 - (localT - w.tHoldEnd) / Math.max(1e-4, w.tOut - w.tHoldEnd);
-            weight = k * k * (3 - 2 * k);
-          }
-          const dxT = w._world.x - tmpPos.x;
-          const dzT = w._world.z - tmpPos.z;
-          const distT = Math.hypot(dxT, dzT) || 1;
-          let targetRelYaw = Math.atan2(dxT, dzT) - headingYaw;
-          while (targetRelYaw > Math.PI) targetRelYaw -= Math.PI * 2;
-          while (targetRelYaw < -Math.PI) targetRelYaw += Math.PI * 2;
-          const targetPitch = Math.atan2((w.y || 20) - 2.65, distT);
-          let deltaY = targetRelYaw - tmpAutoPan.yaw;
-          while (deltaY > Math.PI) deltaY -= Math.PI * 2;
-          while (deltaY < -Math.PI) deltaY += Math.PI * 2;
-          tmpAutoPan.yaw += deltaY * weight;
-          tmpAutoPan.pitch = THREE.MathUtils.lerp(tmpAutoPan.pitch, targetPitch, weight);
-        }
-
-        // Normalise l'écart angulaire dans [-PI, PI] pour éviter un tour complet après un drag 360°
-        let yawDiff = tmpAutoPan.yaw - state.lookYaw;
-        while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
-        while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
-
-        const blend = dt > 0 ? (1 - Math.exp(-dt * 2.1)) : 1;
+        parcours.lookAt(tl, state.temps, s, camera.position, regard);
+        const yawDiff = ecartAngle(regard.yaw - headingYaw - state.lookYaw);
+        const blend = saut ? 1 : (1 - Math.exp(-dt * 3.0));
         state.lookYaw += yawDiff * blend;
-        state.lookPitch = THREE.MathUtils.lerp(state.lookPitch, tmpAutoPan.pitch, blend);
+        state.lookPitch = THREE.MathUtils.lerp(state.lookPitch, regard.pitch, blend);
+        if (!state.fovLibre) state.targetFov = regard.fov;
       }
     }
 
-    // Caméra sur le pont supérieur panoramique (dégagement propre sous chaque arche de pont)
-    const dip = computeBridgeDip(tmpPos.x, tmpPos.z);
-    const deckEyeY = 2.65 - dip;
-    tmpCamLocal.set(0, deckEyeY, 1.4);
-    tmpCamLocal.applyEuler(boat.root.rotation);
-    camera.position.set(
-      boat.root.position.x + tmpCamLocal.x,
-      boat.root.position.y + tmpCamLocal.y,
-      boat.root.position.z + tmpCamLocal.z
-    );
-
-    // Orientation caméra : cap du bateau + panoramique auto-pan ou regard libre 360°
+    // Orientation caméra : cap du bateau + regard
     tmpEuler.set(pitch * 0.45, headingYaw + Math.PI, roll * 0.35, 'YXZ');
     tmpBoatQuat.setFromEuler(tmpEuler);
     tmpEuler.set(state.lookPitch, state.lookYaw, 0, 'YXZ');
     tmpLookQuat.setFromEuler(tmpEuler);
     camera.quaternion.copy(tmpBoatQuat).multiply(tmpLookQuat);
 
-    // Lissage FOV
     if (Math.abs(camera.fov - state.targetFov) > 0.05) {
-      camera.fov = THREE.MathUtils.lerp(camera.fov, state.targetFov, Math.min(1, dt * 8 + 0.15));
+      camera.fov = THREE.MathUtils.lerp(camera.fov, state.targetFov, saut ? 1 : Math.min(1, dt * 2.5));
       camera.updateProjectionMatrix();
+    }
+
+    const noir = parcours.fondu(tl, state.temps);
+    voile.style.display = noir > 0 ? 'block' : 'none';
+    voile.style.opacity = noir.toFixed(3);
+  }
+
+  function ecartAngle(a) {
+    return Math.atan2(Math.sin(a), Math.cos(a));
+  }
+
+  /** Du crépuscule (20h10) à la nuit (22h) au fil du trajet, tant qu'aucune autre heure n'est choisie */
+  function suivreHeure(force = false) {
+    if (!lighting || !state.heureAuto) return;
+    if (!force && state.heurePosee !== null && Math.abs(lighting.state.hour - state.heurePosee) > 0.004) {
+      state.heureAuto = false; // l'heure a été réglée à la main
+      syncTimePresetButtons();
+      return;
+    }
+    const h = Math.min(22, 20.15 + 1.85 * (1 - Math.exp(-(state.temps / horaire().Tfin) * 3.2)) / (1 - Math.exp(-3.2)));
+    if (force || state.heurePosee === null || Math.abs(h - state.heurePosee) >= 0.02) {
+      state.heurePosee = h;
+      lighting.setTimeOfDay(h);
+      onSyncSunUI();
     }
   }
 
@@ -1665,8 +1452,7 @@ export function createSeineCruise({
         state.savedSunHour = lighting.state.hour;
         state.savedSunPlaying = Boolean(lighting.state.isPlaying);
         lighting.state.isPlaying = false;
-        lighting.setTimeOfDay(20.25); // Lance la croisière par défaut au coucher du soleil (20h15)
-        onSyncSunUI();
+        state.heureAuto = true; // départ au crépuscule, arrivée de nuit
       }
     }
 
@@ -1676,16 +1462,17 @@ export function createSeineCruise({
     playedChapters.clear();
     state.chapterAudioFinished = false;
     state.targetFov = 56;
-    state.progress = chapters[clampedIdx]?.u || 0;
+    state.fovLibre = false;
+    state.temps = horaire().ch[clampedIdx].T0;
+    state.progress = chapters[clampedIdx].u;
+    state.attente = null;
+    state.allure = state.speed;
     state.chapterIndex = -1;
-    state.currentSpeedMps = 12.5 * state.speed;
-    state.targetSpeedMps = 12.5 * state.speed;
+    state.currentSpeedMps = 10;
+    state.smoothedHeadingYaw = null;
     lastProgressUiPct = -1;
     state.lastShadowFocusPos.set(1e9, 0, 1e9);
-
-    const startKf = chapters[clampedIdx]?.panKeyframes?.[0];
-    state.lookYaw = startKf ? startKf[1] : 0.15;
-    state.lookPitch = startKf ? startKf[2] : 0.05;
+    suivreHeure(true);
 
     controller.setExternalCameraControl(true);
     boat.root.visible = true;
@@ -1710,7 +1497,7 @@ export function createSeineCruise({
 
   function togglePause({ allowRestartAtEnd = false } = {}) {
     if (!state.active) return;
-    if (state.paused && state.progress >= 0.998 && !allowRestartAtEnd) return;
+    if (state.paused && arrivee() && !allowRestartAtEnd) return;
 
     state.paused = !state.paused;
     if (state.paused) {
@@ -1727,14 +1514,10 @@ export function createSeineCruise({
         }
       }
     } else {
-      if (state.progress >= 0.998) {
+      if (arrivee()) {
         playedChapters.clear();
-        state.progress = 0;
-        state.chapterIndex = -1;
-        state.chapterAudioFinished = false;
-        state.manualOverride = false;
-        setChapter(0, { playAudio: true, forceAudio: true });
-      } else if (!state.muted && !state.chapterAudioFinished) {
+        allerA(0);
+      } else if (!state.muted && !state.chapterAudioFinished && state.attente !== 'en-cours') {
         // Ne relance JAMAIS une piste audio déjà terminée (`audioEl.ended`) lors d'une simple reprise !
         const hasPendingAudio =
           Boolean(audioEl.getAttribute('src')) &&
@@ -1745,6 +1528,8 @@ export function createSeineCruise({
           audioEl.muted = false;
           const p = audioEl.play();
           if (p && typeof p.catch === 'function') p.catch(() => {});
+        } else if (!audioEl.getAttribute('src')) {
+          reprendreVoix();
         }
         if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.paused) {
           try {
@@ -1783,6 +1568,7 @@ export function createSeineCruise({
     }
 
     boat.root.visible = false;
+    voile.style.display = 'none';
     if (ui.cruiseBar) ui.cruiseBar.hidden = true;
     if (ui.cruiseSubtitleCard) ui.cruiseSubtitleCard.hidden = true;
     if (ui.btnCruise) {
@@ -1815,68 +1601,68 @@ export function createSeineCruise({
 
   let lastProgressUiPct = -1;
 
-  function computeTargetSpeedMps(idx) {
-    const ch = chapters[idx] || chapters[0];
-    const chSpan = Math.max(0.005, ch.uEnd - ch.u);
-    const localT = THREE.MathUtils.clamp((state.progress - ch.u) / chSpan, 0, 1);
-    const remainMeters = Math.max(0, (ch.uEnd - state.progress) * totalCurveLen);
+  /** Avance l'horloge du parcours : elle suit la voix à la phrase près, et file seule pendant la musique */
+  function avancerTemps(dt) {
+    const tl = horaire();
+    const c = tl.ch[Math.max(0, state.chapterIndex)];
+    const v = state.temps - c.T0;
 
-    // Plage panoramique détendue (1× : ~10–17 m/s ; ralentissement doux au cœur du monument)
-    const inHeroWindow = localT > 0.22 && localT < 0.78;
-    const scenicCap = (inHeroWindow ? 14.5 : 17.5) * state.speed;
-    const minGlide = 4.2 * state.speed;
-    const postAudioGlide = 17.5 * state.speed;
-
-    const audioActive =
-      !state.muted &&
-      !audioEl.paused &&
-      !audioEl.ended &&
-      Number.isFinite(audioEl.duration) &&
-      audioEl.duration > 4;
-
-    if (audioActive) {
-      const rate = Math.max(0.5, audioEl.playbackRate || 1);
-      const audioRemainSec = Math.max(0, (audioEl.duration - audioEl.currentTime) / rate);
-      if (audioRemainSec > 0.25) {
-        // Ne jamais dépasser le monument tant que le narrateur parle : glisse doucement (~4–6 m/s) si on approche de uEnd
-        const desiredMps = remainMeters / (audioRemainSec + 0.9);
-        return THREE.MathUtils.clamp(desiredMps, minGlide, scenicCap);
+    // La voix attend, dans un silence entre deux phrases, que l'on arrive au lieu suivant
+    if (c.hold) {
+      if (!state.attente && (v >= c.hold.t + 0.6 || audioEl.currentTime >= c.hold.t) && v >= c.hold.t - 1.5) {
+        state.attente = 'en-cours';
+        state.temps = Math.max(state.temps, c.T0 + c.hold.t);
+        audioEl.pause();
+      } else if (state.attente === 'en-cours' && v >= c.hold.t + c.hold.duree) {
+        state.attente = 'passee';
+        if (!state.muted) {
+          if (audioEl.getAttribute('src') && !audioEl.ended && Math.abs(audioEl.currentTime - c.hold.t) < 1) {
+            audioEl.muted = false;
+            audioEl.play()?.catch?.(() => {});
+          } else {
+            playChapterAudio(state.chapterIndex, { force: true, from: c.hold.t });
+          }
+        }
       }
-      return postAudioGlide;
     }
 
-    // Si muet ou audio non démarré : utilise la durée du chapitre en respectant le plafond panoramique
-    const chDur = getEffectiveChapterDuration(idx);
-    const fallbackMps = ((chSpan * totalCurveLen) / chDur) * state.speed;
-    return THREE.MathUtils.clamp(fallbackMps, 10.5 * state.speed, scenicCap);
+    const enVoix = !state.muted && !state.chapterAudioFinished && state.attente !== 'en-cours' && state.temps < c.fin;
+    const voulu = state.speed === 2 ? (enVoix ? 1.45 : 2) : 1;
+    state.allure += (voulu - state.allure) * (1 - Math.exp(-dt * 2));
+    let pas = dt * state.allure;
+
+    if (enVoix && audioEl.getAttribute('src') && !audioEl.error) {
+      const joue = !audioEl.paused && !audioEl.ended && audioEl.currentTime > 0;
+      const cible = c.T0 + audioEl.currentTime + (state.attente === 'passee' ? c.hold.duree : 0);
+      if (joue) {
+        // Petit écart rattrapé en douceur, sans à-coup ni marche arrière
+        pas = Math.max(0, pas + THREE.MathUtils.clamp(cible - state.temps, -1, 4) * Math.min(1, dt * 1.6));
+      } else if (state.waveTime - state.demandeAudio < 4) {
+        pas *= state.temps - cible < 0.3 ? 1 : 0.15; // l'enregistrement se charge : on l'attend un instant
+      }
+    }
+    state.temps = Math.min(tl.Tfin, state.temps + pas);
+    return tl;
   }
 
   function update(dt) {
     if (!state.active) return;
-    const clampedDt = Math.min(dt, 0.05);
+    const clampedDt = Math.min(dt, 0.25);
     state.waveTime += clampedDt;
 
     if (!state.paused) {
-      const idx = Math.max(0, state.chapterIndex);
-      state.targetSpeedMps = computeTargetSpeedMps(idx);
-      // Lissage exponentiel fluide de la vitesse (aucun à-coup)
-      const speedBlend = 1 - Math.exp(-clampedDt * 2.4);
-      state.currentSpeedMps += (state.targetSpeedMps - state.currentSpeedMps) * speedBlend;
+      const avant = state.progress * parcours.total;
+      const tl = avancerTemps(clampedDt);
+      const s = tl.posAt(state.temps);
+      if (clampedDt > 0) state.currentSpeedMps = (s - avant) / clampedDt;
+      state.progress = s / parcours.total;
+      suivreHeure();
 
-      const du = (state.currentSpeedMps * clampedDt) / totalCurveLen;
-      state.progress = Math.min(1, state.progress + du);
-
-      // Détection du changement de chapitre (uniquement vers l'avant, jamais de re-déclenchement en arrière)
-      let nextIdx = 0;
-      for (let i = chapters.length - 1; i >= 0; i--) {
-        if (state.progress >= chapters[i].u) {
-          nextIdx = i;
-          break;
-        }
-      }
-      if (nextIdx > state.chapterIndex) {
+      const suivant = state.chapterIndex + 1;
+      if (suivant < tl.ch.length && state.temps >= tl.ch[suivant].T0) {
         lastProgressUiPct = -1;
-        setChapter(nextIdx, { playAudio: true });
+        state.attente = null;
+        setChapter(suivant, { playAudio: true });
       } else if (ui.cruiseProgressFill) {
         const pct = Math.round(state.progress * 500) * 0.2;
         if (pct !== lastProgressUiPct) {
@@ -1885,7 +1671,7 @@ export function createSeineCruise({
         }
       }
 
-      if (state.progress >= 1) {
+      if (state.temps >= tl.Tfin) {
         state.progress = 1;
         state.paused = true;
         syncCruiseUI();
@@ -1914,14 +1700,15 @@ export function createSeineCruise({
       chapterIndex: state.chapterIndex,
       progress: +state.progress.toFixed(4),
       currentSpeedMps: +state.currentSpeedMps.toFixed(2),
-      targetSpeedMps: +state.targetSpeedMps.toFixed(2),
-      totalCurveLen: Math.round(totalCurveLen),
+      temps: +state.temps.toFixed(2),
+      attente: state.attente,
+      totalCurveLen: Math.round(parcours.total),
       music: waltzMusic.getState(),
       chapters: chapters.map((c) => ({
         id: c.id,
         uStart: +c.u.toFixed(4),
         uEnd: +c.uEnd.toFixed(4),
-        segMeters: Math.round((c.uEnd - c.u) * totalCurveLen),
+        segMeters: Math.round((c.uEnd - c.u) * parcours.total),
       })),
     };
   }
@@ -1940,6 +1727,8 @@ export function createSeineCruise({
     stop,
     togglePause,
     jumpToChapter,
+    allerA,
+    horaire,
     update,
   };
 }

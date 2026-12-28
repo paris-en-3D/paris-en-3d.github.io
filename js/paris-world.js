@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { mergeStaticGroupByMaterial } from './perf-manager.js';
+import { parseFacades } from './facades.js';
+import { CONTOURS } from './bois-liste.js';
 import { buildOsmBuildingsGroup, buildOsmStreetsGroup, buildOsmWaterGroup } from './paris-osm.js';
 import { buildParisVoirieGroup } from './paris-voirie.js';
 import { weatherUniforms, WEATHER_PARS } from './meteo.js';
+import { seineUniforms } from './lumieres-seine.js';
 import { buildBirHakeimComplex } from './monuments/bir-hakeim.js';
 import {
   MONUMENTS,
@@ -10,6 +13,7 @@ import {
   BRIDGES,
   gpsToMeters,
   getParisElevation,
+  getCityElevation,
   distanceToPolyline,
 } from './paris-data.js';
 
@@ -740,6 +744,7 @@ export function buildParisWorld(scene, osmAssets = null) {
       uReflMat: { value: new THREE.Matrix4() },
       uReflOn: { value: 0 },
       ...weatherUniforms,
+      ...seineUniforms,
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldPos;
@@ -762,6 +767,9 @@ export function buildParisWorld(scene, osmAssets = null) {
       uniform sampler2D uRefl;
       uniform mat4 uReflMat;
       uniform float uReflOn;
+      uniform vec4 uBateau;
+      uniform vec2 uBateauCap;
+      uniform vec4 uLune;
       ${WEATHER_PARS}
 
       varying vec3 vWorldPos;
@@ -802,6 +810,15 @@ export function buildParisWorld(scene, osmAssets = null) {
 
         vec3 col = mix(waterBody, skyRefl, fresnel * 0.72);
 
+        // Clapot : petites vagues irrégulières, visibles de près
+        float clapotVu = 1.0 - smoothstep(20.0, 240.0, camDist);
+        float clapot = 0.5;
+        if (clapotVu > 0.01) {
+          clapot = mBruit(p.xz * 0.95 + vec2(t * 0.55, t * 0.75) + w1 * 0.2) * 0.6 + mBruit(p.xz * 2.35 - vec2(t * 1.05, -t * 0.85)) * 0.4;
+          float crete = smoothstep(0.52, 0.80, clapot) - 0.55 * smoothstep(0.48, 0.20, clapot);
+          col += skyRefl * crete * clapotVu * mix(0.26, 0.55, uNightFactor);
+        }
+
         // Ruban solaire soyeux strictement aligné vers le soleil couchant (jamais envahissant)
         vec3 L = normalize(uSunDir);
         float sunVis = smoothstep(-0.04, 0.12, L.y);
@@ -817,7 +834,7 @@ export function buildParisWorld(scene, osmAssets = null) {
         float graze = pow(1.0 - NoV, 2.6);
         float evening = clamp(uNightFactor + sunsetGlow * 0.35, 0.0, 1.0);
         float softWave = 0.65 + 0.35 * (0.5 + 0.5 * (w1 * 0.55 + w2 * 0.45));
-        col += vec3(1.0, 0.72, 0.38) * evening * graze * nearFade * softWave * 0.10;
+        col += vec3(1.0, 0.72, 0.38) * evening * graze * nearFade * mix(softWave, 0.35 + 0.9 * clapot, clapotVu) * 0.06;
 
         // Reflet de la ville la nuit (js/nuit.js) : image miroir ondulée, étirée vers le spectateur
         if (uReflOn > 0.01) {
@@ -836,7 +853,38 @@ export function buildParisWorld(scene, osmAssets = null) {
             refl += texture2D(uRefl, clamp(q, 0.002, 0.998)).rgb;
           }
           refl /= 6.0;
+          // Petites facettes des vagues proches : elles renvoient les lumières de la rive, loin devant
+          float pres = 1.0 - smoothstep(30.0, 260.0, camDist);
+          if (pres > 0.01) {
+            vec2 dh = normalize(p.xz - cameraPosition.xz);
+            vec4 hc = uReflMat * vec4(cameraPosition.x + dh.x * 2500.0, 0.0, cameraPosition.z + dh.y * 2500.0, 1.0);
+            vec2 fa = p.xz * 1.15 + vec2(r1, r2) * 0.28;
+            float c1 = mBruit(fa + vec2(t * 0.55, t * 0.8)) * 0.62 + mBruit(fa * 2.3 - vec2(t * 1.1, -t * 0.9)) * 0.38;
+            float k1 = smoothstep(0.50, 0.74, c1);
+            vec2 fuv = mix(ruv, hc.xy / hc.w, 0.78 + 0.16 * mBruit(p.xz * 0.37 + t * 0.3)) + onde;
+            vec3 fac = texture2D(uRefl, clamp(fuv, 0.002, 0.998)).rgb;
+            refl = mix(refl, max(refl, fac), pres * k1 * 0.75);
+          }
           col = mix(col, waterBody * 0.55 + refl * (0.62 + 0.38 * fresnel) * 1.15, uReflOn);
+        }
+
+        // Lune : traînée d'éclats argentés
+        if (uLune.w > 0.01) {
+          float e1 = (mBruit(p.xz * 1.7 + vec2(t * 0.8, -t * 1.1)) * 0.55 + mBruit(p.xz * 4.1 - vec2(t * 1.7, t * 1.3)) * 0.45) * 2.6 - 0.95;
+          vec3 Rl = normalize(R + vec3(e1 * 0.05, 0.0, e1 * 0.05));
+          float axe = max(dot(normalize(vec2(Rl.x, Rl.z)), normalize(uLune.xz)), 0.0);
+          float trainee = pow(axe, 260.0) * smoothstep(0.62, 0.05, abs(Rl.y - uLune.y));
+          col += vec3(0.62, 0.74, 0.95) * trainee * (0.10 + 0.55 * smoothstep(0.35, 0.95, e1)) * uLune.w * (1.0 - max(uMeteo.x, max(uMeteo.y, uMeteo.z)));
+        }
+        // Lumière du bateau de croisière sur l'eau qui l'entoure
+        if (uBateau.w > 0.01) {
+          vec2 db = p.xz - uBateau.xz;
+          float rb = length(db);
+          if (rb < 90.0) {
+            float cote = abs(dot(db / max(rb, 0.01), vec2(uBateauCap.y, -uBateauCap.x)));
+            float rid = 0.20 + 1.0 * smoothstep(0.30, 0.78, clapot);
+            col += vec3(1.0, 0.74, 0.42) * uBateau.w * rid * (exp(-rb / 9.0) * 0.20 + smoothstep(0.4, 0.95, cote) * exp(-rb / 26.0) * 0.12);
+          }
         }
 
         // Ronds de pluie, visibles de près
@@ -1364,6 +1412,17 @@ export function buildParisWorld(scene, osmAssets = null) {
     };
   };
 
+  const interieur = (p, x, z) => {
+    let dedans = false;
+    for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+      if ((p[i + 1] > z) !== (p[j + 1] > z) && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) dedans = !dedans;
+    }
+    return dedans;
+  };
+  // Marge d'une maille, pour que la pente reste sous les bois
+  const dansUnBois = (x, z) => CONTOURS.some((p) => interieur(p, x, z)
+    && [[75, 0], [-75, 0], [0, 65], [0, -65], [75, 65], [-75, 65], [75, -65], [-75, -65]].every(([a, b]) => interieur(p, x + a, z + b)));
+
   const segX = 320;
   const segZ = 280;
   const groundGeo = new THREE.PlaneGeometry(22000, 16000, segX, segZ);
@@ -1382,7 +1441,7 @@ export function buildParisWorld(scene, osmAssets = null) {
     const wx = vx - 1800;
     const wz = vz - 200;
 
-    const rawElev = getParisElevation(wx, wz);
+    const rawElev = getCityElevation(wx, wz);
     rawElevArr[i] = rawElev;
     // -0,09 m sur Paris plat (séparation nette sous l'eau OSM à +0,022 m et les rues OSM à +0,048..0,068 m)
     const slopeDip = 0.22 * THREE.MathUtils.smoothstep(rawElev, 0.20, 3.6);
@@ -1439,11 +1498,13 @@ export function buildParisWorld(scene, osmAssets = null) {
         elev = Math.min(elev, THREE.MathUtils.lerp(-0.18, elev, waterBlend));
       }
     }
+    // Bois de Boulogne et de Vincennes : le sol général s'efface sous leur plan réel
+    if (dansUnBois(wx, wz)) elev -= 1.6;
     baseElevArr[i] = elev;
   }
 
   // Garde mathématique anti-convexité : garantit qu'AUCUN triangle du terrain ne remonte jamais au-dessus
-  // de getParisElevation(x,z) au pied des collines (Quai de Montebello / Sainte-Geneviève, Montmartre, Étoile, Chaillot) !
+  // de getCityElevation(x,z) au pied des collines (Quai de Montebello / Sainte-Geneviève, Montmartre, Étoile, Chaillot) !
   const cols = segX + 1;
   const convexDip = new Float32Array(vCount);
   for (let iz = 0; iz < segZ; iz++) {
@@ -1469,15 +1530,15 @@ export function buildParisWorld(scene, osmAssets = null) {
       const y11 = baseElevArr[i11];
 
       let maxOver = 0;
-      const oDiag = 0.5 * (y10 + y01) - (getParisElevation(cx, cz) - 0.06);
+      const oDiag = 0.5 * (y10 + y01) - (getCityElevation(cx, cz) - 0.06);
       if (oDiag > maxOver) maxOver = oDiag;
-      const oTop = 0.5 * (y00 + y10) - (getParisElevation(cx, z00) - 0.06);
+      const oTop = 0.5 * (y00 + y10) - (getCityElevation(cx, z00) - 0.06);
       if (oTop > maxOver) maxOver = oTop;
-      const oBot = 0.5 * (y01 + y11) - (getParisElevation(cx, z11) - 0.06);
+      const oBot = 0.5 * (y01 + y11) - (getCityElevation(cx, z11) - 0.06);
       if (oBot > maxOver) maxOver = oBot;
-      const oLeft = 0.5 * (y00 + y01) - (getParisElevation(x00, cz) - 0.06);
+      const oLeft = 0.5 * (y00 + y01) - (getCityElevation(x00, cz) - 0.06);
       if (oLeft > maxOver) maxOver = oLeft;
-      const oRight = 0.5 * (y10 + y11) - (getParisElevation(x11, cz) - 0.06);
+      const oRight = 0.5 * (y10 + y11) - (getCityElevation(x11, cz) - 0.06);
       if (oRight > maxOver) maxOver = oRight;
 
       if (maxOver > 0) {
@@ -1777,44 +1838,27 @@ export function buildParisWorld(scene, osmAssets = null) {
   const champsLen = Math.hypot(arcCoords.x - concorde.x, arcCoords.z - concorde.z);
   const champsAngle = Math.atan2(arcCoords.z - concorde.z, arcCoords.x - concorde.x);
 
-  // Jardin du Luxembourg (à l'Ouest du Panthéon — pelouse conformée à la pente de Sainte-Geneviève + Palais du Sénat & Grand Bassin)
+  // Jardin du Luxembourg (plan réel dans monuments/parcs.js) : Palais du Sénat, à son emplacement OpenStreetMap
   const luxPos = gpsToMeters(48.8462, 2.3371);
-  const luxLawn = new THREE.Mesh(createTerrainRectGeometry(luxPos.x, luxPos.z + 20, 420, 440, 0, 0.16, 12), matParkLawn);
-  luxLawn.receiveShadow = true;
-  staticCityLandmarks.add(luxLawn);
-  const luxPathA = new THREE.Mesh(
-    createTerrainRibbonGeometry([{ x: luxPos.x - 195, z: luxPos.z + 20 }, { x: luxPos.x + 195, z: luxPos.z + 20 }], 6, 0.24, 22),
-    matParkPath
-  );
-  staticCityLandmarks.add(luxPathA);
-  const luxPathB = new THREE.Mesh(
-    createTerrainRibbonGeometry([{ x: luxPos.x, z: luxPos.z - 185 }, { x: luxPos.x, z: luxPos.z + 225 }], 6, 0.24, 22),
-    matParkPath
-  );
-  staticCityLandmarks.add(luxPathB);
-  const luxBasin = new THREE.Mesh(
-    createTerrainEllipseGeometry(luxPos.x, luxPos.z + 15, 36, 36, 0, 0.28, 3, 8),
-    matCanalWater
-  );
-  staticCityLandmarks.add(luxBasin);
   {
     // Palais du Luxembourg (Sénat — Salomon de Brosse, 1625) : façades classiques à bossages, 4 pavillons d'angle mansardés & Dôme Médicis !
-    const senatY = getParisElevation(luxPos.x, luxPos.z - 135);
+    const senatY = getParisElevation(-565, 1700);
     const sg = new THREE.Group();
-    sg.position.set(luxPos.x, senatY, luxPos.z - 135);
+    sg.position.set(-565.5, senatY, 1711);
+    sg.rotation.y = -0.035;
     // Corps principal & ailes en U en pierre de taille fenestrée
     const senatMain = new THREE.Mesh(createTiledBoxGeo(96, 20, 26, 22), matMonumentFacade);
     senatMain.position.set(0, 10, 0);
     sg.add(senatMain);
     addMonumentGableRoof(sg, 94, 6.2, 24, 0, 20, 0, matSlate, 'x');
     [-40, 40].forEach((wx) => {
-      const wing = new THREE.Mesh(createTiledBoxGeo(18, 18.5, 56, 22), matMonumentFacade);
-      wing.position.set(wx, 9.25, -20);
+      const wing = new THREE.Mesh(createTiledBoxGeo(18, 18.5, 106, 22), matMonumentFacade);
+      wing.position.set(wx, 9.25, -46);
       sg.add(wing);
-      addMonumentGableRoof(sg, 17, 5.2, 54, wx, 18.5, -20, matSlate, 'z');
+      addMonumentGableRoof(sg, 17, 5.2, 104, wx, 18.5, -46, matSlate, 'z');
     });
     // 4 Pavillons d'angle saillants à hauts toits d'ardoise à crête dorée
-    [[-46, 12], [46, 12], [-46, -46], [46, -46]].forEach(([px, pz]) => {
+    [[-46, 12], [46, 12], [-46, -100], [46, -100]].forEach(([px, pz]) => {
       const pav = new THREE.Mesh(createTiledBoxGeo(20, 22.5, 20, 22), matMonumentFacade);
       pav.position.set(px, 11.25, pz);
       const pRoof = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 13.8, 8.8, 4), matSlate);
@@ -1825,11 +1869,15 @@ export function buildParisWorld(scene, osmAssets = null) {
       sg.add(pav, pRoof, pCrest);
     });
     // Pavillon central de l'Horloge (côté Jardin +Z) + Dôme octogonal Médicis & lanternon doré (40 m)
-    const centPav = new THREE.Mesh(new THREE.BoxGeometry(24, 24.5, 30), matParisWhite);
+    const centPav = new THREE.Mesh(createTiledBoxGeo(24, 24.5, 30, 22), matMonumentFacade);
     centPav.position.set(0, 12.25, 0);
-    const ped = new THREE.Mesh(new THREE.ConeGeometry(12, 5.5, 3), matParisWhite);
-    ped.position.set(0, 26.8, 14.5);
-    ped.scale.set(1.2, 1, 0.25);
+    // Fronton triangulaire et corniche, côté jardin
+    const pedShape = new THREE.Shape([new THREE.Vector2(-12.4, 0), new THREE.Vector2(12.4, 0), new THREE.Vector2(0, 4.6)]);
+    const ped = new THREE.Mesh(new THREE.ExtrudeGeometry(pedShape, { depth: 3, bevelEnabled: false }), matParisWhite);
+    ped.position.set(0, 25.1, 12.4);
+    const corniche = new THREE.Mesh(new THREE.BoxGeometry(25.4, 0.9, 31.4), matParisWhite);
+    corniche.position.set(0, 24.7, 0);
+    sg.add(corniche);
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(8.8, 9.5, 6.5, 8), matParisWhite);
     drum.position.set(0, 27.2, 0);
     const dome = new THREE.Mesh(new THREE.SphereGeometry(8.8, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), matSlate);
@@ -1837,26 +1885,13 @@ export function buildParisWorld(scene, osmAssets = null) {
     dome.position.set(0, 30.2, 0);
     const lant = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2.2, 5.5, 8), matGold);
     lant.position.set(0, 41.2, 0);
-    // Galerie d'entrée côté rue de Vaugirard (-Z) + Grand Jet d'eau dans le Bassin octogonal
+    // Galerie d'entrée côté rue de Vaugirard (-Z)
     const vaug = new THREE.Mesh(new THREE.BoxGeometry(68, 11, 8), matParisWhite);
-    vaug.position.set(0, 5.5, -48);
+    vaug.position.set(0, 5.5, -104);
     sg.add(centPav, ped, drum, dome, lant, vaug);
     staticCityLandmarks.add(sg);
 
-    // Balustrade, miroir d'eau & jet central du Grand Bassin octogonal du Luxembourg
-    const bY = getParisElevation(luxPos.x, luxPos.z + 15);
-    const bRim = new THREE.Mesh(new THREE.CylinderGeometry(37.5, 38.5, 1.1, 8), matParisWhite);
-    bRim.position.set(luxPos.x, bY + 0.55, luxPos.z + 15);
-    const bWater = new THREE.Mesh(new THREE.CylinderGeometry(34.5, 34.5, 0.35, 8), matCanalWater);
-    bWater.position.set(luxPos.x, bY + 1.02, luxPos.z + 15);
-    const bJet = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 2.4, 6.5, 8), matGlassLOD);
-    bJet.position.set(luxPos.x, bY + 3.8, luxPos.z + 15);
-    staticCityLandmarks.add(bRim, bWater, bJet);
   }
-
-  // Bois de Boulogne (grand tapis forestier à l'extrême Ouest autour de la Fondation Louis Vuitton)
-  const flvPos = gpsToMeters(48.8766, 2.2634);
-  addFlatZone(1900, 2800, flvPos.x - 250, flvPos.z + 400, matParkLawn, 0, 0.01);
 
   // --- GRANDS BOULEVARDS, AVENUES RAYONNANTES, PLACES & ESPLANADE DES INVALIDES ---
   const boulevardSegments = [];
@@ -2595,8 +2630,6 @@ export function buildParisWorld(scene, osmAssets = null) {
   }
 
   // Références d'éclairage nocturne (Buttes-Chaumont, La Villette, IMA, Jardin des Plantes, Concorde & Tuileries)
-  let matButtesLanternGlobe = null;
-  let matButtesSibylleGlow = null;
   let matVilletteLanternGlobe = null;
   let matVilletteWarmGlow = null;
   let matVilletteGeodeRim = null;
@@ -2609,626 +2642,26 @@ export function buildParisWorld(scene, osmAssets = null) {
   let matTuileriesLanternGlobe = null;
   let matTuileriesWarmGlow = null;
 
-  /**
-   * Parc des Buttes-Chaumont haute fidélité (jardin à l'anglaise d'Alphand & Davioud) :
-   * - Collines vallonnées verdoyantes (vertex-color, zéro ovale plat, zéro allée en croix)
-   * - Lac organique bleu-vert scintillant & promenade courbe sablée en bord de rive
-   * - Île du Belvédère en strates de calcaire pâle/gypse (#c6bdb0, #aea596, #8e8679) + cascade écumeuse
-   * - Temple de la Sibylle (socle, balustrade, 8 colonnes corinthiennes, coupole, éclairage nocturne)
-   * - Pont suspendu de Gustave Eiffel (pylônes pierre, câbles paraboliques, suspentes verticales)
-   * - Pont des Suicidés (haut pont en maçonnerie à grande arche cintrée)
-   * - ~250 arbres multi-tons (InstancedMesh) & 24 lanternes de parc chaleureuses (InstancedMesh)
-   */
-  function buildButtesChaumontPark({ lat, lon, rx, rz }) {
-    const pos = gpsToMeters(lat, lon);
-    const py = getParisElevation(pos.x, pos.z);
-    cityParks.push({ x: pos.x, z: pos.z, rx, rz });
-
-    const buttesRoot = new THREE.Group();
-    buttesRoot.name = 'ParcButtesChaumontGroup';
-    buttesRoot.position.set(pos.x, py, pos.z);
-    worldGroup.add(buttesRoot);
-
-    // Rayon organique du lac (forme naturelle en haricot autour de l'Île du Belvédère)
-    function lakeRadiusAt(angle) {
-      return 68 + 11 * Math.sin(angle * 2 + 0.55) + 7.5 * Math.cos(angle * 3 - 0.85) + 4.5 * Math.sin(angle - 0.4);
-    }
-
-    // Relief vallonné naturel du parc à l'anglaise (cuvette du lac au centre, collines douces en couronne, raccord 0 au bord)
-    function getButtesHillY(dx, dz) {
-      const rNorm = Math.hypot(dx / rx, dz / rz);
-      if (rNorm >= 1.0) return 0.04;
-
-      const angle = Math.atan2(dz, dx);
-      const dist = Math.hypot(dx, dz);
-      const rLake = lakeRadiusAt(angle);
-
-      // Cuvette immergée du lac (strictement sous yLake = 0,48 m -> zéro z-fighting)
-      if (dist < rLake - 5) {
-        return -1.25;
-      }
-
-      // Transition douce berge -> collines
-      const shoreBlend = THREE.MathUtils.smoothstep(dist, rLake - 5, rLake + 18);
-      // Raccord affleurant aux rues périphériques de Paris (rNorm -> 1)
-      const outerFade = 1.0 - THREE.MathUtils.smoothstep(rNorm, 0.72, 0.99);
-
-      // Collines asymétriques réalistes (butte Est pour Pont suspendu ~11,5 m, butte Sud/SW pour Pont des Suicidés ~13,5 m, butte Nord ~14 m)
-      const hillEast = 12.2 * Math.exp(-((dx - 118) ** 2 / (2 * 52 ** 2) + (dz + 6) ** 2 / (2 * 56 ** 2)));
-      const hillSouth = 14.4 * Math.exp(-((dx + 18) ** 2 / (2 * 56 ** 2) + (dz - 112) ** 2 / (2 * 48 ** 2)));
-      const hillNorth = 15.2 * Math.exp(-((dx + 22) ** 2 / (2 * 68 ** 2) + (dz + 115) ** 2 / (2 * 46 ** 2)));
-      const hillWest = 10.5 * Math.exp(-((dx + 135) ** 2 / (2 * 55 ** 2) + (dz - 14) ** 2 / (2 * 58 ** 2)));
-      const gentleUndul = 2.6 + 1.45 * Math.sin(dx * 0.028 + 0.6) * Math.cos(dz * 0.031 - 0.4);
-
-      const ridgeH = (gentleUndul + hillEast + hillSouth + hillNorth + hillWest) * outerFade;
-      return THREE.MathUtils.lerp(-1.25, Math.max(0.18, ridgeH), shoreBlend);
-    }
-
-    // 1. TERRAIN VALLONNÉ VERT NATUREL (maillage radial lissé avec dégradé vertex-color prairies/berges)
-    const radialSegs = 64;
-    const ringSegs = 24;
-    const tPos = [];
-    const tCol = [];
-    const tUv = [];
-    const tIdx = [];
-
-    const colBasin = new THREE.Color(0x3a4e5c);
-    const colShore = new THREE.Color(0xaba48e);
-    const colMeadowLow = new THREE.Color(0x4d6838);
-    const colMeadowMid = new THREE.Color(0x5a7342);
-    const colMeadowHigh = new THREE.Color(0x647c4a);
-    const tmpCol = new THREE.Color();
-
-    // Sommet central
-    tPos.push(0, -1.25, 0);
-    tCol.push(colBasin.r, colBasin.g, colBasin.b);
-    tUv.push(0.5, 0.5);
-
-    for (let r = 1; r <= ringSegs; r++) {
-      const f = r / ringSegs;
-      for (let s = 0; s < radialSegs; s++) {
-        const a = (s / radialSegs) * Math.PI * 2;
-        const dx = Math.cos(a) * rx * f;
-        const dz = Math.sin(a) * rz * f;
-        const y = getButtesHillY(dx, dz);
-        tPos.push(dx, y, dz);
-        tUv.push(0.5 + (dx / (rx * 2)), 0.5 + (dz / (rz * 2)));
-
-        if (y < 0.15) {
-          tmpCol.copy(colBasin);
-        } else if (y < 0.85) {
-          tmpCol.copy(colShore).lerp(colMeadowLow, THREE.MathUtils.smoothstep(y, 0.15, 0.85));
-        } else if (y < 7.5) {
-          tmpCol.copy(colMeadowLow).lerp(colMeadowMid, THREE.MathUtils.smoothstep(y, 0.85, 7.5));
-        } else {
-          tmpCol.copy(colMeadowMid).lerp(colMeadowHigh, THREE.MathUtils.smoothstep(y, 7.5, 15.5));
-        }
-        // Légère variation organique d'herbe ensoleillée
-        const tint = 0.95 + 0.09 * Math.sin(dx * 0.045 + dz * 0.038);
-        tCol.push(tmpCol.r * tint, tmpCol.g * tint, tmpCol.b * tint);
-      }
-    }
-
-    for (let s = 0; s < radialSegs; s++) {
-      const next = (s + 1) % radialSegs;
-      tIdx.push(0, 1 + next, 1 + s);
-    }
-    for (let r = 1; r < ringSegs; r++) {
-      const rowA = 1 + (r - 1) * radialSegs;
-      const rowB = 1 + r * radialSegs;
-      for (let s = 0; s < radialSegs; s++) {
-        const next = (s + 1) % radialSegs;
-        tIdx.push(rowA + s, rowA + next, rowB + next);
-        tIdx.push(rowA + s, rowB + next, rowB + s);
-      }
-    }
-
-    const hillGeo = new THREE.BufferGeometry();
-    hillGeo.setAttribute('position', new THREE.Float32BufferAttribute(tPos, 3));
-    hillGeo.setAttribute('color', new THREE.Float32BufferAttribute(tCol, 3));
-    hillGeo.setAttribute('uv', new THREE.Float32BufferAttribute(tUv, 2));
-    hillGeo.setIndex(tIdx);
-    hillGeo.computeVertexNormals();
-
-    const matButtesTerrain = new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.92,
-      metalness: 0.02,
-    });
-    const hillMesh = new THREE.Mesh(hillGeo, matButtesTerrain);
-    hillMesh.receiveShadow = true;
-    buttesRoot.add(hillMesh);
-
-    // Groupe statique fusionné par matériau pour tout le bâti, lac, falaise, ponts & promenade
-    const bStatic = new THREE.Group();
-    bStatic.name = 'ButtesChaumontStatic';
-
-    const matLimestonePale = new THREE.MeshStandardMaterial({ color: 0xc6bdb0, roughness: 0.88, metalness: 0.03 });
-    const matLimestoneMid = new THREE.MeshStandardMaterial({ color: 0xaea596, roughness: 0.90, metalness: 0.03 });
-    const matLimestoneDeep = new THREE.MeshStandardMaterial({ color: 0x8e8679, roughness: 0.92, metalness: 0.04 });
-    const matMossLedge = new THREE.MeshStandardMaterial({ color: 0x4a6336, roughness: 0.90, metalness: 0.02 });
-    const matLakeSparkle = new THREE.MeshStandardMaterial({
-      color: 0x274b63,
-      roughness: 0.18,
-      metalness: 0.26,
-    });
-    const matWaterfallFoam = new THREE.MeshStandardMaterial({
-      color: 0xeef7ff,
-      emissive: new THREE.Color(0x9ecbe0),
-      emissiveIntensity: 0.18,
-      roughness: 0.24,
-      metalness: 0.04,
-    });
-    const matPromenadeSand = new THREE.MeshStandardMaterial({ color: 0xdccca9, roughness: 0.92, metalness: 0.02 });
-    const matSibylleStone = new THREE.MeshStandardMaterial({ color: 0xe7dfd0, roughness: 0.78, metalness: 0.04 });
-    const matBridgeIronDark = new THREE.MeshStandardMaterial({ color: 0x2c3c36, roughness: 0.52, metalness: 0.45 });
-    matButtesSibylleGlow = new THREE.MeshStandardMaterial({
-      color: 0xfff0cc,
-      emissive: new THREE.Color(0xffb854),
-      emissiveIntensity: 0.18,
-      roughness: 0.35,
-      metalness: 0.05,
-    });
-
-    function addBPart(geo, mat, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0, sx = 1, sy = 1, sz = 1) {
-      const m = new THREE.Mesh(geo, mat);
-      m.position.set(x, y, z);
-      if (rx0 || ry0 || rz0) m.rotation.set(rx0, ry0, rz0);
-      if (sx !== 1 || sy !== 1 || sz !== 1) m.scale.set(sx, sy, sz);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      bStatic.add(m);
-      return m;
-    }
-
-    // 2. LAC ORGANIQUE SCINTILLANT (strictement au-dessus de la cuvette -1,25 m et de l'eau OSM 0,05 m)
-    const lakeY = 0.48;
-    const lakeSegs = 56;
-    const lPos = [0, lakeY, 0];
-    const lUv = [0.5, 0.5];
-    const lIdx = [];
-    for (let s = 0; s < lakeSegs; s++) {
-      const a = (s / lakeSegs) * Math.PI * 2;
-      const r = lakeRadiusAt(a) + 3.5;
-      const lx = Math.cos(a) * r;
-      const lz = Math.sin(a) * r;
-      lPos.push(lx, lakeY, lz);
-      lUv.push(0.5 + lx / 180, 0.5 + lz / 180);
-    }
-    for (let s = 0; s < lakeSegs; s++) {
-      const next = (s + 1) % lakeSegs;
-      lIdx.push(0, 1 + next, 1 + s);
-    }
-    const lakeGeo = new THREE.BufferGeometry();
-    lakeGeo.setAttribute('position', new THREE.Float32BufferAttribute(lPos, 3));
-    lakeGeo.setAttribute('uv', new THREE.Float32BufferAttribute(lUv, 2));
-    lakeGeo.setIndex(lIdx);
-    lakeGeo.computeVertexNormals();
-    const lakeMesh = new THREE.Mesh(lakeGeo, matLakeSparkle);
-    lakeMesh.receiveShadow = true;
-    bStatic.add(lakeMesh);
-
-    // Enrochements calcaires naturels bordant les rives du lac
-    for (let b = 0; b < 32; b++) {
-      const a = (b / 32) * Math.PI * 2 + 0.12;
-      const r = lakeRadiusAt(a) + 1.2 + (b % 3) * 1.1;
-      const bx = Math.cos(a) * r;
-      const bz = Math.sin(a) * r;
-      const bMat = b % 3 === 0 ? matLimestonePale : b % 3 === 1 ? matLimestoneMid : matLimestoneDeep;
-      addBPart(
-        new THREE.DodecahedronGeometry(1.5 + (b % 4) * 0.45, 0),
-        bMat,
-        bx,
-        lakeY + 0.25,
-        bz,
-        b * 0.4,
-        b * 0.9,
-        0,
-        1.35,
-        0.55,
-        1.15
-      );
-    }
-
-    // 3. PROMENADE COURBE SABLÉE CEINTURANT LE LAC (ne traverse JAMAIS l'eau !)
-    const pathSegs = 72;
-    const pPos = [];
-    const pUv = [];
-    const pIdx = [];
-    const pathHalfW = 2.6;
-    const lanternSpots = [];
-
-    for (let i = 0; i <= pathSegs; i++) {
-      const a = (i / pathSegs) * Math.PI * 2;
-      const rCenter = lakeRadiusAt(a) + 13.5 + 3.5 * Math.sin(a * 4 + 0.3);
-      const rIn = rCenter - pathHalfW;
-      const rOut = rCenter + pathHalfW;
-      const cosA = Math.cos(a);
-      const sinA = Math.sin(a);
-
-      const ix = cosA * rIn;
-      const iz = sinA * rIn;
-      const ox = cosA * rOut;
-      const oz = sinA * rOut;
-      const iy = Math.max(lakeY + 0.35, getButtesHillY(ix, iz) + 0.24);
-      const oy = Math.max(lakeY + 0.35, getButtesHillY(ox, oz) + 0.24);
-
-      pPos.push(ix, iy, iz, ox, oy, oz);
-      pUv.push(0, i * 0.25, 1, i * 0.25);
-
-      if (i < pathSegs) {
-        const base = i * 2;
-        pIdx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
-      }
-      // 24 réverbères de parc espacés le long de la rive extérieure de la promenade
-      if (i < pathSegs && i % 3 === 0) {
-        const lx = cosA * (rOut + 1.4);
-        const lz = sinA * (rOut + 1.4);
-        lanternSpots.push({ x: lx, y: Math.max(lakeY + 0.35, getButtesHillY(lx, lz)), z: lz });
-      }
-    }
-    const pathGeo = new THREE.BufferGeometry();
-    pathGeo.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
-    pathGeo.setAttribute('uv', new THREE.Float32BufferAttribute(pUv, 2));
-    pathGeo.setIndex(pIdx);
-    pathGeo.computeVertexNormals();
-    const pathMesh = new THREE.Mesh(pathGeo, matPromenadeSand);
-    pathMesh.receiveShadow = true;
-    bStatic.add(pathMesh);
-
-    // 4. ÎLE DU BELVÉDÈRE : STRATES SCULPTÉES DE CALCAIRE PÂLE / GYPSE + CASCADE ÉCUMEUSE
-    const cliffStrata = [
-      // Base large en strates de gypse & calcaire pâle
-      { x: 0, z: 0, rt: 13.5, rb: 25.5, h: 9.0, y: 4.0, segs: 9, mat: matLimestoneDeep, rot: 0.2 },
-      { x: -2, z: 2, rt: 12.2, rb: 19.5, h: 8.5, y: 12.0, segs: 8, mat: matLimestoneMid, rot: 0.7 },
-      { x: 1, z: -1, rt: 10.6, rb: 14.5, h: 7.5, y: 19.2, segs: 8, mat: matLimestonePale, rot: 1.3 },
-      { x: 0, z: 0, rt: 11.4, rb: 12.2, h: 3.2, y: 23.8, segs: 12, mat: matLimestonePale, rot: 0.4 },
-      // Contreforts rocheux escarpés asymétriques (falaise naturelle découpée)
-      { x: -13, z: 7, rt: 6.2, rb: 14.5, h: 16.5, y: 7.8, segs: 7, mat: matLimestonePale, rot: 0.9 },
-      { x: 14, z: -6, rt: 6.4, rb: 14.0, h: 15.5, y: 7.4, segs: 7, mat: matLimestoneMid, rot: 1.8 },
-      { x: 9, z: 12, rt: 5.5, rb: 13.2, h: 14.0, y: 6.6, segs: 7, mat: matLimestonePale, rot: 2.3 },
-      { x: -10, z: -12, rt: 6.0, rb: 13.8, h: 15.0, y: 7.1, segs: 7, mat: matLimestoneDeep, rot: 2.9 },
-      { x: -19, z: -3, rt: 4.0, rb: 9.8, h: 9.2, y: 4.2, segs: 6, mat: matLimestonePale, rot: 0.5 },
-      { x: 19, z: 4, rt: 4.4, rb: 10.4, h: 10.2, y: 4.7, segs: 6, mat: matLimestoneMid, rot: 1.6 },
-      { x: -4, z: 19, rt: 4.8, rb: 11.2, h: 12.8, y: 6.0, segs: 7, mat: matLimestonePale, rot: 3.0 },
-      { x: 3, z: -18, rt: 4.2, rb: 10.5, h: 9.6, y: 4.4, segs: 6, mat: matLimestoneMid, rot: 0.8 },
-    ];
-    for (const c of cliffStrata) {
-      addBPart(new THREE.CylinderGeometry(c.rt, c.rb, c.h, c.segs), c.mat, c.x, c.y, c.z, 0, c.rot, 0);
-    }
-
-    // Replats mousseux & arbustes accrochés aux strates de la falaise
-    const mossLedges = [
-      [-14, 9, 15.5, 4.4], [14, -8, 14.8, 4.2], [11, 13, 13.0, 3.8],
-      [-11, -13, 14.2, 4.3], [-19, -3, 8.6, 3.6], [19, 5, 9.6, 3.7],
-      [-7, 17, 11.8, 3.6], [4, -17, 8.8, 3.8], [9, 6, 19.6, 3.4], [-9, -6, 19.4, 3.6],
-    ];
-    for (const [mx, mz, my, mr] of mossLedges) {
-      addBPart(new THREE.DodecahedronGeometry(mr, 1), matMossLedge, mx, my, mz, 0, mx * 0.2, 0, 1.35, 0.52, 1.2);
-    }
-
-    // Cascade blanche écumeuse en 3 ressauts dévalant le flanc Sud-Ouest (face caméra par défaut !)
-    addBPart(new THREE.BoxGeometry(3.4, 7.2, 1.1), matWaterfallFoam, -9.8, 16.2, 10.2, 0.36, -0.72, 0);
-    addBPart(new THREE.BoxGeometry(4.2, 8.0, 1.2), matWaterfallFoam, -12.6, 9.8, 13.0, 0.44, -0.72, 0);
-    addBPart(new THREE.BoxGeometry(4.8, 6.2, 1.3), matWaterfallFoam, -15.4, 3.6, 15.8, 0.52, -0.72, 0);
-    // Bassin d'écume blanche au pied de la cascade sur le lac
-    addBPart(new THREE.CylinderGeometry(5.2, 5.8, 0.16, 14), matWaterfallFoam, -17.8, lakeY + 0.10, 18.2);
-    addBPart(new THREE.TorusGeometry(4.2, 0.45, 6, 16), matWaterfallFoam, -17.8, lakeY + 0.16, 18.2, Math.PI * 0.5, 0, 0);
-
-    // 5. TEMPLE DE LA SIBYLLE (belvédère + balustrade + 8 colonnes corinthiennes + coupole pierre + lueur nocturne)
-    addBPart(new THREE.CylinderGeometry(11.4, 12.0, 1.4, 20), matSibylleStone, 0, 25.4, 0);
-    // Balustrade périphérique du belvédère
-    addBPart(new THREE.TorusGeometry(10.8, 0.24, 6, 28), matSibylleStone, 0, 27.15, 0, Math.PI * 0.5, 0, 0);
-    for (let bi = 0; bi < 16; bi++) {
-      const ba = (bi / 16) * Math.PI * 2;
-      addBPart(new THREE.CylinderGeometry(0.18, 0.22, 1.1, 6), matSibylleStone, Math.cos(ba) * 10.8, 26.6, Math.sin(ba) * 10.8);
-    }
-    // Socle circulaire à degrés du temple
-    addBPart(new THREE.CylinderGeometry(7.3, 8.0, 1.4, 18), matSibylleStone, 0, 26.7, 0);
-    addBPart(new THREE.CylinderGeometry(6.6, 7.1, 1.2, 18), matSibylleStone, 0, 27.9, 0);
-    // Noyau intérieur + halo d'éclairage nocturne chaleureux entre les colonnes
-    addBPart(new THREE.CylinderGeometry(3.6, 3.8, 7.6, 16), matLimestonePale, 0, 32.3, 0);
-    addBPart(new THREE.CylinderGeometry(3.75, 3.75, 5.4, 14), matButtesSibylleGlow, 0, 32.1, 0);
-    // 8 colonnes corinthiennes élancées (base + fût + chapiteau)
-    for (let ci = 0; ci < 8; ci++) {
-      const ca = (ci / 8) * Math.PI * 2;
-      const cx = Math.cos(ca) * 5.65;
-      const cz = Math.sin(ca) * 5.65;
-      addBPart(new THREE.CylinderGeometry(0.46, 0.54, 0.5, 8), matSibylleStone, cx, 28.75, cz);
-      addBPart(new THREE.CylinderGeometry(0.30, 0.36, 7.0, 10), matSibylleStone, cx, 32.5, cz);
-      addBPart(new THREE.CylinderGeometry(0.54, 0.32, 0.65, 8), matSibylleStone, cx, 36.2, cz);
-    }
-    // Entablement mouluré, coupole classique en pierre claire & fleuron doré
-    addBPart(new THREE.CylinderGeometry(6.55, 6.35, 1.35, 18), matSibylleStone, 0, 37.1, 0);
-    addBPart(new THREE.SphereGeometry(5.85, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.54), matSibylleStone, 0, 37.65, 0);
-    addBPart(new THREE.CylinderGeometry(0.22, 0.58, 2.4, 8), matGold, 0, 44.1, 0);
-
-    // 6A. PONT SUSPENDU DE GUSTAVE EIFFEL (Est : relie la falaise x=+18 à la colline Est x=+88)
-    const eiffX0 = 17.5;
-    const eiffX1 = 88.5;
-    const eiffLen = eiffX1 - eiffX0;
-    const eiffMidX = (eiffX0 + eiffX1) * 0.5;
-    const eiffZ = -2.5;
-    const eiffDeckY = 11.4;
-
-    // Tablier & garde-corps fer forgé vert sombre
-    addBPart(new THREE.BoxGeometry(eiffLen, 0.55, 2.8), matLimestoneMid, eiffMidX, eiffDeckY, eiffZ);
-    for (const sz of [-1.32, 1.32]) {
-      addBPart(new THREE.BoxGeometry(eiffLen, 0.95, 0.12), matBridgeIronDark, eiffMidX, eiffDeckY + 0.72, eiffZ + sz);
-    }
-    // 2 portiques / pylônes en pierre de taille
-    const pylonXs = [eiffX0 + 4.5, eiffX1 - 4.5];
-    for (const px of pylonXs) {
-      for (const sz of [-1.65, 1.65]) {
-        addBPart(new THREE.BoxGeometry(1.5, 17.6, 1.25), matSibylleStone, px, 8.8, eiffZ + sz);
-      }
-      addBPart(new THREE.BoxGeometry(1.75, 1.35, 4.7), matSibylleStone, px, 17.5, eiffZ);
-    }
-    // Câbles porteurs paraboliques + suspentes verticales reliées au tablier
-    for (const sz of [-1.45, 1.45]) {
-      const cablePts = [];
-      const steps = 14;
-      for (let s = 0; s <= steps; s++) {
-        const u = s / steps;
-        const cx = THREE.MathUtils.lerp(pylonXs[0], pylonXs[1], u);
-        const cy = 17.2 - 4 * u * (1 - u) * 5.0;
-        cablePts.push(new THREE.Vector3(cx, cy, eiffZ + sz));
-        // Suspentes verticales métalliques
-        if (s > 0 && s < steps) {
-          const rodH = cy - (eiffDeckY + 0.25);
-          if (rodH > 0.3) {
-            addBPart(new THREE.CylinderGeometry(0.055, 0.055, rodH, 5), matBridgeIronDark, cx, eiffDeckY + 0.25 + rodH * 0.5, eiffZ + sz);
-          }
-        }
-      }
-      const cGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 18, 0.14, 6, false);
-      addBPart(cGeo, matBridgeIronDark, 0, 0, 0);
-    }
-
-    // 6B. PONT DES SUICIDÉS (haut pont en maçonnerie à grande arche cintrée : colline Sud/SW -> falaise Sud)
-    const suicP0 = new THREE.Vector3(-4.0, 13.6, 20.5);
-    const suicP1 = new THREE.Vector3(-14.5, 13.6, 86.5);
-    const suicDx = suicP1.x - suicP0.x;
-    const suicDz = suicP1.z - suicP0.z;
-    const suicLen = Math.hypot(suicDx, suicDz);
-    const suicYaw = Math.atan2(suicDx, suicDz);
-    const suicGroup = new THREE.Group();
-    suicGroup.position.set((suicP0.x + suicP1.x) * 0.5, 0, (suicP0.z + suicP1.z) * 0.5);
-    suicGroup.rotation.y = suicYaw;
-
-    // Tablier, corniche & hauts parapets en pierre de taille
-    const sgDeck = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.9, suicLen + 2), matLimestonePale);
-    sgDeck.position.set(0, 13.5, 0);
-    sgDeck.castShadow = true;
-    sgDeck.receiveShadow = true;
-    suicGroup.add(sgDeck);
-    for (const sx of [-1.92, 1.92]) {
-      const parap = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.25, suicLen + 2), matSibylleStone);
-      parap.position.set(sx, 14.5, 0);
-      parap.castShadow = true;
-      parap.receiveShadow = true;
-      suicGroup.add(parap);
-    }
-    // 2 culées massives ancrées sur la falaise et la colline Sud
-    for (const endSign of [-1, 1]) {
-      const abut = new THREE.Mesh(new THREE.BoxGeometry(5.2, 14.5, 11.5), matLimestoneMid);
-      abut.position.set(0, 6.4, endSign * (suicLen * 0.5 - 3.5));
-      abut.castShadow = true;
-      abut.receiveShadow = true;
-      suicGroup.add(abut);
-    }
-    // Grande arche en plein cintre en maçonnerie (voussoirs + tympans ajourés)
-    const archSpan = suicLen - 16;
-    const archSegs = 14;
-    for (let k = 0; k < archSegs; k++) {
-      const u0 = k / archSegs;
-      const u1 = (k + 1) / archSegs;
-      const um = (u0 + u1) * 0.5;
-      const z0 = (u0 - 0.5) * archSpan;
-      const z1 = (u1 - 0.5) * archSpan;
-      const zm = (z0 + z1) * 0.5;
-      const y0 = 1.6 + Math.sin(u0 * Math.PI) * 10.6;
-      const y1 = 1.6 + Math.sin(u1 * Math.PI) * 10.6;
-      const ym = (y0 + y1) * 0.5;
-      const segL = Math.hypot(z1 - z0, y1 - y0) + 0.25;
-      const pitch = -Math.atan2(y1 - y0, z1 - z0);
-      const voussoir = new THREE.Mesh(new THREE.BoxGeometry(4.0, 1.25, segL), matLimestonePale);
-      voussoir.position.set(0, ym, zm);
-      voussoir.rotation.x = pitch;
-      voussoir.castShadow = true;
-      voussoir.receiveShadow = true;
-      suicGroup.add(voussoir);
-
-      // Tympan plein reliant l'extrados de l'arche au tablier
-      const spandrelH = 13.05 - (ym + 0.45);
-      if (spandrelH > 0.35) {
-        const sp = new THREE.Mesh(new THREE.BoxGeometry(3.6, spandrelH, Math.abs(z1 - z0) + 0.15), matLimestoneMid);
-        sp.position.set(0, ym + 0.45 + spandrelH * 0.5, zm);
-        sp.castShadow = true;
-        sp.receiveShadow = true;
-        suicGroup.add(sp);
-      }
-    }
-    bStatic.add(suicGroup);
-
-    // Fusionne toute l'architecture statique du parc par matériau
-    mergeStaticGroupByMaterial(bStatic);
-    buttesRoot.add(bStatic);
-
-    // 7A. ~250 ARBRES VARIÉS MULTI-TONS SUR LES COLLINES (2 InstancedMesh : troncs + houppiers)
-    const treePlacements = [];
-    let seed = 1867;
-    const rand = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    const targetTrees = 255;
-    let attempts = 0;
-    while (treePlacements.length < targetTrees && attempts < 1400) {
-      attempts++;
-      const a = rand() * Math.PI * 2;
-      const rLake = lakeRadiusAt(a);
-      const rMax = 1.0 / Math.hypot(Math.cos(a) / (rx * 0.94), Math.sin(a) / (rz * 0.94));
-      const rMin = rLake + 18.5;
-      if (rMax <= rMin + 4) continue;
-      const r = rMin + Math.sqrt(rand()) * (rMax - rMin);
-      const tx = Math.cos(a) * r;
-      const tz = Math.sin(a) * r;
-      // Garde les approches des 2 ponts dégagées
-      if (tx > 14 && tx < 96 && Math.abs(tz - eiffZ) < 7.5) continue;
-      if (tz > 18 && tz < 96 && Math.abs(tx + 9.5) < 9.5) continue;
-      const ty = getButtesHillY(tx, tz);
-      if (ty < lakeY + 0.45) continue;
-      treePlacements.push({
-        x: tx,
-        y: ty - 0.15,
-        z: tz,
-        scale: 0.78 + rand() * 0.72,
-        rotY: rand() * Math.PI * 2,
-        colorIdx: Math.floor(rand() * 5),
-      });
-    }
-
-    const trunkGeo = new THREE.CylinderGeometry(0.24, 0.42, 3.8, 6);
-    trunkGeo.translate(0, 1.9, 0);
-    const foliageGeo = new THREE.DodecahedronGeometry(3.4, 1);
-    foliageGeo.scale(1.0, 1.18, 1.0);
-    foliageGeo.translate(0, 6.2, 0);
-
-    const matBTreeTrunk = new THREE.MeshStandardMaterial({ color: 0x5d4632, roughness: 0.92, metalness: 0.02 });
-    const matBTreeFoliage = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.02 });
-    const treePalette = [
-      new THREE.Color(0x465e35), // Vert olive parisien
-      new THREE.Color(0x536b3d), // Vert sauge naturel
-      new THREE.Color(0x3c522f), // Feuillage profond
-      new THREE.Color(0x637645), // Vert ocre doux
-      new THREE.Color(0x5a693b), // Vert tilleul feutré
-    ];
-
-    const tCount = treePlacements.length;
-    const trunksInst = new THREE.InstancedMesh(trunkGeo, matBTreeTrunk, tCount);
-    trunksInst.castShadow = true;
-    trunksInst.receiveShadow = true;
-    const crownsInst = new THREE.InstancedMesh(foliageGeo, matBTreeFoliage, tCount);
-    crownsInst.castShadow = true;
-    crownsInst.receiveShadow = true;
-
-    const bDummy = new THREE.Object3D();
-    for (let i = 0; i < tCount; i++) {
-      const tp = treePlacements[i];
-      bDummy.position.set(tp.x, tp.y, tp.z);
-      bDummy.rotation.set(0, tp.rotY, 0);
-      bDummy.scale.set(tp.scale, tp.scale * (0.9 + (i % 3) * 0.1), tp.scale);
-      bDummy.updateMatrix();
-      trunksInst.setMatrixAt(i, bDummy.matrix);
-      crownsInst.setMatrixAt(i, bDummy.matrix);
-      crownsInst.setColorAt(i, treePalette[tp.colorIdx]);
-    }
-    trunksInst.instanceMatrix.needsUpdate = true;
-    crownsInst.instanceMatrix.needsUpdate = true;
-    if (crownsInst.instanceColor) crownsInst.instanceColor.needsUpdate = true;
-    buttesRoot.add(trunksInst, crownsInst);
-
-    // 7B. 24 LANTERNES DE PARC CHALEUREUSES AUTOUR DU LAC (2 InstancedMesh : fûts + globes émissifs)
-    const lPostGeo = new THREE.CylinderGeometry(0.09, 0.18, 3.8, 6);
-    lPostGeo.translate(0, 1.9, 0);
-    const lGlobeGeo = new THREE.SphereGeometry(0.32, 8, 6);
-    lGlobeGeo.translate(0, 4.05, 0);
-
-    matButtesLanternGlobe = new THREE.MeshStandardMaterial({
-      color: 0xfff4d6,
-      emissive: new THREE.Color(0xffb44c),
-      emissiveIntensity: 0.22,
-      roughness: 0.25,
-      metalness: 0.04,
-    });
-
-    const lCount = lanternSpots.length;
-    const lPostsInst = new THREE.InstancedMesh(lPostGeo, matBridgeIronDark, lCount);
-    const lGlobesInst = new THREE.InstancedMesh(lGlobeGeo, matButtesLanternGlobe, lCount);
-    for (let i = 0; i < lCount; i++) {
-      const lp = lanternSpots[i];
-      bDummy.position.set(lp.x, lp.y, lp.z);
-      bDummy.rotation.set(0, 0, 0);
-      bDummy.scale.set(1, 1, 1);
-      bDummy.updateMatrix();
-      lPostsInst.setMatrixAt(i, bDummy.matrix);
-      lGlobesInst.setMatrixAt(i, bDummy.matrix);
-    }
-    lPostsInst.instanceMatrix.needsUpdate = true;
-    lGlobesInst.instanceMatrix.needsUpdate = true;
-    buttesRoot.add(lPostsInst, lGlobesInst);
-  }
-
   // --- GRANDS PARCS, CIMETIÈRES BOISÉS, GARES PARISIENNES & TOUR MONTPARNASSE (GPS 1:1) ---
   const cityParks = [];
-  function addParisPark({ lat, lon, rx, rz, trees = 32, hasLake = false, hasSibylle = false, hasGreenhouse = false, rotY = 0 }) {
-    if (hasSibylle) {
-      buildButtesChaumontPark({ lat, lon, rx, rz });
-      return;
-    }
+  // Les parcs eux-mêmes (plan, arbres, mobilier) sont dessinés par monuments/parcs.js.
+  function addParisPark({ lat, lon, rx, rz }) {
     const pos = gpsToMeters(lat, lon);
-    const py = getParisElevation(pos.x, pos.z);
     cityParks.push({ x: pos.x, z: pos.z, rx, rz });
-
-    // Pelouse elliptique subdivisée épousant exactement le relief (aucune découpe sur Montmartre / Sainte-Geneviève)
-    const lawn = new THREE.Mesh(
-      createTerrainEllipseGeometry(pos.x, pos.z, rx, rz, rotY, 0.16, 8, 28),
-      matParkLawn
-    );
-    lawn.receiveShadow = true;
-    staticCityLandmarks.add(lawn);
-
-    // Allées sablées en croix conformées au relief à travers le parc
-    const cosR = Math.cos(rotY);
-    const sinR = Math.sin(rotY);
-    const pA0 = { x: pos.x - rx * 0.90 * cosR, z: pos.z + rx * 0.90 * sinR };
-    const pA1 = { x: pos.x + rx * 0.90 * cosR, z: pos.z - rx * 0.90 * sinR };
-    const pB0 = { x: pos.x - rz * 0.90 * sinR, z: pos.z - rz * 0.90 * cosR };
-    const pB1 = { x: pos.x + rz * 0.90 * sinR, z: pos.z + rz * 0.90 * cosR };
-    const pathA = new THREE.Mesh(createTerrainRibbonGeometry([pA0, pA1], 4.2, 0.24, 18), matParkPath);
-    pathA.receiveShadow = true;
-    staticCityLandmarks.add(pathA);
-    const pathB = new THREE.Mesh(createTerrainRibbonGeometry([pB0, pB1], 4.2, 0.24, 18), matParkPath);
-    pathB.receiveShadow = true;
-    staticCityLandmarks.add(pathB);
-
-    if (hasLake) {
-      const lake = new THREE.Mesh(
-        createTerrainEllipseGeometry(pos.x, pos.z, rx * 0.36, rz * 0.36, rotY, 0.28, 4, 22),
-        matCanalWater
-      );
-      staticCityLandmarks.add(lake);
-    }
-
-    if (hasGreenhouse) {
-      const gx = pos.x + rx * 0.22;
-      const gz = pos.z - rz * 0.2;
-      const gy = getParisElevation(gx, gz);
-      const serre = new THREE.Mesh(new THREE.BoxGeometry(46, 15, 22), matGlassLOD);
-      serre.position.set(gx, gy + 7.5, gz);
-      staticCityLandmarks.add(serre);
-    }
-
-    for (let t = 0; t < trees; t++) {
-      const a = (t / trees) * Math.PI * 2 + (t % 3) * 0.27;
-      const frac = 0.48 + ((t * 17) % 10) * 0.044;
-      registerCityTree(pos.x + Math.cos(a) * rx * frac, pos.z + Math.sin(a) * rz * frac);
-    }
   }
 
-  addParisPark({ lat: 48.8809, lon: 2.3828, rx: 220, rz: 185, trees: 78, hasLake: true, hasSibylle: true }); // Parc des Buttes-Chaumont
-  addParisPark({ lat: 48.8614, lon: 2.3934, rx: 245, rz: 215, trees: 54 });                                   // Cimetière du Père-Lachaise
-  addParisPark({ lat: 48.8878, lon: 2.3302, rx: 145, rz: 170, trees: 36 });                                   // Cimetière de Montmartre (Ouest du Sacré-Cœur !)
+  addParisPark({ lat: 48.8809, lon: 2.3828, rx: 220, rz: 185 }); // Parc des Buttes-Chaumont
+  addParisPark({ lat: 48.8614, lon: 2.3934, rx: 245, rz: 215 }); // Cimetière du Père-Lachaise
+  addParisPark({ lat: 48.8878, lon: 2.3302, rx: 145, rz: 170 }); // Cimetière de Montmartre (Ouest du Sacré-Cœur !)
   // Jardin des Plantes : exclu des îlots génériques (modélisé en détail à la française dans case 'jardin-des-plantes')
   {
     const jdpP = gpsToMeters(48.8439, 2.3598);
     cityParks.push({ x: jdpP.x, z: jdpP.z, rx: 185, rz: 125 });
   }
-  addParisPark({ lat: 48.8648, lon: 2.3375, rx: 64,  rz: 108, trees: 20 });                                   // Jardin du Palais-Royal
-  addParisPark({ lat: 48.8902, lon: 2.3168, rx: 140, rz: 120, trees: 28, hasLake: true });                    // Parc Martin-Luther-King (Batignolles)
-  addParisPark({ lat: 48.8222, lon: 2.3382, rx: 185, rz: 150, trees: 38, hasLake: true });                    // Parc Montsouris
-  addParisPark({ lat: 48.8415, lon: 2.2750, rx: 165, rz: 128, trees: 28, hasGreenhouse: true });              // Parc André-Citroën
+  addParisPark({ lat: 48.8648, lon: 2.3375, rx: 64,  rz: 108 }); // Jardin du Palais-Royal
+  addParisPark({ lat: 48.8902, lon: 2.3168, rx: 140, rz: 120 }); // Parc Martin-Luther-King (Batignolles)
+  addParisPark({ lat: 48.8222, lon: 2.3382, rx: 185, rz: 150 }); // Parc Montsouris
+  addParisPark({ lat: 48.8415, lon: 2.2750, rx: 165, rz: 128 }); // Parc André-Citroën
 
   // 4 Grandes Gares Parisiennes (façades Beaux-Arts 1:1, doubles halles verrières à arcs alignés, quais & trains, Beffroi Gare de Lyon)
   function addParisTrainStation({ lat, lon, w, d, rotY = 0, hasClockTower = false }) {
@@ -3420,20 +2853,9 @@ export function buildParisWorld(scene, osmAssets = null) {
   // Église Saint-Sulpice, sa place et sa fontaine : voir monuments/saint-sulpice.js
   cityParks.push({ x: -741, z: 1380, rx: 66, rz: 44 });
 
-  // Parc Monceau (grand parc vert arboré conformé au relief)
+  // Parc Monceau : voir monuments/parc-monceau.js
   const monceauPos = gpsToMeters(48.8794, 2.3088);
   cityPlaces.push({ x: monceauPos.x, z: monceauPos.z, r: 115 });
-  const monceauLawn = new THREE.Mesh(
-    createTerrainEllipseGeometry(monceauPos.x, monceauPos.z, 113, 113, 0, 0.12, 6, 30),
-    matParkLawn
-  );
-  monceauLawn.receiveShadow = true;
-  staticCityLandmarks.add(monceauLawn);
-  for (let a = 0; a < 54; a++) {
-    const ang = (a / 54) * Math.PI * 2 + (a % 3) * 0.14;
-    const rad = 20 + ((a * 37) % 82);
-    registerCityTree(monceauPos.x + Math.cos(ang) * rad, monceauPos.z + Math.sin(ang) * rad);
-  }
 
   // Place des Vosges (Henri IV, 1612 — 36 pavillons Louis XIII en brique rosée douce, chaînages pierre blonde,
   // arcades ouvertes, fenêtres à meneaux, toits ardoise bleutée à lucarnes, Pavillons du Roi & de la Reine ajourés & Square Louis-XIII)
@@ -3448,16 +2870,7 @@ export function buildParisWorld(scene, osmAssets = null) {
     const vPlaza = new THREE.Mesh(new THREE.BoxGeometry(132, 0.04, 132), matParkPath);
     vPlaza.position.y = 0.01;
     vPlaza.receiveShadow = true;
-    const vLawn = new THREE.Mesh(new THREE.BoxGeometry(88, 0.04, 88), matParkLawn);
-    vLawn.position.y = 0.025;
-    vLawn.receiveShadow = true;
-    const vPathX = new THREE.Mesh(new THREE.BoxGeometry(92, 0.04, 9.5), matParkPath);
-    vPathX.position.y = 0.036;
-    const vPathZ = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.04, 92), matParkPath);
-    vPathZ.position.y = 0.036;
-    const vRing = new THREE.Mesh(new THREE.CylinderGeometry(14, 14.5, 0.06, 20), matParkPath);
-    vRing.position.y = 0.042;
-    vg.add(vPlaza, vLawn, vPathX, vPathZ, vRing);
+    vg.add(vPlaza);
 
     // 4 ailes de pavillons Louis XIII (brique douce + pierre blonde + arcades + fenêtres 1:1) avec passages ouverts !
     // Ailes Ouest & Est (continuées entre les angles, interrompues doucement aux rues d'angle)
@@ -3508,31 +2921,9 @@ export function buildParisWorld(scene, osmAssets = null) {
       vg.add(pavUpper, pavCornice, pavRoof, pavCrest);
     });
 
-    // 4 fontaines monumentales sculptées (bassins octogonaux + vasques blanches + jets d'eau) + Statue équestre Louis XIII
-    [[-24, -24], [24, -24], [-24, 24], [24, 24]].forEach(([fx, fz]) => {
-      const fRim = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.6, 0.9, 12), matParisWhite);
-      fRim.position.set(fx, 0.48, fz);
-      const fWat = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 0.3, 12), matCanalWater);
-      fWat.position.set(fx, 0.85, fz);
-      const fVasq = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 0.6, 2.2, 10), matParisWhite);
-      fVasq.position.set(fx, 1.9, fz);
-      const fJet = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.8, 2.4, 8), matGlassLOD);
-      fJet.position.set(fx, 3.8, fz);
-      vg.add(fRim, fWat, fVasq, fJet);
-    });
+    // Pelouses, fontaines et tilleuls du square : monuments/parcs.js. Ici, la statue équestre de Louis XIII
     addEquestrianMonument(vg, 0, 0.08, 0, 0, matParisWhite, matParisWhite, 1.05);
     staticCityLandmarks.add(vg);
-
-    // Tilleuls alignés selon le même angle du Marais (-0.23 rad)
-    const cV = Math.cos(-0.23);
-    const sV = Math.sin(-0.23);
-    for (let vx = -36; vx <= 36; vx += 18) {
-      for (let vz = -36; vz <= 36; vz += 18) {
-        if (Math.abs(vx) < 12 || Math.abs(vz) < 12) continue;
-        if (Math.abs(Math.abs(vx) - 24) < 7 && Math.abs(Math.abs(vz) - 24) < 7) continue;
-        registerCityTree(vosgesPos.x + vx * cV + vz * sV, vosgesPos.z - vx * sV + vz * cV);
-      }
-    }
   }
 
   // ==========================================================================
@@ -3676,123 +3067,36 @@ export function buildParisWorld(scene, osmAssets = null) {
     rGlobesInst.instanceMatrix.needsUpdate = true;
     concRoot.add(rPostsInst, rGlobesInst);
 
-    // ---- PARTIE B : JARDIN DES TUILERIES HD (Le Nôtre, aligné sur l'Axe Historique) ----
+    // ---- PARTIE B : ORANGERIE & JEU DE PAUME (le jardin lui-même est dessiné par monuments/parcs.js) ----
     const tuilRoot = new THREE.Group();
-    tuilRoot.name = 'JardinTuileriesHD';
-    tuilRoot.position.set(tuileriesCenter.x, 0, tuileriesCenter.z);
-    tuilRoot.rotation.y = AXE_ROT;
+    tuilRoot.name = 'OrangerieJeuDePaume';
     worldGroup.add(tuilRoot);
-
     const tuilStatic = new THREE.Group();
-    const addTPart = (geo, mat, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0) => {
+    let tuilBloc = tuilStatic;
+    const addTPart = (geo, mat, x, y, z) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
-      if (rx0 || ry0 || rz0) m.rotation.set(rx0, ry0, rz0);
       m.castShadow = true;
       m.receiveShadow = true;
-      tuilStatic.add(m);
+      tuilBloc.add(m);
       return m;
     };
-
-    // 1. Socle du jardin à la française (688 × 214 m, de la Concorde à l'avenue du Général-Lemonnier, vert olive parisien harmonisé) + Grande Allée sablée
-    const tBase = new THREE.Mesh(new THREE.BoxGeometry(688, 0.16, 214), matCTLawn);
-    tBase.position.set(-60, 0.08, 0);
-    tBase.receiveShadow = true;
-    tuilStatic.add(tBase);
-
-    const addTGravel = (w, d, x, z) => {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), matCTGravel);
-      p.position.set(x, 0.14, z);
-      p.receiveShadow = true;
-      tuilStatic.add(p);
-    };
-    addTGravel(684, 26, -60, 0);         // Grande Allée centrale de Le Nôtre
-    addTGravel(668, 12, -60, -96);       // Terrasse des Feuillants (Nord, Rue de Rivoli)
-    addTGravel(668, 12, -60, 96);        // Terrasse du Bord-de-l'Eau (Sud, Seine)
-    addTGravel(12, 196, -275, 0);      // Esplanade Grand Bassin Octogonal
-    addTGravel(10, 196, -75, 0);       // Allée transversale Ouest
-    addTGravel(10, 196, 32, 0);        // Allée transversale Est
-    addTGravel(14, 196, 148, 0);       // Esplanade Grand Bassin Rond
-    addTGravel(110, 110, -275, 0);     // Parvis autour du Grand Bassin Octogonal
-    addTGravel(92, 92, 148, 0);        // Parvis autour du Grand Bassin Rond
-
-    // Murs de soutènement & balustrades pierre des Terrasses Nord (Feuillants) & Sud (Bord-de-l'Eau)
-    for (const tz of [-106, 106]) {
-      addTPart(new THREE.BoxGeometry(676, 1.35, 1.1), matCTStone, -60, 0.72, tz);
-    }
-    // Grille Royale & piliers d'entrée Ouest face à la Place de la Concorde (x = -396)
-    [-22, 22].forEach((pz) => {
-      addTPart(new THREE.BoxGeometry(3.8, 7.2, 3.8), matCTStone, -396, 3.6, pz);
-      addTPart(new THREE.BoxGeometry(2.6, 3.6, 3.4), matCTStone, -396, 8.8, pz);
-    });
-    // Exèdres courbes en pierre encadrant le Grand Bassin Octogonal
-    for (const side of [-1, 1]) {
-      for (let k = 0; k < 5; k++) {
-        const a = -0.75 + (k / 4) * 1.5;
-        const ex = -275 + Math.cos(a) * side * 56;
-        const ez = Math.sin(a) * 56;
-        addTPart(new THREE.BoxGeometry(1.2, 1.4, 16), matCTStone, ex, 0.85, ez, 0, -a, 0);
-      }
-    }
-
-    // 2. GRAND BASSIN OCTOGONAL (Ouest, x = -275, z = 0)
-    addTPart(new THREE.CylinderGeometry(35.0, 36.2, 0.95, 8), matCTStone, -275, 0.52, 0, 0, Math.PI / 8, 0);
-    const octWater = new THREE.Mesh(new THREE.CylinderGeometry(32.8, 32.8, 0.42, 8), matCTWater);
-    octWater.position.set(-275, 0.82, 0);
-    octWater.rotation.y = Math.PI / 8;
-    octWater.receiveShadow = true;
-    tuilStatic.add(octWater);
-    addTPart(new THREE.CylinderGeometry(0.45, 2.2, 6.2, 10), matCTFoam, -275, 3.9, 0);
-    addTPart(new THREE.TorusGeometry(4.2, 0.25, 6, 16), matCTFoam, -275, 1.06, 0, Math.PI * 0.5, 0, 0);
-
-    // 3. GRAND BASSIN ROND (Est, x = +148, z = 0) + 4 PARTERRES FLEURIS LE NÔTRE
-    addTPart(new THREE.CylinderGeometry(24.5, 25.4, 0.9, 28), matCTStone, 148, 0.50, 0);
-    const rndWater = new THREE.Mesh(new THREE.CylinderGeometry(22.6, 22.6, 0.40, 28), matCTWater);
-    rndWater.position.set(148, 0.78, 0);
-    rndWater.receiveShadow = true;
-    tuilStatic.add(rndWater);
-    addTPart(new THREE.CylinderGeometry(0.38, 1.8, 5.2, 10), matCTFoam, 148, 3.4, 0);
-
-    // 4 grands parterres fleuris symétriques à la française (autour du Bassin Rond & côté Louvre, x = +155 & +325)
-    const tFlowers = [matCTFlowerRose, matCTFlowerLav, matCTFlowerCream, matCTFlowerOchre];
-    [82, 224].forEach((px, pIdx) => {
-      [-48, 48].forEach((pz, sIdx) => {
-        const bw = 84;
-        const bd = 54;
-        const lawn = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.16, bd), matCTLawnLight);
-        lawn.position.set(px, 0.18, pz);
-        lawn.receiveShadow = true;
-        tuilStatic.add(lawn);
-        // Haies basses de buis taillé encadrant chaque parterre
-        addTPart(new THREE.BoxGeometry(bw + 0.8, 0.58, 0.75), matCTHedge, px, 0.44, pz - bd * 0.5);
-        addTPart(new THREE.BoxGeometry(bw + 0.8, 0.58, 0.75), matCTHedge, px, 0.44, pz + bd * 0.5);
-        addTPart(new THREE.BoxGeometry(0.75, 0.58, bd), matCTHedge, px - bw * 0.5, 0.44, pz);
-        addTPart(new THREE.BoxGeometry(0.75, 0.58, bd), matCTHedge, px + bw * 0.5, 0.44, pz);
-        // Broderies florales douces (3 rubans parallèles + médaillon central + statue blanche)
-        for (let fi = -1; fi <= 1; fi++) {
-          const fm = tFlowers[(pIdx + sIdx + Math.abs(fi)) % tFlowers.length];
-          const strip = new THREE.Mesh(new THREE.BoxGeometry(bw - 14, 0.22, 4.2), fm);
-          strip.position.set(px, 0.24, pz + fi * 14);
-          strip.receiveShadow = true;
-          tuilStatic.add(strip);
-        }
-        addTPart(new THREE.CylinderGeometry(1.1, 1.3, 2.2, 8), matCTStone, px, 1.25, pz);
-        addTPart(new THREE.CylinderGeometry(0.45, 0.55, 2.4, 8), matCTStone, px, 3.45, pz);
-      });
-    });
-
-    // 4. MUSÉE DE L'ORANGERIE (Sud-Ouest, lx = -333, lz = +124) & JEU DE PAUME (Nord-Ouest, lx = -336, lz = -125)
+    // Musée de l'Orangerie et Jeu de Paume, à leurs emplacements OpenStreetMap
     [
-      { lx: -333, lz: 124, len: 92, d: 18 },
-      { lx: -336, lz: -125, len: 78, d: 17 },
-    ].forEach(({ lx, lz, len, d }) => {
+      { x: -1634, z: -41, len: 103, d: 15, lx: 0, lz: 0 },
+      { x: -1530, z: -269, len: 83, d: 14, lx: 0, lz: 0 },
+    ].forEach(({ x: bx, z: bz, lx, lz, len, d }) => {
+      tuilBloc = new THREE.Group();
+      tuilBloc.position.set(bx, 0, bz);
+      tuilBloc.rotation.y = -0.46;
+      tuilStatic.add(tuilBloc);
       // Terrasse haute en pierre + corps néoclassique à grandes baies cintrées
       addTPart(new THREE.BoxGeometry(len + 10, 2.6, d + 8), matCTStone, lx, 1.3, lz);
       addTPart(new THREE.BoxGeometry(len, 12.2, d), matCTStone, lx, 8.6, lz);
       // Toiture ardoise en croupe + fronton classique côté Tuileries (+X)
-      addMonumentGableRoof(tuilStatic, len - 1, 4.2, d - 0.5, lx, 14.7, lz, matCTSlate, 'x');
+      addMonumentGableRoof(tuilBloc, len - 1, 4.2, d - 0.5, lx, 14.7, lz, matCTSlate, 'x');
       addTPart(new THREE.BoxGeometry(12, 12.6, d + 1.8), matCTStone, lx + len * 0.5 - 5, 8.8, lz);
-      addMonumentGableRoof(tuilStatic, 12.5, 3.4, d + 2.0, lx + len * 0.5 - 5, 15.1, lz, matCTStone, 'x');
+      addMonumentGableRoof(tuilBloc, 12.5, 3.4, d + 2.0, lx + len * 0.5 - 5, 15.1, lz, matCTStone, 'x');
       // Colonnes corinthiennes du portique Est & grandes baies lumineuses le soir
       for (const cz of [-6.2, -2.1, 2.1, 6.2]) {
         addTPart(new THREE.CylinderGeometry(0.42, 0.48, 10.6, 8), matCTStone, lx + len * 0.5 + 1.4, 8.0, lz + cz);
@@ -3804,110 +3108,8 @@ export function buildParisWorld(scene, osmAssets = null) {
 
     mergeStaticGroupByMaterial(tuilStatic);
     tuilRoot.add(tuilStatic);
-
-    // 5. ~280 ARBRES DES BOSQUETS LE NÔTRE (2 InstancedMesh : troncs + houppiers 5 tons harmonisés)
-    const tuilTrees = [];
-    // Grilles denses des Grands Bosquets (Nord & Sud entre Grand Bassin Octogonal et Grand Bassin Rond)
-    for (let tx = -198; tx <= 24; tx += 15.5) {
-      if (Math.abs(tx + 75) < 9) continue;
-      for (const tz of [-82, -64, -46, -28, 28, 46, 64, 82]) {
-        // Clairière de la Grande Roue des Tuileries (local -221, -108) dégagée !
-        if (Math.hypot(tx + 221, tz + 108) < 42) continue;
-        tuilTrees.push({ x: tx, z: tz, s: 0.90 + ((Math.abs(tx + tz) * 7) % 10) * 0.032, ci: Math.abs(Math.round(tx + tz)) % 5 });
-      }
-    }
-    // Doubles allées de marronniers sur les Terrasses Nord (Feuillants) & Sud (Bord-de-l'Eau)
-    for (let tx = -360; tx <= 274; tx += 22) {
-      for (const tz of [-100, 100]) {
-        if (Math.hypot(tx + 221, tz + 108) < 44) continue;
-        if (tx < -280 && Math.abs(tz) > 95) continue; // Dégage Orangerie & Jeu de Paume
-        tuilTrees.push({ x: tx, z: tz, s: 0.96 + ((Math.abs(tx) * 3) % 8) * 0.03, ci: Math.abs(Math.round(tx)) % 5 });
-      }
-    }
-    // Bosquets encadrant les parterres Est près du Louvre
-    for (let tx = 50; tx <= 270; tx += 19) {
-      for (const tz of [-86, 86]) {
-        tuilTrees.push({ x: tx, z: tz, s: 0.92, ci: (Math.abs(Math.round(tx)) + 2) % 5 });
-      }
-    }
-
-    const tTrunkGeo = new THREE.CylinderGeometry(0.22, 0.36, 4.0, 6);
-    tTrunkGeo.translate(0, 2.0, 0);
-    const tCrownGeo = new THREE.DodecahedronGeometry(3.3, 1);
-    tCrownGeo.scale(1.0, 1.14, 1.0);
-    tCrownGeo.translate(0, 6.2, 0);
-    const matTTrunk = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.92, metalness: 0.02 });
-    const matTCrown = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.02 });
-    const tTreePal = [
-      new THREE.Color(0x465e35),
-      new THREE.Color(0x536b3d),
-      new THREE.Color(0x3c522f),
-      new THREE.Color(0x637645),
-      new THREE.Color(0x5a693b),
-    ];
-
-    const ttCount = tuilTrees.length;
-    const ttTrunks = new THREE.InstancedMesh(tTrunkGeo, matTTrunk, ttCount);
-    ttTrunks.castShadow = true;
-    ttTrunks.receiveShadow = true;
-    const ttCrowns = new THREE.InstancedMesh(tCrownGeo, matTCrown, ttCount);
-    ttCrowns.castShadow = true;
-    ttCrowns.receiveShadow = true;
-    for (let i = 0; i < ttCount; i++) {
-      const t = tuilTrees[i];
-      cDummy.position.set(t.x, 0.16, t.z);
-      cDummy.rotation.set(0, i * 1.19, 0);
-      cDummy.scale.set(t.s, t.s * (0.94 + (i % 3) * 0.06), t.s);
-      cDummy.updateMatrix();
-      ttTrunks.setMatrixAt(i, cDummy.matrix);
-      ttCrowns.setMatrixAt(i, cDummy.matrix);
-      ttCrowns.setColorAt(i, tTreePal[t.ci % tTreePal.length]);
-    }
-    ttTrunks.instanceMatrix.needsUpdate = true;
-    ttCrowns.instanceMatrix.needsUpdate = true;
-    if (ttCrowns.instanceColor) ttCrowns.instanceColor.needsUpdate = true;
-    tuilRoot.add(ttTrunks, ttCrowns);
-
-    // 6. 24 LAMPADAIRES PARISIENS LE LONG DE LA GRANDE ALLÉE & DES 2 BASSINS (2 InstancedMesh)
-    const tuilLanterns = [];
-    for (let lx = -355; lx <= 270; lx += 62.5) {
-      tuilLanterns.push({ x: lx, z: -14.5 });
-      tuilLanterns.push({ x: lx, z: 14.5 });
-    }
-    const tlPostGeo = new THREE.CylinderGeometry(0.08, 0.16, 4.2, 6);
-    tlPostGeo.translate(0, 2.1, 0);
-    const tlGlobeGeo = new THREE.SphereGeometry(0.32, 8, 6);
-    tlGlobeGeo.translate(0, 4.45, 0);
-    matTuileriesLanternGlobe = new THREE.MeshStandardMaterial({
-      color: 0xfff5dc,
-      emissive: new THREE.Color(0xffb44c),
-      emissiveIntensity: 0.20,
-      roughness: 0.24,
-      metalness: 0.04,
-    });
-    const tlPosts = new THREE.InstancedMesh(tlPostGeo, matCTBronze, tuilLanterns.length);
-    const tlGlobes = new THREE.InstancedMesh(tlGlobeGeo, matTuileriesLanternGlobe, tuilLanterns.length);
-    for (let i = 0; i < tuilLanterns.length; i++) {
-      cDummy.position.set(tuilLanterns[i].x, 0.16, tuilLanterns[i].z);
-      cDummy.rotation.set(0, 0, 0);
-      cDummy.scale.set(1, 1, 1);
-      cDummy.updateMatrix();
-      tlPosts.setMatrixAt(i, cDummy.matrix);
-      tlGlobes.setMatrixAt(i, cDummy.matrix);
-    }
-    tlPosts.instanceMatrix.needsUpdate = true;
-    tlGlobes.instanceMatrix.needsUpdate = true;
-    tuilRoot.add(tlPosts, tlGlobes);
   }
   buildConcordeAndTuileries();
-
-  // Arbres des grands parcs parisiens (Luxembourg, Invalides — les bosquets des Tuileries sont gérés par buildConcordeAndTuileries)
-  for (let lx = -165; lx <= 165; lx += 44) {
-    for (let lz = -175; lz <= 175; lz += 44) {
-      if (Math.abs(lx) < 42 && Math.abs(lz) < 42) continue;
-      registerCityTree(luxPos.x + lx, luxPos.z + 20 + lz);
-    }
-  }
 
   // Esplanade des Invalides & Hôtel National des Invalides (Dôme doré 107 m dans l'axe du Pont Alexandre-III)
   const invEsplanadeN = gpsToMeters(48.8622, 2.3134);
@@ -3917,19 +3119,9 @@ export function buildParisWorld(scene, osmAssets = null) {
   const invMidZ = (invEsplanadeN.z + invEsplanadeS.z) * 0.5;
   const invLen = Math.hypot(invEsplanadeS.x - invEsplanadeN.x, invEsplanadeS.z - invEsplanadeN.z);
   const invRot = Math.atan2(invEsplanadeS.x - invEsplanadeN.x, invEsplanadeS.z - invEsplanadeN.z);
-  addFlatZone(220, invLen, invMidX, invMidZ, matParkLawn, invRot, 0.01);
   if (!useOsmCity) {
     addFlatZone(32, invLen + 40, invMidX, invMidZ, matAvenueAsphalt, invRot, 0.03);
   }
-  for (let s = -invLen * 0.46; s <= invLen * 0.46; s += 40) {
-    [-26, 26, -86, 86].forEach((lat) => {
-      registerCityTree(
-        invMidX + lat * Math.cos(invRot) + s * Math.sin(invRot),
-        invMidZ - lat * Math.sin(invRot) + s * Math.cos(invRot)
-      );
-    });
-  }
-
   const invGroup = new THREE.Group();
   invGroup.position.set(invPos.x, 0, invPos.z);
   invGroup.rotation.y = invRot;
@@ -4024,6 +3216,19 @@ export function buildParisWorld(scene, osmAssets = null) {
   const crossH = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.45, 0.45), matGold);
   crossH.position.set(0, 106.5, 62);
   invGroup.add(lantern, domeSpire, crossH);
+  // Mise en lumière de nuit : pierre éclairée et dôme d'or, comme sur place
+  const matInvalidesOr = matGold.clone();
+  matInvalidesOr.emissive = new THREE.Color(0xffb648);
+  const invClones = new Map([[matGold, matInvalidesOr]]);
+  invGroup.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!invClones.has(o.material) && (o.material === matParisWhite || o.material === matMonumentFacade)) {
+      const m = o.material.clone();
+      m.defines = { ...m.defines, EN_LUMIERE: '0.42' };
+      invClones.set(o.material, m);
+    }
+    o.material = invClones.get(o.material) || o.material;
+  });
   staticCityLandmarks.add(invGroup);
 
   /**
@@ -5195,10 +4400,11 @@ export function buildParisWorld(scene, osmAssets = null) {
   });
 
   // --- VRAI PARIS OPENSTREETMAP (VRAIES RUES + TOUS LES PONTS 3D + VRAIS ÎLOTS PARISIENS 1:1) ---
-  let osmWallsMat = null;
+  let osmBldg = null;
+  let facades = null;
   if (useOsmCity) {
-    const osmBldg = buildOsmBuildingsGroup(osmAssets.buildingsBuf, { matHaussLOD, matZincLOD });
-    osmWallsMat = osmBldg.matWalls;
+    facades = parseFacades(osmAssets.facadesBuf);
+    osmBldg = buildOsmBuildingsGroup(osmAssets.buildingsBuf, facades);
     worldGroup.add(osmBldg.group);
     const osmStreets = buildOsmStreetsGroup(osmAssets.streetsBuf, { matMajorRoad: matRiverRoad, matBridgeStone });
     worldGroup.add(osmStreets.group);
@@ -5614,94 +4820,35 @@ export function buildParisWorld(scene, osmAssets = null) {
       }
 
       case 'palais-royal': {
-        // Palais-Royal : galeries classiques fenestrées à toits d'ardoise + bassin central du jardin + Cour d'Honneur & Colonnes de Buren rayées !
-        [-54, 54].forEach((ox) => {
-          addLODBox(g, 14, 17, 196, ox, 8.5, -14, matMonumentFacade);
-          addMonumentGableRoof(g, 14.4, 5.2, 196, ox, 17, -14, matSlate, 'z');
-          // Galerie d'arcades côté jardin
-          for (let az = -96; az <= 68; az += 14) {
-            addLODCyl(g, 0.48, 0.55, 6.5, 7, ox + (ox > 0 ? -7.6 : 7.6), 3.25, az, matParisWhite);
-          }
-        });
-        addLODBox(g, 122, 17, 15, 0, 8.5, -106, matMonumentFacade);
-        addMonumentGableRoof(g, 122, 5.2, 15.4, 0, 17, -106, matSlate, 'x');
-        // Grand Bassin circulaire & jet d'eau au cœur du Jardin du Palais-Royal
-        addLODCyl(g, 13.5, 14.2, 1.0, 20, 0, 0.5, -22, matParisWhite);
-        addLODCyl(g, 12.2, 12.2, 0.5, 20, 0, 0.8, -22, matCanalWater);
-        addLODCyl(g, 0.4, 1.6, 4.2, 10, 0, 3.0, -22, matGlassLOD);
-        // Galerie d'Orléans & Cour d'Honneur au Sud (z = +54..+96)
-        const courFloor = new THREE.Mesh(new THREE.BoxGeometry(98, 0.28, 56), matParkPath);
-        courFloor.position.set(0, 0.18, 76);
-        courFloor.receiveShadow = true;
-        g.add(courFloor);
-        addLODBox(g, 96, 18, 16, 0, 9, 106, matMonumentFacade);
-        addMonumentGableRoof(g, 96, 5.5, 16.4, 0, 18, 106, matSlate, 'x');
-        // Colonnes de Buren (Les Deux Plateaux) : cylindres tronqués à rayures alternées noir & blanc !
-        for (let bx = -24; bx <= 24; bx += 8) {
-          for (let bz = 58; bz <= 90; bz += 8) {
-            const rings = 2 + ((Math.abs(bx + bz) * 3) % 4);
+        // Galeries : vrais bâtiments de la carte. Jardin : monuments/parcs.js. Ici, les Colonnes de Buren dans la cour d'Honneur
+        const buren = new THREE.Group();
+        buren.position.set(-580 + 549, 0, -22 + 156);
+        buren.rotation.y = -0.35;
+        for (let bx = -26; bx <= 26; bx += 5.8) {
+          for (let bz = -17; bz <= 17; bz += 5.7) {
+            const rings = 1 + ((Math.abs(Math.round(bx * 3 + bz * 5)) * 3) % 4);
             for (let r = 0; r < rings; r++) {
-              addLODCyl(g, 0.92, 0.92, 0.85, 8, bx, 0.72 + r * 0.85, bz, r % 2 === 0 ? matSlate : matParisWhite);
+              addLODCyl(buren, 0.62, 0.62, 0.72, 8, bx, 0.5 + r * 0.72, bz, r % 2 === 0 ? matSlate : matParisWhite);
             }
           }
         }
+        g.add(buren);
         break;
       }
 
       case 'hotel-de-ville': {
-        // Hôtel de Ville de Paris : grand parvis Ouest à 2 fontaines + palais néo-Renaissance à toits mansardés,
-        // crêtes dorées, grand cadran d'horloge & campanile doré (48 m) !
-        g.rotation.y = -0.35;
-        const parvis = new THREE.Mesh(new THREE.BoxGeometry(156, 0.28, 120), matParkPath);
-        parvis.position.set(-28, 0.14, 0);
-        parvis.receiveShadow = true;
-        g.add(parvis);
-        // 2 Fontaines monumentales symétriques sur le Parvis de l'Hôtel de Ville
-        [-26, 26].forEach((fz) => {
-          addLODCyl(g, 7.2, 7.8, 1.0, 16, -72, 0.5, fz, matParisWhite);
-          addLODCyl(g, 6.2, 6.2, 0.45, 16, -72, 0.85, fz, matCanalWater);
-          addLODCyl(g, 0.9, 1.5, 3.8, 10, -72, 2.7, fz, matPatinaCopper);
-          addLODCyl(g, 2.6, 1.0, 0.7, 12, -72, 3.9, fz, matPatinaCopper);
+        // Bâtiment modélisé en détail dans js/monuments/hotel-de-ville.js ; ici, les deux fontaines du parvis
+        g.rotation.y = -0.348;
+        [-33, 33].forEach((fz) => {
+          addLODCyl(g, 6.6, 6.9, 0.7, 28, -92, 0.35, fz, matParisWhite);
+          addLODCyl(g, 6.0, 6.0, 0.12, 28, -92, 0.72, fz, matCanalWater);
+          addLODCyl(g, 1.7, 1.9, 1.1, 16, -92, 0.6, fz, matParisWhite);
+          for (let i = 0; i < 9; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            const r = i === 8 ? 0 : 3.4;
+            addLODCyl(g, 0.02, 0.09, i === 8 ? 3.2 : 1.7, 5, -92 + Math.cos(a) * r, i === 8 ? 2.6 : 1.5, fz + Math.sin(a) * r, matParisWhite);
+          }
         });
-        // Corps principal Ouest & Est + 2 ailes latérales fenestrées & hauts toits pentus à crêtes dorées
-        addLODBox(g, 18, 22, 108, -22, 11, 0, matMonumentFacade);
-        addMonumentGableRoof(g, 17, 9.5, 106, -22, 22, 0, matSlate, 'z');
-        addLODBox(g, 0.8, 1.1, 104, -22, 31.8, 0, matGold);
-        addLODBox(g, 18, 22, 108, 26, 11, 0, matMonumentFacade);
-        addMonumentGableRoof(g, 17, 9.5, 106, 26, 22, 0, matSlate, 'z');
-        addLODBox(g, 0.8, 1.1, 104, 26, 31.8, 0, matGold);
-        [-45, 45].forEach((oz) => {
-          addLODBox(g, 64, 21, 18, 2, 10.5, oz, matMonumentFacade);
-          addMonumentGableRoof(g, 62, 8.8, 17, 2, 21, oz, matSlate, 'x');
-          addLODBox(g, 60, 1.0, 0.8, 2, 30.0, oz, matGold);
-        });
-        // 4 pavillons d'angle saillants à hauts toits en pavillon & épis de faîtage dorés
-        [[-23, -46], [-23, 46], [27, -46], [27, 46]].forEach(([px, pz]) => {
-          addLODBox(g, 21.5, 25, 21.5, px, 12.5, pz, matMonumentFacade);
-          addLODBox(g, 22.6, 1.6, 22.6, px, 25.0, pz, matParisWhite);
-          const pRoof = new THREE.Mesh(new THREE.ConeGeometry(14.5, 13.5, 4), matSlate);
-          pRoof.position.set(px, 32.0, pz);
-          pRoof.rotation.y = Math.PI * 0.25;
-          g.add(pRoof);
-          addLODCyl(g, 0.25, 0.8, 3.6, 6, px, 40.0, pz, matGold);
-        });
-        // Pavillon central de l'Horloge (façade Ouest) + Cadran doré + Campanile néo-Renaissance à 2 étages (48 m)
-        addLODBox(g, 23, 27, 24, -23, 13.5, 0, matParisWhite);
-        const hRoof = new THREE.Mesh(new THREE.ConeGeometry(15.2, 13, 4), matSlate);
-        hRoof.position.set(-23, 33.2, 0);
-        hRoof.rotation.y = Math.PI * 0.25;
-        g.add(hRoof);
-        // Grand cadran d'horloge doré face au parvis (-X)
-        const hdvClk = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.9, 16), matGold);
-        hdvClk.rotation.z = Math.PI * 0.5;
-        hdvClk.position.set(-34.7, 24.5, 0);
-        g.add(hdvClk);
-        // Campanile élancé à lanternon octogonal & flèche dorée
-        addLODCyl(g, 3.0, 3.6, 7.5, 8, -23, 41.2, 0, matParisWhite);
-        addLODCyl(g, 1.8, 2.4, 5.0, 8, -23, 46.8, 0, matGold);
-        const campSpire = new THREE.Mesh(new THREE.ConeGeometry(1.7, 7.2, 8), matGold);
-        campSpire.position.set(-23, 52.8, 0);
-        g.add(campSpire);
         break;
       }
 
@@ -5857,42 +5004,7 @@ export function buildParisWorld(scene, osmAssets = null) {
       }
 
       case 'grande-mosquee': {
-        // Grande Mosquée de Paris (1926) : enceinte blanche hispano-mauresque, toits pentus vert émeraude,
-        // patio à fontaine turquoise & Minaret carré ciselé de 33 m à jamour doré !
-        g.rotation.y = -0.18;
-        const gmCourt = new THREE.Mesh(new THREE.BoxGeometry(72, 0.3, 72), matParkLawn);
-        gmCourt.position.y = 0.15;
-        g.add(gmCourt);
-        // Patio central dallé & fontaine octogonale turquoise
-        const gmPatio = new THREE.Mesh(new THREE.BoxGeometry(34, 0.36, 34), matParkPath);
-        gmPatio.position.y = 0.18;
-        g.add(gmPatio);
-        addLODCyl(g, 5.2, 5.6, 1.0, 8, 0, 0.55, 0, matParisWhite);
-        addLODCyl(g, 4.3, 4.3, 0.45, 8, 0, 0.88, 0, matCanalWater);
-        // Quadrilatère blanc à galeries & toits pentus en tuiles vert émeraude
-        [[-30, 0, 12, 68, 'z'], [30, 0, 12, 68, 'z'], [0, -30, 68, 12, 'x'], [0, 30, 68, 12, 'x']].forEach(([ox, oz, w, d, axis]) => {
-          addLODBox(g, w, 10.5, d, ox, 5.25, oz, matParisWhite);
-          addMonumentGableRoof(g, w + 1.0, 3.8, d + 1.0, ox, 10.5, oz, matPatinaCopper, axis);
-        });
-        // Coupole verte de la salle de prière + Minaret carré hispano-mauresque (33 m) avec frise verte, balcon & jamour doré
-        const gmDome = new THREE.Mesh(new THREE.SphereGeometry(7.6, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), matPatinaCopper);
-        gmDome.position.set(0, 12.5, -24);
-        g.add(gmDome);
-        addLODCyl(g, 0.15, 0.55, 2.2, 8, 0, 21.2, -24, matGold);
-        addLODBox(g, 6.4, 27, 6.4, 26, 13.5, 24, matParisWhite);
-        addLODBox(g, 6.8, 2.4, 6.8, 26, 22.5, 24, matPatinaCopper);
-        addLODBox(g, 7.6, 1.5, 7.6, 26, 27.2, 24, matParisWhite);
-        addLODBox(g, 4.2, 5.2, 4.2, 26, 30.4, 24, matParisWhite);
-        const minCap = new THREE.Mesh(new THREE.ConeGeometry(3.2, 2.8, 4), matPatinaCopper);
-        minCap.position.set(26, 34.4, 24);
-        minCap.rotation.y = Math.PI * 0.25;
-        g.add(minCap);
-        // Jamour doré à 3 boules au sommet du minaret
-        [36.4, 37.5, 38.4].forEach((jy, ji) => {
-          const orb = new THREE.Mesh(new THREE.SphereGeometry(0.62 - ji * 0.14, 8, 6), matGold);
-          orb.position.set(26, jy, 24);
-          g.add(orb);
-        });
+        // Modélisée en détail dans js/monuments/grande-mosquee.js
         break;
       }
 
@@ -5976,12 +5088,9 @@ export function buildParisWorld(scene, osmAssets = null) {
       case 'jardin-des-plantes': {
         // ====================================================================
         // LE JARDIN DES PLANTES & MUSÉUM NATIONAL D'HISTOIRE NATURELLE
-        // - Grande Perspective rectangulaire à la française (palette olive/sauge
-        //   harmonisée, parterres fleuris doux, haies taillées, 2 bassins pierre)
         // - Grande Galerie de l'Évolution (Beaux-Arts, fronton, verrière 1889)
         // - Les Grandes Serres (serre voûtée XIXe + serre Art déco à gradins)
-        // - Le Labyrinthe boisé en spirale & la Gloriette de Buffon
-        // - ~185 platanes & arbres (InstancedMesh) + 20 lampadaires (InstancedMesh)
+        // - La Gloriette de Buffon & les lampadaires de l'allée centrale
         // ====================================================================
         g.rotation.y = 0.36;
 
@@ -6031,104 +5140,57 @@ export function buildParisWorld(scene, osmAssets = null) {
           return mesh;
         }
 
-        // ---- 1. GRANDE PERSPECTIVE À LA FRANÇAISE (rectangulaire, allées sablées, parterres & 2 bassins) ----
-        const jdpBase = new THREE.Mesh(new THREE.BoxGeometry(326, 0.24, 214), matJdpLawn);
-        jdpBase.position.set(6, 0.12, 0);
-        jdpBase.receiveShadow = true;
-        jdpStatic.add(jdpBase);
-
-        // Grande allée centrale sablée + 2 allées latérales parallèles + 4 allées transversales
-        const addGravelPath = (w, d, x, z) => {
-          const p = new THREE.Mesh(new THREE.BoxGeometry(w, 0.20, d), matJdpGravel);
-          p.position.set(x, 0.24, z);
-          p.receiveShadow = true;
-          jdpStatic.add(p);
-        };
-        addGravelPath(268, 16, 22, 0);        // Allée centrale de la Grande Perspective
-        addGravelPath(264, 8.5, 22, -44);     // Allée Nord (Platanes & Grandes Serres)
-        addGravelPath(264, 8.5, 22, 44);      // Allée Sud (Platanes & École de Botanique)
-        addGravelPath(12, 186, -98, 0);       // Parvis Est de la Grande Galerie de l'Évolution
-        addGravelPath(8, 102, -20, 0);        // Allée transversale Ouest
-        addGravelPath(8, 102, 56, 0);         // Allée transversale Est
-        addGravelPath(10, 186, 148, 0);       // Esplanade Place Valhubert (Est)
-
-        // 6 parterres fleuris symétriques encadrés de haies de buis taillées
-        const flowerMats = [matFlowerRose, matFlowerLav, matFlowerCream, matFlowerOchre];
-        const bedXs = [-59, 18, 96];
-        for (let bi = 0; bi < bedXs.length; bi++) {
-          const bx = bedXs[bi];
-          for (const side of [-1, 1]) {
-            const bz = side * 22;
-            const bw = 62;
-            const bd = 24;
-            // Pelouse sauge intérieure du parterre
-            const bedLawn = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.22, bd), matJdpLawnLight);
-            bedLawn.position.set(bx, 0.25, bz);
-            bedLawn.receiveShadow = true;
-            jdpStatic.add(bedLawn);
-            // Bordure basse en buis taillé sur les 4 côtés
-            addJPart(new THREE.BoxGeometry(bw + 0.8, 0.62, 0.75), matJdpHedge, bx, 0.52, bz - bd * 0.5);
-            addJPart(new THREE.BoxGeometry(bw + 0.8, 0.62, 0.75), matJdpHedge, bx, 0.52, bz + bd * 0.5);
-            addJPart(new THREE.BoxGeometry(0.75, 0.62, bd), matJdpHedge, bx - bw * 0.5, 0.52, bz);
-            addJPart(new THREE.BoxGeometry(0.75, 0.62, bd), matJdpHedge, bx + bw * 0.5, 0.52, bz);
-            // Bandes florales botaniques subtiles (3 rubans parallèles par parterre)
-            for (let fi = -1; fi <= 1; fi++) {
-              const fMat = flowerMats[(bi + Math.abs(fi) + (side > 0 ? 1 : 0)) % flowerMats.length];
-              const strip = new THREE.Mesh(new THREE.BoxGeometry(bw - 8, 0.28, 3.4), fMat);
-              strip.position.set(bx, 0.34, bz + fi * 6.4);
-              strip.receiveShadow = true;
-              jdpStatic.add(strip);
-            }
-          }
-        }
-
-        // 2 bassins d'eau ornementaux en pierre sur l'axe central de la Grande Perspective
-        [-20, 56].forEach((bx) => {
-          addJPart(new THREE.CylinderGeometry(8.8, 9.2, 0.55, 24), matJdpLimestone, bx, 0.42, 0);
-          const waterDisk = new THREE.Mesh(new THREE.CylinderGeometry(7.9, 7.9, 0.42, 24), matJdpWater);
-          waterDisk.position.set(bx, 0.56, 0);
-          waterDisk.receiveShadow = true;
-          jdpStatic.add(waterDisk);
-          // Vasque centrale sculptée en pierre
-          addJPart(new THREE.CylinderGeometry(1.1, 1.6, 1.5, 10), matJdpLimestone, bx, 1.15, 0);
-          addJPart(new THREE.CylinderGeometry(2.3, 0.9, 0.65, 12), matJdpLimestone, bx, 2.05, 0);
-        });
+        // Parterres, allées, arbres et labyrinthe : plan réel, monuments/parcs.js
+        const AXE = 93; // l'axe du jardin, dans le repère du groupe
 
         // ---- 2. GRANDE GALERIE DE L'ÉVOLUTION (extrémité Ouest, x = -132, face à l'Est) ----
-        const ggX = -132;
+        const ggX = -296;
+        addJPart(new THREE.BoxGeometry(40, 17, 90), matJdpLimestone, ggX - 37, 8.6, AXE);
+        // Corps arrière, rue Geoffroy-Saint-Hilaire : corniche, deux rangs de baies et toit d'ardoise
+        addJPart(new THREE.BoxGeometry(41.2, 0.7, 91.2), matJdpLimestone, ggX - 37, 16.9, AXE);
+        addMonumentGableRoof(jdpStatic, 40, 5.2, 90, ggX - 37, 17.2, AXE, matJdpSlate, 'z');
+        for (const [wy, wh] of [[4.6, 4.6], [11.6, 5.4]]) {
+          for (let wz = -41; wz <= 41.1; wz += 5.86) {
+            addJPart(new THREE.BoxGeometry(0.5, wh + 0.8, 3), matJdpLimestone, ggX - 57.05, wy, AXE + wz);
+            addJPart(new THREE.BoxGeometry(0.3, wh, 2.2), matJdpWindowDark, ggX - 57.25, wy, AXE + wz);
+          }
+          for (let wx = -16; wx <= 16.1; wx += 6.4) {
+            for (const c of [-1, 1]) addJPart(new THREE.BoxGeometry(2.2, wh, 0.4), matJdpWindowDark, ggX - 37 + wx, wy, AXE + c * 45.05);
+          }
+        }
         // Grand corps Beaux-Arts en pierre calcaire + perron d'entrée
-        addJPart(new THREE.BoxGeometry(36, 21.5, 94), matJdpLimestone, ggX, 10.9, 0);
-        addJPart(new THREE.BoxGeometry(6.5, 1.1, 24), matJdpLimestone, ggX + 20.5, 0.6, 0);
+        addJPart(new THREE.BoxGeometry(36, 21.5, 94), matJdpLimestone, ggX, 10.9, AXE);
+        addJPart(new THREE.BoxGeometry(6.5, 1.1, 24), matJdpLimestone, ggX + 20.5, 0.6, AXE);
         // Avant-corps central monumental avec fronton triangulaire & 6 pilastres
-        addJPart(new THREE.BoxGeometry(39.5, 24.0, 26), matJdpLimestone, ggX + 1.0, 12.1, 0);
+        addJPart(new THREE.BoxGeometry(39.5, 24.0, 26), matJdpLimestone, ggX + 1.0, 12.1, AXE);
         for (const pz of [-10.5, -6.3, -2.1, 2.1, 6.3, 10.5]) {
-          addJPart(new THREE.CylinderGeometry(0.48, 0.56, 15.5, 8), matJdpLimestone, ggX + 21.0, 12.8, pz);
+          addJPart(new THREE.CylinderGeometry(0.48, 0.56, 15.5, 8), matJdpLimestone, ggX + 21.0, 12.8, AXE + pz);
         }
         // Fronton triangulaire classique au-dessus de l'avant-corps
-        addMonumentGableRoof(jdpStatic, 39.8, 6.4, 26.5, ggX + 1.0, 24.1, 0, matJdpSlate, 'x');
+        addMonumentGableRoof(jdpStatic, 39.8, 6.4, 26.5, ggX + 1.0, 24.1, AXE, matJdpSlate, 'x');
         // Rythme de grandes baies vitrées cintrées sur la façade Est + lueur intérieure nocturne
         for (let wz = -41; wz <= 41.1; wz += 8.2) {
           if (Math.abs(wz) < 12) continue;
-          addJPart(new THREE.BoxGeometry(0.6, 11.5, 3.8), matJdpWindowDark, ggX + 18.1, 12.2, wz);
-          addJPart(new THREE.BoxGeometry(0.35, 10.6, 3.0), matJdpWarmGlow, ggX + 18.25, 12.2, wz);
+          addJPart(new THREE.BoxGeometry(0.6, 11.5, 3.8), matJdpWindowDark, ggX + 18.1, 12.2, AXE + wz);
+          addJPart(new THREE.BoxGeometry(0.35, 10.6, 3.0), matJdpWarmGlow, ggX + 18.25, 12.2, AXE + wz);
         }
         // Grandes baies de l'avant-corps central
         for (const wz of [-8.2, 0, 8.2]) {
-          addJPart(new THREE.BoxGeometry(0.6, 12.5, 4.4), matJdpWarmGlow, ggX + 20.85, 12.6, wz);
+          addJPart(new THREE.BoxGeometry(0.6, 12.5, 4.4), matJdpWarmGlow, ggX + 20.85, 12.6, AXE + wz);
         }
         // Toiture mansardée en ardoise + grande nef verrière 1889 (lueur dorée nocturne)
-        addJPart(new THREE.BoxGeometry(34.5, 3.6, 92), matJdpSlate, ggX, 23.3, 0);
+        addJPart(new THREE.BoxGeometry(34.5, 3.6, 92), matJdpSlate, ggX, 23.3, AXE);
         const naveCore = new THREE.Mesh(createArchVaultGeo(11.5, 78, 12), matJdpWarmGlow);
-        naveCore.position.set(ggX, 21.8, 0);
+        naveCore.position.set(ggX, 21.8, AXE);
         jdpStatic.add(naveCore);
         const naveGlass = new THREE.Mesh(createArchVaultGeo(13.2, 82, 14), matJdpGlass);
-        naveGlass.position.set(ggX, 21.8, 0);
+        naveGlass.position.set(ggX, 21.8, AXE);
         jdpStatic.add(naveGlass);
 
-        // ---- 3. LES GRANDES SERRES (flanc Nord-Ouest, z = -76) ----
-        // 3A. Grande Serre voûtée XIXe (Rohault de Fleury) : x = -54, z = -76
-        const s1X = -54;
-        const s1Z = -76;
+        // ---- 3. LES GRANDES SERRES (emplacement OpenStreetMap) ----
+        // 3A. Grande Serre voûtée XIXe (Rohault de Fleury)
+        const s1X = -148;
+        const s1Z = 16;
         addJPart(new THREE.BoxGeometry(38, 2.2, 18), matJdpLimestone, s1X, 1.2, s1Z);
         addJPart(new THREE.BoxGeometry(34, 8.2, 14), matJdpWarmGlow, s1X, 6.2, s1Z);
         // Silhouettes de végétation tropicale visibles à l'intérieur
@@ -6145,9 +5207,9 @@ export function buildParisWorld(scene, osmAssets = null) {
           addJPart(new THREE.BoxGeometry(0.45, 10.2, 17.8), matJdpIron, s1X + rx, 6.8, s1Z);
         }
 
-        // 3B. Grande Serre Art déco à gradins (René Berger, 1937) : x = -10, z = -76
-        const s2X = -10;
-        const s2Z = -76;
+        // 3B. Grande Serre Art déco à gradins (René Berger, 1937)
+        const s2X = -194;
+        const s2Z = 16;
         addJPart(new THREE.BoxGeometry(36, 2.2, 20), matJdpLimestone, s2X, 1.2, s2Z);
         // 3 gradins vitrés Art déco + cœur lumineux + végétation tropicale intérieure
         addJPart(new THREE.BoxGeometry(31, 9.5, 15.5), matJdpWarmGlow, s2X, 7.0, s2Z);
@@ -6165,25 +5227,15 @@ export function buildParisWorld(scene, osmAssets = null) {
           addJPart(new THREE.BoxGeometry(0.42, 9.6, 19.6), matJdpIron, s2X + rx, 6.9, s2Z);
         }
 
-        // ---- 4. LE LABYRINTHE BOISÉ EN SPIRALE & LA GLORIETTE DE BUFFON (x = -96, z = -76) ----
-        const labX = -96;
-        const labZ = -76;
-        // Colline verdoyante en 3 gradins doux + chemin sablé en spirale gravissant la butte
-        addJPart(new THREE.CylinderGeometry(20, 26, 4.4, 18), matJdpLawn, labX, 2.3, labZ);
-        addJPart(new THREE.CylinderGeometry(13.5, 19.5, 4.4, 16), matJdpLawnLight, labX, 6.5, labZ);
-        addJPart(new THREE.CylinderGeometry(8.5, 13.0, 3.8, 16), matJdpLawn, labX, 10.4, labZ);
-        const spiralPts = [];
-        for (let s = 0; s <= 24; s++) {
-          const u = s / 24;
-          const ang = u * Math.PI * 3.4;
-          const rad = THREE.MathUtils.lerp(24.5, 7.6, u);
-          spiralPts.push(new THREE.Vector3(labX + Math.cos(ang) * rad, 0.5 + u * 11.9, labZ + Math.sin(ang) * rad));
-        }
-        const spiralGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiralPts), 32, 0.95, 5, false);
-        addJPart(spiralGeo, matJdpGravel, 0, 0, 0);
+        // Petite serre basse, vers la Grande Galerie
+        addJPart(new THREE.BoxGeometry(49, 1, 12), matJdpLimestone, -279, 0.6, 15);
+        addJPart(new THREE.BoxGeometry(48, 5, 11.4), matJdpGlass, -279, 3.6, 15);
+        for (let rx = -24; rx <= 24; rx += 6) addJPart(new THREE.BoxGeometry(0.3, 5.4, 11.8), matJdpIron, -279 + rx, 3.6, 15);
 
-        // Gloriette de Buffon (kiosque circulaire en fer forgé, 1788) au sommet de la colline (y = 12,4 m)
-        const gloY = 12.4;
+        // ---- 4. LA GLORIETTE DE BUFFON, au sommet du labyrinthe ----
+        const labX = -297.6;
+        const labZ = -21.2;
+        const gloY = getParisElevation(797, 2253) - g.position.y;
         addJPart(new THREE.CylinderGeometry(5.2, 5.8, 0.85, 14), matJdpLimestone, labX, gloY + 0.42, labZ);
         addJPart(new THREE.CylinderGeometry(1.1, 1.1, 3.2, 10), matJdpWarmGlow, labX, gloY + 2.6, labZ);
         for (let ci = 0; ci < 8; ci++) {
@@ -6198,84 +5250,12 @@ export function buildParisWorld(scene, osmAssets = null) {
         mergeStaticGroupByMaterial(jdpStatic);
         g.add(jdpStatic);
 
-        // ---- 5. ~185 PLATANES & ARBRES (2 InstancedMesh) + 20 LAMPADAIRES (2 InstancedMesh) ----
-        const jdpTrees = [];
-        // Doubles allées formelles de platanes encadrant la Grande Perspective (Nord & Sud)
-        for (let tx = -86; tx <= 138; tx += 12.5) {
-          if (Math.abs(tx + 20) < 6 || Math.abs(tx - 56) < 6) continue;
-          jdpTrees.push({ x: tx, y: 0.22, z: -38.5, s: 0.96, ci: Math.abs(Math.round(tx)) % 4 });
-          jdpTrees.push({ x: tx, y: 0.22, z: -50.0, s: 0.94, ci: (Math.abs(Math.round(tx)) + 1) % 4 });
-          jdpTrees.push({ x: tx, y: 0.22, z: 38.5, s: 0.96, ci: (Math.abs(Math.round(tx)) + 2) % 4 });
-          jdpTrees.push({ x: tx, y: 0.22, z: 50.0, s: 0.94, ci: (Math.abs(Math.round(tx)) + 3) % 4 });
-        }
-        // Couronne boisée sur les pentes du Labyrinthe
-        for (let k = 0; k < 18; k++) {
-          const a = (k / 18) * Math.PI * 2;
-          const r = 14 + (k % 3) * 4.5;
-          const ty = r > 18 ? 3.8 : 7.5;
-          jdpTrees.push({ x: labX + Math.cos(a) * r, y: ty, z: labZ + Math.sin(a) * r, s: 0.72 + (k % 3) * 0.12, ci: k % 5 });
-        }
-        // Bosquets périphériques (côté Ménagerie Nord-Est & École de Botanique Sud)
-        let jSeed = 1635;
-        const jRand = () => {
-          jSeed = (jSeed * 1664525 + 1013904223) >>> 0;
-          return jSeed / 4294967296;
-        };
-        let jTries = 0;
-        while (jdpTrees.length < 186 && jTries < 1200) {
-          jTries++;
-          const tx = -92 + jRand() * 246;
-          const tz = (jRand() < 0.5 ? -1 : 1) * (58 + jRand() * 42);
-          // Garde les Grandes Serres et le Labyrinthe dégagés
-          if (tz < -52 && tx > -126 && tx < 16) continue;
-          if (Math.abs(tx - 148) < 9) continue;
-          jdpTrees.push({ x: tx, y: 0.22, z: tz, s: 0.78 + jRand() * 0.58, ci: Math.floor(jRand() * 5) });
-        }
-
-        const jTrunkGeo = new THREE.CylinderGeometry(0.22, 0.36, 3.8, 6);
-        jTrunkGeo.translate(0, 1.9, 0);
-        const jCrownGeo = new THREE.DodecahedronGeometry(3.1, 1);
-        jCrownGeo.scale(1.0, 1.12, 1.0);
-        jCrownGeo.translate(0, 5.9, 0);
-        const matJTrunk = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.92, metalness: 0.02 });
-        const matJCrown = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.02 });
-        const jTreePal = [
-          new THREE.Color(0x465e35),
-          new THREE.Color(0x536b3d),
-          new THREE.Color(0x3c522f),
-          new THREE.Color(0x637645),
-          new THREE.Color(0x5a693b),
-        ];
-
-        const jtCount = jdpTrees.length;
-        const jtTrunks = new THREE.InstancedMesh(jTrunkGeo, matJTrunk, jtCount);
-        jtTrunks.castShadow = true;
-        jtTrunks.receiveShadow = true;
-        const jtCrowns = new THREE.InstancedMesh(jCrownGeo, matJCrown, jtCount);
-        jtCrowns.castShadow = true;
-        jtCrowns.receiveShadow = true;
-
         const jDummy = new THREE.Object3D();
-        for (let i = 0; i < jtCount; i++) {
-          const t = jdpTrees[i];
-          jDummy.position.set(t.x, t.y, t.z);
-          jDummy.rotation.set(0, i * 1.13, 0);
-          jDummy.scale.set(t.s, t.s * (0.94 + (i % 3) * 0.06), t.s);
-          jDummy.updateMatrix();
-          jtTrunks.setMatrixAt(i, jDummy.matrix);
-          jtCrowns.setMatrixAt(i, jDummy.matrix);
-          jtCrowns.setColorAt(i, jTreePal[t.ci % jTreePal.length]);
-        }
-        jtTrunks.instanceMatrix.needsUpdate = true;
-        jtCrowns.instanceMatrix.needsUpdate = true;
-        if (jtCrowns.instanceColor) jtCrowns.instanceColor.needsUpdate = true;
-        g.add(jtTrunks, jtCrowns);
-
         // 20 lampadaires parisiens le long de la Grande Perspective & des bassins
         const jdpLanterns = [];
-        for (let lx = -90; lx <= 135; lx += 25) {
-          jdpLanterns.push({ x: lx, z: -9.2 });
-          jdpLanterns.push({ x: lx, z: 9.2 });
+        for (let lx = -255; lx <= 230; lx += 40) {
+          jdpLanterns.push({ x: lx, z: AXE - 9.2 });
+          jdpLanterns.push({ x: lx, z: AXE + 9.2 });
         }
         const jlPostGeo = new THREE.CylinderGeometry(0.08, 0.16, 4.0, 6);
         jlPostGeo.translate(0, 2.0, 0);
@@ -6306,43 +5286,11 @@ export function buildParisWorld(scene, osmAssets = null) {
         break;
       }
 
-      case 'parc-monceau': {
-        // La Naumachie (bassin ovale + colonnade corinthienne semi-circulaire reliée par son entablement antique) & Rotonde de Chartres
-        const naumWater = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, 0.45, 24), matCanalWater);
-        naumWater.scale.set(1.25, 1, 0.8);
-        naumWater.position.set(22, 0.35, -34);
-        g.add(naumWater);
-        let prevX = null;
-        let prevZ = null;
-        for (let i = 0; i < 11; i++) {
-          const a = Math.PI * 0.1 + (i / 10) * Math.PI * 0.85;
-          const cx = 22 + Math.cos(a) * 28;
-          const cz = -34 - Math.sin(a) * 19;
-          addLODCyl(g, 0.58, 0.68, 9.5, 8, cx, 4.9, cz, matParisWhite);
-          if (prevX !== null) {
-            const dx = cx - prevX;
-            const dz = cz - prevZ;
-            const segL = Math.hypot(dx, dz) + 0.5;
-            const beam = new THREE.Mesh(new THREE.BoxGeometry(segL, 1.35, 1.5), matParisWhite);
-            beam.position.set((cx + prevX) * 0.5, 10.1, (cz + prevZ) * 0.5);
-            beam.rotation.y = -Math.atan2(dz, dx);
-            g.add(beam);
-          }
-          prevX = cx;
-          prevZ = cz;
-        }
-        // Rotonde de Chartres (Claude-Nicolas Ledoux) à colonnade périphérique à l'entrée Nord du parc
-        addLODCyl(g, 8.2, 8.6, 12.5, 16, 6, 6.25, -92, matMonumentFacade);
-        for (let ri = 0; ri < 12; ri++) {
-          const ra = (ri / 12) * Math.PI * 2;
-          addLODCyl(g, 0.42, 0.48, 11.2, 7, 6 + Math.cos(ra) * 9.8, 5.6, -92 + Math.sin(ra) * 9.8, matParisWhite);
-        }
-        addLODCyl(g, 10.4, 10.4, 1.4, 16, 6, 12.0, -92, matParisWhite);
-        const rotDome = new THREE.Mesh(new THREE.SphereGeometry(8.8, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), matSlate);
-        rotDome.position.set(6, 12.6, -92);
-        g.add(rotDome);
-        break;
-      }
+      case 'bois-de-boulogne':
+      case 'bois-de-vincennes':
+      case 'chateau-de-vincennes':
+      case 'parc-monceau':
+        break; // modélisés dans monuments/parcs.js, bois-reperes.js et parc-monceau.js
 
       case 'sorbonne': {
         // La Sorbonne & Chapelle baroque Sainte-Ursule (Jacques Lemercier, 1642 — coupole côtelée 46 m & fronton)
@@ -6747,8 +5695,7 @@ export function buildParisWorld(scene, osmAssets = null) {
         // ====================================================================
         // PARC DE LA VILLETTE HD : La Géode (facettée miroir 36 m), Cité des
         // Sciences & 3 Serres bioclimatiques, Grande Halle Baltard, Philharmonie
-        // de Paris (Jean Nouvel), Canal de l'Ourcq + passerelles, 7 Folies
-        // sculpturales rouge vif de Tschumi, ~220 arbres & 24 lanternes
+        // de Paris (Jean Nouvel), Folies rouge vif de Tschumi
         // ====================================================================
         const vilStatic = new THREE.Group();
         vilStatic.name = 'ParcVilletteStatic';
@@ -6795,7 +5742,8 @@ export function buildParisWorld(scene, osmAssets = null) {
           metalness: 0.10,
         });
 
-        function addVPart(geo, mat, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0, sx = 1, sy = 1, sz = 1, parent = vilStatic) {
+        let blocCourant = vilStatic;
+        function addVPart(geo, mat, x, y, z, rx0 = 0, ry0 = 0, rz0 = 0, sx = 1, sy = 1, sz = 1, parent = blocCourant) {
           const mesh = new THREE.Mesh(geo, mat);
           mesh.position.set(x, y, z);
           if (rx0 || ry0 || rz0) mesh.rotation.set(rx0, ry0, rz0);
@@ -6806,74 +5754,37 @@ export function buildParisWorld(scene, osmAssets = null) {
           return mesh;
         }
 
-        // ---- 1. PAYSAGISME : PRAIRIES VERTES, PRAIRIE DU CERCLE & ALLÉES COURBES ----
-        const baseLawn = new THREE.Mesh(new THREE.BoxGeometry(312, 0.24, 276), matVilMeadow);
-        baseLawn.position.set(10, 0.12, 22);
-        baseLawn.receiveShadow = true;
-        vilStatic.add(baseLawn);
-
-        // Prairie du Cercle (grande pelouse circulaire ensoleillée au Sud du Canal)
-        const prairieCircle = new THREE.Mesh(new THREE.CylinderGeometry(42, 43, 0.26, 36), matVilPrairie);
-        prairieCircle.position.set(10, 0.20, 108);
-        prairieCircle.receiveShadow = true;
-        vilStatic.add(prairieCircle);
-
-        // Pelouse Est & Ouest plus claires
-        const prairieW = new THREE.Mesh(new THREE.CylinderGeometry(28, 29, 0.22, 28), matVilPrairie);
-        prairieW.position.set(-88, 0.18, 6);
-        prairieW.receiveShadow = true;
-        vilStatic.add(prairieW);
-
-        // Allée circulaire autour de la Prairie du Cercle + Promenade Cinématique sinueuse
-        const circlePathGeo = new THREE.RingGeometry(42.5, 47.0, 40);
-        circlePathGeo.rotateX(-Math.PI * 0.5);
-        const circlePath = new THREE.Mesh(circlePathGeo, matVilPath);
-        circlePath.position.set(10, 0.30, 108);
-        circlePath.receiveShadow = true;
-        vilStatic.add(circlePath);
-
-        // Parvis minéral autour de La Géode et de la Cité des Sciences
-        const geodePlaza = new THREE.Mesh(new THREE.BoxGeometry(116, 0.22, 74), matVilPath);
-        geodePlaza.position.set(0, 0.22, -6);
-        geodePlaza.receiveShadow = true;
-        vilStatic.add(geodePlaza);
-
-        // Allée nord-sud Galerie de la Villette (axe historique de Bernard Tschumi)
-        const axisPath = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.20, 260), matVilPath);
-        axisPath.position.set(-44, 0.26, 22);
-        axisPath.receiveShadow = true;
-        vilStatic.add(axisPath);
+        // Prairies, allées, canal et arbres : plan réel (monuments/parcs.js) et carte de la ville.
+        // Ici, les bâtiments, chacun à son emplacement OpenStreetMap.
+        const TRAME = 0.6435;
+        const blocV = (wx, wz, rot, ...echelle) => {
+          const b = new THREE.Group();
+          b.position.set(wx - g.position.x, 0, wz - g.position.z);
+          b.rotation.y = rot;
+          b.scale.set(...(echelle.length ? echelle : [1, 1, 1]));
+          vilStatic.add(b);
+          return b;
+        };
 
         // ---- 2. LA GÉODE (Ø 36 m, sphère géodésique miroir facettée + bassin miroir) ----
-        const geoPool = new THREE.Mesh(new THREE.CylinderGeometry(28.5, 29.0, 0.38, 36), matVilWater);
-        geoPool.position.set(0, 0.28, 0);
-        geoPool.receiveShadow = true;
-        vilStatic.add(geoPool);
-        // Margelle en granit clair + anneau lumineux rasant l'eau
-        addVPart(new THREE.TorusGeometry(28.9, 0.55, 6, 36), matVilQuay, 0, 0.52, 0, Math.PI * 0.5, 0, 0);
-        addVPart(new THREE.TorusGeometry(27.8, 0.18, 6, 36), matVilletteGeodeRim, 0, 0.50, 0, Math.PI * 0.5, 0, 0);
+        blocCourant = blocV(3193, -3466, TRAME);
+        addVPart(new THREE.TorusGeometry(20.5, 0.14, 6, 36), matVilletteGeodeRim, 0, 0.42, 0, Math.PI * 0.5, 0, 0);
         // Socle immergé & passerelle d'accès vitrée vers la Cité des Sciences
         addVPart(new THREE.CylinderGeometry(8.5, 10.5, 2.2, 16), matVilSteelDark, 0, 1.1, 0);
         addVPart(new THREE.BoxGeometry(6.8, 0.55, 24), matVilQuay, 0, 1.4, -22);
         addVPart(new THREE.BoxGeometry(7.0, 1.0, 0.14), matVilSteelDark, -3.3, 2.0, -22, 0, Math.PI * 0.5, 0);
         // Sphère géodésique facettée en acier inoxydable poli miroir (IcosahedronGeometry(18, 2), flatShading)
         const geodeSphere = new THREE.Mesh(new THREE.IcosahedronGeometry(18, 2), matGeodeMirror);
-        geodeSphere.position.set(0, 18.4, 0);
+        geodeSphere.position.set(3193 - g.position.x, 18.4, -3466 - g.position.z);
         geodeSphere.castShadow = true;
         geodeSphere.receiveShadow = true;
         // Ajoutée directement à g pour garantir flatShading intact hors fusion non-indexed
         g.add(geodeSphere);
 
         // ---- 3. CITÉ DES SCIENCES ET DE L'INDUSTRIE + 3 SERRES BIOCLIMATIQUES + DOUVES ----
-        // Douves en eau ceinturant le bâtiment
-        const moat = new THREE.Mesh(new THREE.BoxGeometry(156, 0.30, 68), matVilWater);
-        moat.position.set(0, 0.24, -68);
-        moat.receiveShadow = true;
-        vilStatic.add(moat);
-        // 3 passerelles piétonnes franchissant la douve Sud
-        [-38, 0, 38].forEach((bx) => {
-          addVPart(new THREE.BoxGeometry(6.4, 0.5, 14), matVilQuay, bx, 0.85, -34);
-        });
+        blocCourant = new THREE.Group();
+        blocCourant.position.z = 70;
+        blocV(3143, -3590, TRAME, 2.02, 1.12, 2.2).add(blocCourant);
         // Volume principal haute technologie (acier brossé + verre bleu + trame de meneaux)
         addVPart(new THREE.BoxGeometry(138, 30, 48), matVilSteel, 0, 15.2, -70);
         addVPart(new THREE.BoxGeometry(139.2, 21, 45), matVilGlassBlue, 0, 16.5, -70);
@@ -6908,44 +5819,10 @@ export function buildParisWorld(scene, osmAssets = null) {
           }
         });
 
-        // ---- 4. CANAL DE L'OURCQ, QUAIS EN PIERRE & 2 PASSERELLES PIÉTONNES ----
-        const ourcq = new THREE.Mesh(new THREE.BoxGeometry(316, 0.34, 26), matVilWater);
-        ourcq.position.set(10, 0.28, 48);
-        ourcq.receiveShadow = true;
-        vilStatic.add(ourcq);
-        // Quais en pierre de taille sur les rives Nord & Sud du canal
-        for (const qz of [33.5, 62.5]) {
-          addVPart(new THREE.BoxGeometry(316, 0.72, 3.2), matVilQuay, 10, 0.42, qz);
-        }
-        // 2 Passerelles piétonnes blanches & acier enjambant le Canal de l'Ourcq
-        [-44, 34].forEach((px) => {
-          const pSteps = 10;
-          for (let s = 0; s < pSteps; s++) {
-            const u0 = s / pSteps;
-            const u1 = (s + 1) / pSteps;
-            const z0 = THREE.MathUtils.lerp(31, 65, u0);
-            const z1 = THREE.MathUtils.lerp(31, 65, u1);
-            const y0 = 0.78 + Math.sin(u0 * Math.PI) * 3.6;
-            const y1 = 0.78 + Math.sin(u1 * Math.PI) * 3.6;
-            const segL = Math.hypot(z1 - z0, y1 - y0) + 0.15;
-            const pitch = -Math.atan2(y1 - y0, z1 - z0);
-            addVPart(new THREE.BoxGeometry(4.4, 0.42, segL), matVilWhite, px, (y0 + y1) * 0.5, (z0 + z1) * 0.5, pitch, 0, 0);
-          }
-          // 2 arcs tubulaires métalliques blancs de part et d'autre de la passerelle
-          for (const ox of [-2.15, 2.15]) {
-            const arcPts = [];
-            for (let k = 0; k <= 10; k++) {
-              const u = k / 10;
-              arcPts.push(new THREE.Vector3(px + ox, 1.35 + Math.sin(u * Math.PI) * 4.8, THREE.MathUtils.lerp(31.5, 64.5, u)));
-            }
-            const arcGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arcPts), 14, 0.22, 6, false);
-            addVPart(arcGeo, matVilWhite, 0, 0, 0);
-          }
-        });
-
         // ---- 5. GRANDE HALLE DE LA VILLETTE (architecture Baltard fonte & verre, Sud-Ouest) ----
-        const ghX = -82;
-        const ghZ = 112;
+        blocCourant = blocV(3352, -3059, -0.925, 2.75, 1.2, 2.2);
+        const ghX = 0;
+        const ghZ = 0;
         const ghW = 86;
         const ghD = 38;
         // Socle minéral + noyau lumineux doré intérieur (rayonne à travers la nef vitrée le soir)
@@ -6967,9 +5844,7 @@ export function buildParisWorld(scene, osmAssets = null) {
         addVPart(new THREE.BoxGeometry(ghW - 6, 0.65, 8.8), matVilSteelDark, ghX, 20.6, ghZ);
 
         // ---- 6. PHILHARMONIE DE PARIS (Jean Nouvel, 2015 — volume facetté aluminium & ardoise) ----
-        const phil = new THREE.Group();
-        phil.position.set(100, 0, 108);
-        phil.rotation.y = -0.32;
+        const phil = blocV(3597, -3163, -1.43, 2.15, 1.15, 1.9);
         // Socle vitré translucide & foyer lumineux panoramique
         addVPart(new THREE.BoxGeometry(66, 9.5, 48), matVilletteWarmGlow, 0, 5.0, 0, 0, 0, 0, 1, 1, 1, phil);
         addVPart(new THREE.BoxGeometry(68, 9.8, 50), matVilGlassTrans, 0, 5.1, 0, 0, 0, 0, 1, 1, 1, phil);
@@ -6984,18 +5859,13 @@ export function buildParisWorld(scene, osmAssets = null) {
         addVPart(new THREE.BoxGeometry(4.5, 24, 14), matVilPhilSlate, 22, 31.0, -10, 0, 0.25, -0.14, 1, 1, 1, phil);
         // Rampe promenade oblique gravissant la façade vers le belvédère
         addVPart(new THREE.BoxGeometry(44, 1.4, 5.5), matVilPhilAlu, -8, 16.0, 24.5, 0, 0.08, 0.32, 1, 1, 1, phil);
-        vilStatic.add(phil);
 
-        // ---- 7. 7 FOLIES SCULPTURALES ROUGE VIF DE BERNARD TSCHUMI (cadres ouverts, porte-à-faux, rampes) ----
+        // ---- 7. LES FOLIES ROUGE VIF DE BERNARD TSCHUMI, aux points de leur trame réelle ----
+        blocCourant = vilStatic;
         const folieCoords = [
-          [-76, 20, 0.0],
-          [-16, 22, Math.PI * 0.5],
-          [76, 18, Math.PI],
-          [128, 22, -Math.PI * 0.5],
-          [-26, 76, 0.0],
-          [52, 74, Math.PI * 0.5],
-          [14, 138, Math.PI],
-        ];
+          [3294, -3033], [3412, -3280], [3483, -3180], [3317, -3202], [3247, -3298], [3140, -3211], [3222, -3132], [3343, -3366],
+          [2938, -3513], [3006, -3417], [3174, -3393], [2956, -3679], [3582, -3252], [3078, -3319], [3438, -3442], [3365, -3539], [3391, -3108],
+        ].map(([x, z], n) => [x - g.position.x, z - g.position.z, TRAME + (n % 4) * Math.PI * 0.5]);
         for (const [fx, fz, frot] of folieCoords) {
           const fg = new THREE.Group();
           fg.position.set(fx, 0.25, fz);
@@ -7024,118 +5894,6 @@ export function buildParisWorld(scene, osmAssets = null) {
         mergeStaticGroupByMaterial(vilStatic);
         g.add(vilStatic);
 
-        // ---- 8. ~220 ARBRES VARIÉS (2 InstancedMesh) + 24 LANTERNES DE PARC (2 InstancedMesh) ----
-        const vilTrees = [];
-        // Doubles alignements de platanes le long des quais Nord & Sud du Canal de l'Ourcq
-        for (let tx = -132; tx <= 152; tx += 13.5) {
-          if (Math.abs(tx + 44) < 6 || Math.abs(tx - 34) < 6) continue; // Passage des 2 passerelles
-          vilTrees.push({ x: tx, z: 29.0, s: 0.92 + ((Math.abs(tx) * 7) % 10) * 0.035, ci: Math.abs(Math.round(tx)) % 4 });
-          vilTrees.push({ x: tx, z: 66.5, s: 0.92 + ((Math.abs(tx) * 11) % 10) * 0.035, ci: (Math.abs(Math.round(tx)) + 1) % 4 });
-        }
-
-        // Bosquets d'arbres variés encadrant les pelouses, la Grande Halle et la Philharmonie
-        let vSeed = 1986;
-        const vRand = () => {
-          vSeed = (vSeed * 1664525 + 1013904223) >>> 0;
-          return vSeed / 4294967296;
-        };
-        let vTries = 0;
-        while (vilTrees.length < 224 && vTries < 1600) {
-          vTries++;
-          const tx = -138 + vRand() * 296;
-          const tz = -106 + vRand() * 256;
-          // Exclusions strictes : eau du canal, bassin Géode, Cité/douves, Grande Halle, Philharmonie, Prairie du Cercle, Folies
-          if (tz > 24 && tz < 71) continue;
-          if (Math.hypot(tx, tz) < 35) continue;
-          if (tx > -84 && tx < 84 && tz > -106 && tz < -24) continue;
-          if (tx > -130 && tx < -34 && tz > 86 && tz < 138) continue;
-          if (tx > 58 && tx < 142 && tz > 74 && tz < 142) continue;
-          if (Math.hypot(tx - 10, tz - 108) < 47) continue;
-          if (Math.abs(tx + 44) < 7.5) continue;
-          let nearFolie = false;
-          for (const [fx, fz] of folieCoords) {
-            if (Math.hypot(tx - fx, tz - fz) < 11.5) { nearFolie = true; break; }
-          }
-          if (nearFolie) continue;
-          vilTrees.push({ x: tx, z: tz, s: 0.80 + vRand() * 0.65, ci: Math.floor(vRand() * 5) });
-        }
-
-        const vTrunkGeo = new THREE.CylinderGeometry(0.22, 0.38, 3.8, 6);
-        vTrunkGeo.translate(0, 1.9, 0);
-        const vCrownGeo = new THREE.DodecahedronGeometry(3.2, 1);
-        vCrownGeo.scale(1.0, 1.15, 1.0);
-        vCrownGeo.translate(0, 6.0, 0);
-        const matVTrunk = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.92, metalness: 0.02 });
-        const matVCrown = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.02 });
-        const vTreePal = [
-          new THREE.Color(0x465e35),
-          new THREE.Color(0x536b3d),
-          new THREE.Color(0x3c522f),
-          new THREE.Color(0x637645),
-          new THREE.Color(0x5a693b),
-        ];
-
-        const vtCount = vilTrees.length;
-        const vtTrunks = new THREE.InstancedMesh(vTrunkGeo, matVTrunk, vtCount);
-        vtTrunks.castShadow = true;
-        vtTrunks.receiveShadow = true;
-        const vtCrowns = new THREE.InstancedMesh(vCrownGeo, matVCrown, vtCount);
-        vtCrowns.castShadow = true;
-        vtCrowns.receiveShadow = true;
-
-        const vDummy = new THREE.Object3D();
-        for (let i = 0; i < vtCount; i++) {
-          const t = vilTrees[i];
-          vDummy.position.set(t.x, 0.22, t.z);
-          vDummy.rotation.set(0, i * 1.17, 0);
-          vDummy.scale.set(t.s, t.s * (0.92 + (i % 3) * 0.08), t.s);
-          vDummy.updateMatrix();
-          vtTrunks.setMatrixAt(i, vDummy.matrix);
-          vtCrowns.setMatrixAt(i, vDummy.matrix);
-          vtCrowns.setColorAt(i, vTreePal[t.ci % vTreePal.length]);
-        }
-        vtTrunks.instanceMatrix.needsUpdate = true;
-        vtCrowns.instanceMatrix.needsUpdate = true;
-        if (vtCrowns.instanceColor) vtCrowns.instanceColor.needsUpdate = true;
-        g.add(vtTrunks, vtCrowns);
-
-        // 24 lanternes contemporaines de parc le long du Canal de l'Ourcq & Prairie du Cercle
-        const vilLanterns = [];
-        for (let lx = -115; lx <= 135; lx += 31.25) {
-          vilLanterns.push({ x: lx, z: 33.2 });
-          vilLanterns.push({ x: lx, z: 62.8 });
-        }
-        for (let k = 0; k < 8; k++) {
-          const a = (k / 8) * Math.PI * 2;
-          vilLanterns.push({ x: 10 + Math.cos(a) * 46.2, z: 108 + Math.sin(a) * 46.2 });
-        }
-
-        const vlPostGeo = new THREE.CylinderGeometry(0.08, 0.14, 4.4, 6);
-        vlPostGeo.translate(0, 2.2, 0);
-        const vlGlobeGeo = new THREE.SphereGeometry(0.32, 8, 6);
-        vlGlobeGeo.translate(0, 4.65, 0);
-        matVilletteLanternGlobe = new THREE.MeshStandardMaterial({
-          color: 0xfff5dc,
-          emissive: new THREE.Color(0xffb44c),
-          emissiveIntensity: 0.22,
-          roughness: 0.24,
-          metalness: 0.04,
-        });
-
-        const vlCount = vilLanterns.length;
-        const vlPosts = new THREE.InstancedMesh(vlPostGeo, matVilSteelDark, vlCount);
-        const vlGlobes = new THREE.InstancedMesh(vlGlobeGeo, matVilletteLanternGlobe, vlCount);
-        for (let i = 0; i < vlCount; i++) {
-          vDummy.position.set(vilLanterns[i].x, 0.28, vilLanterns[i].z);
-          vDummy.rotation.set(0, 0, 0);
-          vDummy.scale.set(1, 1, 1);
-          vDummy.updateMatrix();
-          vlPosts.setMatrixAt(i, vDummy.matrix);
-          vlGlobes.setMatrixAt(i, vDummy.matrix);
-        }
-        vlPosts.instanceMatrix.needsUpdate = true;
-        vlGlobes.instanceMatrix.needsUpdate = true;
-        g.add(vlPosts, vlGlobes);
         break;
       }
 
@@ -7225,204 +5983,8 @@ export function buildParisWorld(scene, osmAssets = null) {
         break;
       }
 
-      case 'pere-lachaise': {
-        // Cimetière du Père-Lachaise : Crématorium néo-byzantin à coupole de cuivre, Chapelle, mur d'enceinte,
-        // allées pavées, ~400 chapelles funéraires, tombeaux, obélisques & cyprès élancés (4 InstancedMesh = 4 DC !)
-        const plCourt = new THREE.Mesh(new THREE.BoxGeometry(66, 0.35, 66), matParkPath);
-        plCourt.position.y = 0.16;
-        g.add(plCourt);
-        addLODBox(g, 34, 13, 34, 0, 6.5, 0, matMonumentFacade);
-        addLODCyl(g, 10.5, 11.2, 8, 16, 0, 16.5, 0, matParisWhite);
-        const plDome = new THREE.Mesh(new THREE.SphereGeometry(10.4, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), matPatinaCopper);
-        plDome.position.set(0, 20.5, 0);
-        g.add(plDome);
-        addLODCyl(g, 0.4, 1.4, 3.8, 8, 0, 32.0, 0, matGold);
-        // 2 ailes d'arcades du Columbarium
-        [-24, 24].forEach((cx) => {
-          addLODBox(g, 10, 9.5, 48, cx, 4.75, 4, matLimestone);
-          addMonumentGableRoof(g, 10.4, 3.0, 48, cx, 9.5, 4, matSlate, 'z');
-        });
-
-        // Chapelle du Père-Lachaise (néoclassique à fronton & croix, côté Ouest)
-        addLODBox(g, 14, 9.5, 18, -78, 4.75, 0, matParisWhite);
-        addMonumentGableRoof(g, 14.6, 3.6, 18.4, -78, 9.5, 0, matSlate, 'z');
-
-        // Allée circulaire intérieure & 2 allées diagonales pavées structurant les divisions
-        const ringPathGeo = new THREE.RingGeometry(118, 124, 36);
-        ringPathGeo.rotateX(-Math.PI * 0.5);
-        const ringPath = new THREE.Mesh(ringPathGeo, matParkPath);
-        ringPath.scale.set(1.12, 1, 0.96);
-        ringPath.position.y = 0.28;
-        g.add(ringPath);
-
-        [-Math.PI * 0.25, Math.PI * 0.25].forEach((ang) => {
-          const diag = new THREE.Mesh(new THREE.BoxGeometry(370, 0.24, 4.0), matParkPath);
-          diag.rotation.y = ang;
-          diag.position.y = 0.26;
-          g.add(diag);
-        });
-
-        // Mur d'enceinte en pierre ceinturant le cimetière + Portail monumental côté Boulevard de Ménilmontant (Ouest)
-        const wallSegs = 32;
-        const wallRx = 238;
-        const wallRz = 208;
-        for (let wi = 0; wi < wallSegs; wi++) {
-          const a0 = (wi / wallSegs) * Math.PI * 2;
-          const a1 = ((wi + 1) / wallSegs) * Math.PI * 2;
-          const x0 = Math.cos(a0) * wallRx;
-          const z0 = Math.sin(a0) * wallRz;
-          const x1 = Math.cos(a1) * wallRx;
-          const z1 = Math.sin(a1) * wallRz;
-          // Laisse l'ouverture pour le grand portail Ouest
-          if (Math.abs(a0 - Math.PI) < 0.12) continue;
-          const segLen = Math.hypot(x1 - x0, z1 - z0);
-          const wall = new THREE.Mesh(new THREE.BoxGeometry(segLen + 0.6, 3.4, 0.9), matLimestone);
-          wall.position.set((x0 + x1) * 0.5, 1.7, (z0 + z1) * 0.5);
-          wall.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
-          g.add(wall);
-        }
-        // Grand portail néoclassique Ouest (2 pavillons + grilles)
-        [-11, 11].forEach((gz) => {
-          addLODBox(g, 5.5, 6.2, 5.5, -wallRx + 2, 3.1, gz, matParisWhite);
-        });
-        addLODBox(g, 1.2, 4.2, 16, -wallRx + 2, 2.1, 0, matSlate);
-
-        // --- PEUPLEMENT DU CIMETIÈRE : CHAPELLES FUNÉRAIRES, TOMBES, OBÉLISQUES & CYPRÈS (4 DRAW CALLS) ---
-        const chapels = [];
-        const tombs = [];
-        const obelisks = [];
-        const cypresses = [];
-
-        let seed = 1804;
-        const rnd = () => {
-          seed = (seed * 1664525 + 1013904223) >>> 0;
-          return (seed & 0xffff) / 0xffff;
-        };
-
-        // Grille organique dense de divisions couvrant tout l'ovale du Père-Lachaise
-        for (let gx = -212; gx <= 212; gx += 12.5) {
-          for (let gz = -182; gz <= 182; gz += 11.5) {
-            const normR = (gx * gx) / (218 * 218) + (gz * gz) / (188 * 188);
-            if (normR > 0.92) continue;
-            // Exclure le Columbarium central, la Chapelle Ouest et les allées principales/diagonales/anneau
-            if (Math.abs(gx) < 42 && Math.abs(gz) < 42) continue;
-            if (Math.hypot(gx + 78, gz) < 18) continue;
-            if (Math.abs(gx) < 7.5 || Math.abs(gz) < 7.5) continue;
-            if (Math.abs(gx - gz) < 8.5 || Math.abs(gx + gz) < 8.5) continue;
-            const ringDist = Math.hypot(gx / 1.12, gz / 0.96);
-            if (Math.abs(ringDist - 121) < 8.5) continue;
-
-            const jx = gx + (rnd() - 0.5) * 3.8;
-            const jz = gz + (rnd() - 0.5) * 3.4;
-            const pick = rnd();
-
-            if (pick < 0.34) {
-              // Chapelle funéraire familiale en pierre (néogothique / néoclassique)
-              chapels.push({ x: jx, z: jz, rotY: (Math.floor(rnd() * 4)) * (Math.PI * 0.5), s: 0.85 + rnd() * 0.42 });
-            } else if (pick < 0.86) {
-              // Tombeau / dalle en granit ou marbre + stèle
-              tombs.push({ x: jx, z: jz, rotY: (Math.floor(rnd() * 4)) * (Math.PI * 0.5), s: 0.8 + rnd() * 0.45, tone: rnd() });
-            } else if (pick < 0.93) {
-              // Obélisque ou monument funéraire remarquable
-              obelisks.push({ x: jx, z: jz, s: 0.85 + rnd() * 0.5 });
-            } else {
-              // Grand cyprès élancé vert sombre
-              cypresses.push({ x: jx, z: jz, s: 0.85 + rnd() * 0.55 });
-            }
-          }
-        }
-
-        // Cyprès supplémentaires bordant l'anneau et les allées principales
-        for (let ci = 0; ci < 36; ci++) {
-          const a = (ci / 36) * Math.PI * 2;
-          const cx = Math.cos(a) * 134 * 1.12;
-          const cz = Math.sin(a) * 134 * 0.96;
-          if (Math.abs(cx) > 10 && Math.abs(cz) > 10) {
-            cypresses.push({ x: cx, z: cz, s: 1.05 + (ci % 3) * 0.18 });
-          }
-        }
-
-        const dummyPL = new THREE.Object3D();
-        const colPL = new THREE.Color();
-
-        // 1. Chapelles funéraires (InstancedMesh)
-        if (chapels.length > 0) {
-          const chapelMat = new THREE.MeshStandardMaterial({ color: 0xd2cdc2, roughness: 0.88 });
-          const chapelInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.7, 3.8, 3.6), chapelMat, chapels.length);
-          const chapelRoofMat = new THREE.MeshStandardMaterial({ color: 0x676d75, roughness: 0.82 });
-          const chapelRoofInst = new THREE.InstancedMesh(new THREE.ConeGeometry(2.35, 1.5, 4), chapelRoofMat, chapels.length);
-          chapels.forEach((c, idx) => {
-            dummyPL.position.set(c.x, 1.9 * c.s, c.z);
-            dummyPL.rotation.set(0, c.rotY, 0);
-            dummyPL.scale.set(c.s, c.s, c.s);
-            dummyPL.updateMatrix();
-            chapelInst.setMatrixAt(idx, dummyPL.matrix);
-            const shade = 0.82 + (idx % 5) * 0.05;
-            chapelInst.setColorAt(idx, colPL.setRGB(shade, shade * 0.98, shade * 0.94));
-
-            dummyPL.position.set(c.x, (3.8 + 0.72) * c.s, c.z);
-            dummyPL.rotation.set(0, c.rotY + Math.PI * 0.25, 0);
-            dummyPL.updateMatrix();
-            chapelRoofInst.setMatrixAt(idx, dummyPL.matrix);
-          });
-          chapelInst.instanceMatrix.needsUpdate = true;
-          if (chapelInst.instanceColor) chapelInst.instanceColor.needsUpdate = true;
-          chapelRoofInst.instanceMatrix.needsUpdate = true;
-          g.add(chapelInst, chapelRoofInst);
-        }
-
-        // 2. Tombes & dalles funéraires (InstancedMesh)
-        if (tombs.length > 0) {
-          const tombMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.84 });
-          const tombInst = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 1.25, 3.4), tombMat, tombs.length);
-          tombs.forEach((tb, idx) => {
-            dummyPL.position.set(tb.x, 0.65 * tb.s, tb.z);
-            dummyPL.rotation.set(0, tb.rotY, 0);
-            dummyPL.scale.set(tb.s, tb.s, tb.s);
-            dummyPL.updateMatrix();
-            tombInst.setMatrixAt(idx, dummyPL.matrix);
-            // Variété réaliste : pierre grise, marbre clair, granit anthracite
-            if (tb.tone < 0.25) colPL.setHex(0x5b6068);
-            else if (tb.tone < 0.65) colPL.setHex(0xb8b2a6);
-            else colPL.setHex(0xdcd7cc);
-            tombInst.setColorAt(idx, colPL);
-          });
-          tombInst.instanceMatrix.needsUpdate = true;
-          if (tombInst.instanceColor) tombInst.instanceColor.needsUpdate = true;
-          g.add(tombInst);
-        }
-
-        // 3. Obélisques & mausolées (InstancedMesh)
-        if (obelisks.length > 0) {
-          const obMat = new THREE.MeshStandardMaterial({ color: 0xc9c2b4, roughness: 0.82 });
-          const obInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 1.15, 7.2, 4), obMat, obelisks.length);
-          obelisks.forEach((ob, idx) => {
-            dummyPL.position.set(ob.x, 3.6 * ob.s, ob.z);
-            dummyPL.rotation.set(0, Math.PI * 0.25, 0);
-            dummyPL.scale.setScalar(ob.s);
-            dummyPL.updateMatrix();
-            obInst.setMatrixAt(idx, dummyPL.matrix);
-          });
-          obInst.instanceMatrix.needsUpdate = true;
-          g.add(obInst);
-        }
-
-        // 4. Cyprès élancés vert sombre (InstancedMesh)
-        if (cypresses.length > 0) {
-          const cypMat = new THREE.MeshStandardMaterial({ color: 0x244225, roughness: 0.92 });
-          const cypInst = new THREE.InstancedMesh(new THREE.ConeGeometry(1.55, 11.5, 7), cypMat, cypresses.length);
-          cypresses.forEach((cy, idx) => {
-            dummyPL.position.set(cy.x, 5.75 * cy.s, cy.z);
-            dummyPL.rotation.set(0, idx * 0.7, 0);
-            dummyPL.scale.setScalar(cy.s);
-            dummyPL.updateMatrix();
-            cypInst.setMatrixAt(idx, dummyPL.matrix);
-          });
-          cypInst.instanceMatrix.needsUpdate = true;
-          g.add(cypInst);
-        }
-        break;
-      }
+      case 'pere-lachaise':
+        break; // modélisé dans monuments/parcs.js et parcs-reperes.js
 
       default:
         break;
@@ -8090,9 +6652,9 @@ export function buildParisWorld(scene, osmAssets = null) {
   // Le Moulin Rouge HD est désormais modélisé en module autonome dans js/monuments/moulin-rouge-hd.js !
 
   const dayHoriz = new THREE.Color(0xa6c4db);
-  const nightHoriz = new THREE.Color(0x0c1628);
+  const nightHoriz = new THREE.Color(0x263f74);
   const dayZen = new THREE.Color(0x4779a8);
-  const nightZen = new THREE.Color(0x050a14);
+  const nightZen = new THREE.Color(0x101f45);
 
   function update(dt, nightFactor = 0.1, sunDir = null, fogColor = null, fogDensity = null) {
     const clampedDt = Math.min(dt, 0.05);
@@ -8104,13 +6666,17 @@ export function buildParisWorld(scene, osmAssets = null) {
     waterMat.uniforms.uSkyHorizon.value.copy(dayHoriz).lerp(nightHoriz, nightFactor);
     waterMat.uniforms.uSkyZenith.value.copy(dayZen).lerp(nightZen, nightFactor);
 
+    matInvalidesOr.emissiveIntensity = THREE.MathUtils.smoothstep(nightFactor, 0.6, 0.95) * 0.62;
     matBoatCabin.emissiveIntensity = 0.18 + nightFactor * 1.85;
     matBoatSearchlight.emissiveIntensity = 0.35 + nightFactor * 2.6;
     matGothicStainedGlass.emissiveIntensity = 0.24 + nightFactor * 1.35;
     matMoulinNeonRed.emissiveIntensity = 0.38 + nightFactor * 1.85;
     const cityWindowGlow = Math.max(0, (nightFactor - 0.14) / 0.86) * 0.95;
     matHaussLOD.emissiveIntensity = cityWindowGlow;
-    if (osmWallsMat) osmWallsMat.emissiveIntensity = cityWindowGlow;
+    if (osmBldg) {
+      osmBldg.matWalls.emissiveIntensity = cityWindowGlow * 0.42;
+      osmBldg.matRoofs.emissiveIntensity = cityWindowGlow * 0.42;
+    }
     matMontparnasse.emissiveIntensity = 0.06 + Math.max(0, (nightFactor - 0.12) / 0.88) * 1.15;
 
     const riverClock = waterMat.uniforms.uTime.value;
@@ -8146,8 +6712,6 @@ export function buildParisWorld(scene, osmAssets = null) {
     updateTuileriesWheel(clampedDt);
     matWheelGlow.emissiveIntensity = 0.25 + nightFactor * 2.4;
     matWheelCabinGlass.emissiveIntensity = 0.12 + nightFactor * 1.75;
-    if (matButtesLanternGlobe) matButtesLanternGlobe.emissiveIntensity = 0.20 + nightFactor * 2.55;
-    if (matButtesSibylleGlow) matButtesSibylleGlow.emissiveIntensity = 0.15 + nightFactor * 1.95;
     if (matVilletteLanternGlobe) matVilletteLanternGlobe.emissiveIntensity = 0.20 + nightFactor * 2.55;
     if (matVilletteWarmGlow) matVilletteWarmGlow.emissiveIntensity = 0.16 + nightFactor * 1.95;
     if (matVilletteGeodeRim) matVilletteGeodeRim.emissiveIntensity = 0.18 + nightFactor * 1.85;
@@ -8166,6 +6730,8 @@ export function buildParisWorld(scene, osmAssets = null) {
 
   return {
     worldGroup,
+    facades: osmBldg && { facades, relief: osmBldg.relief },
+    osmBldg,
     setMaxBoats,
     update,
   };

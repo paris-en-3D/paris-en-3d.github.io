@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getParisElevation, SEINE_POINTS, distanceToPolyline } from './paris-data.js';
+import { seineUniforms, SEINE_PARS, SEINE_EMISSION, mettreEnLumiere } from './lumieres-seine.js';
 import { weatherUniforms, WEATHER_PARS, WEATHER_SURFACE, WEATHER_FOG } from './meteo.js';
 
 /**
@@ -38,7 +39,7 @@ export const lampUniforms = {
 
 // Lumière des réverbères et météo, ajoutées à tous les matériaux de la ville
 function cityShader(shader) {
-  Object.assign(shader.uniforms, lampUniforms, weatherUniforms);
+  Object.assign(shader.uniforms, lampUniforms, weatherUniforms, seineUniforms);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vLampPos;')
     .replace('#include <project_vertex>', `#include <project_vertex>
@@ -53,10 +54,12 @@ function cityShader(shader) {
       uniform sampler2D uLampMap;
       uniform vec4 uLampBox;
       uniform float uLampOn;
-      ${WEATHER_PARS}`)
+      ${WEATHER_PARS}
+      ${SEINE_PARS}`)
     .replace('#include <fog_fragment>', `#include <fog_fragment>\n${WEATHER_FOG}`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       ${WEATHER_SURFACE}
+      ${SEINE_EMISSION}
       if (uLampOn > 0.01) {
         vec4 lamp = texture2D(uLampMap, (vLampPos.xz - uLampBox.xy) * uLampBox.zw);
         float lampH = max(0.0, vLampPos.y - lamp.g * ${ELEV_MAX.toFixed(1)} - 3.0);
@@ -67,13 +70,15 @@ function cityShader(shader) {
 
 /** Fait recevoir la lumière des réverbères à toute la ville. À appeler avant le premier rendu. */
 export function installLampLight(scene) {
+  mettreEnLumiere(scene);
   const vus = new Set();
   scene.traverse((o) => {
     if (!o.material) return;
     [o.material].flat().forEach((m) => {
       if (!m.isMeshStandardMaterial || vus.has(m)) return;
       vus.add(m);
-      m.onBeforeCompile = cityShader;
+      const surface = m.userData.surface;
+      m.onBeforeCompile = surface ? (shader) => { surface(shader); cityShader(shader); } : cityShader;
     });
   });
 }
@@ -255,7 +260,61 @@ function buildLampPoints(L) {
     wetGroup.add(wet);
   });
   group.visible = false;
-  return { group, mat, wetGroup, wetMat };
+  // Traînées des réverbères des quais sur l'eau : en Éco, elles remplacent la vue miroir
+  const eauMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneMinusDstColorFactor,
+    blendDst: THREE.OneFactor,
+    uniforms: { uOn: { value: 0 }, uPx: mat.uniforms.uPx, uTemps: { value: 0 } },
+    vertexShader: /* glsl */ `
+      attribute vec2 aLamp;
+      uniform float uOn;
+      uniform float uPx;
+      varying vec3 vCol;
+      varying float vGrain;
+      void main() {
+        float hl = position.y;
+        float hc = max(cameraPosition.y, 0.5);
+        // Point de l'eau où la lampe se reflète, ramené vers l'œil : la traînée s'étire dans les vagues
+        float k = hl / (hl + hc);
+        vec3 p = vec3(mix(position.x, cameraPosition.x, k), 0.10, mix(position.z, cameraPosition.z, k));
+        vec4 mv = viewMatrix * vec4(p, 1.0);
+        float dist = max(1.0, -mv.z);
+        float force = uOn * smoothstep(620.0, 90.0, dist) * smoothstep(0.55, 0.10, hc / (dist + hc)) * smoothstep(12.0, 70.0, dist);
+        gl_Position = force < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
+        gl_PointSize = clamp(uPx * (2.2 + hl * 0.75) / dist, 4.0, 240.0);
+        vCol = mix(vec3(1.0, 0.56, 0.22), vec3(1.0, 0.78, 0.52), aLamp.x) * force * 0.30;
+        vGrain = fract(position.x * 0.37 + position.z * 0.71) * 20.0;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTemps;
+      varying vec3 vCol;
+      varying float vGrain;
+      void main() {
+        vec2 q = gl_PointCoord * 2.0 - 1.0;
+        q.x += sin(q.y * 15.0 + vGrain - uTemps * 2.6) * 0.06 + sin(q.y * 37.0 + vGrain * 2.0 + uTemps * 3.7) * 0.03;
+        float a = exp(-q.x * q.x * 70.0) * (1.0 - q.y * q.y) * (0.62 + 0.38 * sin(q.y * 27.0 + vGrain - uTemps * 3.1));
+        gl_FragColor = vec4(vCol * max(a, 0.0), 1.0);
+      }
+    `,
+  });
+  const pres = [];
+  for (let i = 0; i < L.n; i++) {
+    if (L.y[i] > 6) continue;
+    const cite = L.x[i] > -460 && L.x[i] < 1250 && L.z[i] > 560 && L.z[i] < 1600;
+    if (distanceToPolyline(L.x[i], L.z[i], SEINE_POINTS) < (cite ? 420 : 118)) pres.push(i);
+  }
+  const eauGeo = new THREE.BufferGeometry();
+  eauGeo.setAttribute('position', new THREE.Float32BufferAttribute(pres.flatMap((i) => [L.x[i], L.y[i] + (L.h[i] || PONT_Y), L.z[i]]), 3));
+  eauGeo.setAttribute('aLamp', new THREE.Uint8BufferAttribute(pres.flatMap((i) => [L.warm[i] * 255, L.power[i] * 255]), 2, true));
+  const eau = new THREE.Points(eauGeo, eauMat);
+  eau.name = 'ReverberesRefletsSeine';
+  eau.frustumCulled = false;
+  eau.visible = false;
+  return { group, mat, wetGroup, wetMat, eau, eauMat };
 }
 
 // Mâts et lanternes en 3D autour du visiteur (3 draw calls)
@@ -362,7 +421,7 @@ function createRiverReflection(renderer, scene, waterMat) {
 
   const NAMES = ['ParisVoirie', 'ParisOsmWater', 'VieParisienne', 'ParisMetroStations3D', 'TourPOIMarkers',
     'GrandMonumentBeacons3D', 'SaintEustacheRoot', 'SaintSulpiceMonument', 'ReverberesMats', 'ParcButtesChaumontGroup', 'EiffelJardins',
-    'ReverberesRefletsSol', 'Pluie', 'Neige'];
+    'ReverberesRefletsSol', 'ReverberesRefletsSeine', 'ReverberesLumieres', 'Pluie', 'Neige', 'FacadesRelief', 'CirculationParis'];
   function hide(o) {
     if (o && o.visible) {
       o.visible = false;
@@ -450,7 +509,7 @@ function createGlow(renderer) {
     vec3 clair(vec2 o) {
       vec3 c = texture2D(tSrc, vUv + o * uPx).rgb;
       float m = max(c.r, max(c.g, c.b));
-      return c * smoothstep(0.42, 0.95, m);
+      return c * smoothstep(0.58, 1.0, m);
     }
     void main() {
       gl_FragColor = vec4((clair(vec2(-1.0)) + clair(vec2(1.0, -1.0)) + clair(vec2(-1.0, 1.0)) + clair(vec2(1.0))) * 0.25, 1.0);
@@ -532,7 +591,7 @@ export function createNightEffects({ renderer, scene, camera, perf, lampesBuf })
     lampUniforms.uLampMap.value = buildLampMap(L);
     lampMat.points = buildLampPoints(L);
     lampMat.poles = buildLampPoles(L);
-    scene.add(lampMat.points.group, lampMat.points.wetGroup, lampMat.poles.group);
+    scene.add(lampMat.points.group, lampMat.points.wetGroup, lampMat.points.eau, lampMat.poles.group);
   }
   installLampLight(scene);
 
@@ -580,6 +639,10 @@ export function createNightEffects({ renderer, scene, camera, perf, lampesBuf })
           o.visible = Math.hypot(s.center.x - camera.position.x, s.center.z - camera.position.z) < s.radius + 650;
         });
       }
+      const { eau, eauMat } = lampMat.points;
+      eau.visible = on > 0.01 && camera.position.y < 45 && Math.abs(camera.position.z) < 5200;
+      eauMat.uniforms.uOn.value = on * (level === 0 ? 1.5 : 0.8); // sans vue miroir, elles portent tout le reflet
+      eauMat.uniforms.uTemps.value = (eauMat.uniforms.uTemps.value + Math.min(dt, 0.1)) % 1000;
       lampMat.poles.update(camera.position);
       lampMat.poles.verre.emissiveIntensity = on * 1.6;
     }
@@ -601,7 +664,7 @@ export function createNightEffects({ renderer, scene, camera, perf, lampesBuf })
   }
 
   function afterRender(nightFactor) {
-    const force = THREE.MathUtils.smoothstep(nightFactor, 0.35, 0.85);
+    const force = THREE.MathUtils.smoothstep(nightFactor, 0.70, 0.97);
     if (LEVELS[level].glow && force > 0.01) glow.render(force);
   }
 

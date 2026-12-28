@@ -422,6 +422,9 @@ export function buildChampsElyseesAxe(scene) {
     emissiveIntensity: 0.05,
   });
 
+  // Granit rose de l'obélisque, éclairé la nuit
+  const matObelisque = new THREE.MeshStandardMaterial({ color: 0xc99375, roughness: 0.7, emissive: 0xffa764, emissiveIntensity: 0 });
+
   const matChampsGlassWater = new THREE.MeshStandardMaterial({
     color: 0x3b8aa0,
     roughness: 0.15,
@@ -599,7 +602,7 @@ export function buildChampsElyseesAxe(scene) {
   addStaticMesh(new THREE.BoxGeometry(3.8, 4.4, 7.05), matChampsGold, concX, 5.5, concZ);
   addStaticMesh(new THREE.BoxGeometry(7.05, 4.4, 3.8), matChampsGold, concX, 5.5, concZ);
   // Fût monolithique en granit rose de Louxor (23 m) + Pyramidion doré (3.6 m)
-  addPaletteCyl(0.88, 1.42, 23.0, 4, 2, 0, concX, 21.7, concZ, { ry: Math.PI * 0.25 });
+  addStaticMesh(new THREE.CylinderGeometry(0.88, 1.42, 23.0, 4), matObelisque, concX, 21.7, concZ, { ry: Math.PI * 0.25 });
   addStaticMesh(new THREE.ConeGeometry(0.9, 3.6, 4), matChampsGold, concX, 35.0, concZ, { ry: Math.PI * 0.25 });
 
   // Deux Fontaines monumentales de Hittorff sur leurs îlots piétons dédiés (Nord & Sud de l'Obélisque, hors chaussée OSM !)
@@ -827,6 +830,7 @@ export function buildChampsElyseesAxe(scene) {
 
   function update(dt, nightFactor = 0.1, cameraPos = null) {
     const clampedDt = Math.min(dt, 0.05);
+    matObelisque.emissiveIntensity = THREE.MathUtils.smoothstep(nightFactor, 0.6, 0.95) * 0.42;
 
     // Distance horizontale de la caméra au segment Étoile -> Concorde
     let distSeg = 0;

@@ -18,11 +18,19 @@ import { buildLaDefenseMonument } from './monuments/la-defense.js';
 import { buildSaintSulpiceMonument } from './monuments/saint-sulpice.js';
 import { buildChampsElyseesAxe } from './monuments/champs-elysees.js';
 import { buildSeineBridgesAndQuays } from './monuments/seine-bridges.js';
+import { reglerLumieres } from './lumieres-seine.js';
+import { buildSeineArches } from './monuments/seine-arches.js';
 import { buildPontAlexandreIII } from './monuments/pont-alexandre-iii.js';
 import { buildPontNeufHD } from './monuments/pont-neuf-hd.js';
 import { buildPontConcordeHD } from './monuments/pont-concorde-hd.js';
 import { buildPontRoyalHD } from './monuments/pont-royal-hd.js';
 import { buildPetitPalais } from './monuments/petit-palais.js';
+import { buildHotelDeVille } from './monuments/hotel-de-ville.js';
+import { buildGrandeMosquee } from './monuments/grande-mosquee.js';
+import { buildParcMonceau } from './monuments/parc-monceau.js';
+import { buildParcs } from './monuments/parcs.js';
+import { buildBanlieue } from './banlieue.js';
+import { buildBoisReperes } from './monuments/bois-reperes.js';
 import { buildMoulinRougeHD } from './monuments/moulin-rouge-hd.js';
 import { buildGaleriesLafayetteHD } from './monuments/galeries-lafayette-hd.js';
 import { buildSeineLandmarks } from './monuments/seine-landmarks.js';
@@ -33,13 +41,17 @@ import { createTourSystem } from './tour.js';
 import { createLivingWorld } from './life.js';
 import { createPerfManager } from './perf-manager.js';
 import { createNightEffects, lampUniforms } from './nuit.js';
+import { createCityLife } from './circulation.js';
+import { createStreetLife } from './facades.js';
+import { createPhotoMode, createScenePicker } from './photo.js';
+import { createDiscoveryGame } from './jeu.js';
 import { createWeather } from './meteo.js';
 import { createCitySounds } from './sons.js';
 import { createAmbiancePanel } from './ambiance.js';
 import { createOpeningFilm } from './film-ouverture.js';
 import { createItineraryPlanner } from './itinerary-planner.js';
 import { createMetroLayer } from './metro-layer.js';
-import { createSeineCruise } from './seine-cruise.js?v=20261227';
+import { createSeineCruise } from './seine-cruise.js?v=20261229e';
 import { initI18n, setLang, getLang, isEn, onLangChange, t, getMonumentText } from './i18n.js';
 
 /**
@@ -359,6 +371,7 @@ async function initApp() {
 
   // 4h. Ponts emblématiques & Quais de Seine vivants (Bouquinistes, Henri IV, Zouave, lanternes)
   const seineBridges = buildSeineBridgesAndQuays(scene);
+  const seineArches = buildSeineArches(scene, scene.getObjectByName('ParisOsmStreets')?.userData.ponts || []);
 
   // 4h-bis. Ponts & Palais haute fidélité (Alexandre-III, Pont-Neuf, Pont de la Concorde, Pont Royal, Petit Palais)
   const pontAlexandreIII = buildPontAlexandreIII(scene);
@@ -366,6 +379,13 @@ async function initApp() {
   const pontConcordeHD = buildPontConcordeHD(scene);
   const pontRoyalHD = buildPontRoyalHD(scene);
   const petitPalais = buildPetitPalais(scene);
+  const hotelDeVille = buildHotelDeVille(scene);
+  const grandeMosquee = buildGrandeMosquee(scene);
+  const parcMonceau = buildParcMonceau(scene);
+  let qualiteParcs = () => 'balanced';
+  const parcs = buildParcs(scene, { qualite: () => qualiteParcs() });
+  const banlieue = buildBanlieue(scene, parisWorld.osmBldg, { qualite: () => qualiteParcs() });
+  const boisReperes = buildBoisReperes(scene, { qualite: () => qualiteParcs() });
   const moulinRougeHD = buildMoulinRougeHD(scene);
   const galeriesLafayetteHD = buildGaleriesLafayetteHD(scene);
 
@@ -633,6 +653,7 @@ async function initApp() {
     livingWorld,
     ui,
   });
+  qualiteParcs = () => perfManager.getQuality();
 
   ui.qualityBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1130,11 +1151,17 @@ async function initApp() {
     },
   });
 
+  // 10b. Balcons, cheminées, boutiques et terrasses autour du visiteur
+  const facades = parisWorld.facades ? createStreetLife({ scene, camera, perf: perfManager, ...parisWorld.facades }) : null;
+
   // 11. Nuit : vrais réverbères, reflets dans la Seine et halos
   const nuit = createNightEffects({ renderer, scene, camera, perf: perfManager, lampesBuf: osmAssets?.lampesBuf });
 
   // 11b. Météo : beau temps, pluie, brume, neige
   const meteo = createWeather({ renderer, scene, camera, lighting, perf: perfManager, lampUniforms });
+
+  // 11b bis. Circulation et passants dans toutes les rues ; ils remplacent les anciens véhicules des monuments
+  const cityLife = createCityLife({ scene, camera, perf: perfManager, lighting, meteo, onReady: () => livingWorld.hideTraffic() });
 
   // 11c. Sons de la ville, plus discrets pendant une narration
   const sons = createCitySounds({
@@ -1186,6 +1213,59 @@ async function initApp() {
     },
   });
 
+  // --- MODE PHOTO ET JEU DE DÉCOUVERTE ---
+  // Les deux masquent l'interface et les repères, puis remettent tout comme avant
+  const avantPleinEcran = { markers: true, metro: true };
+  function enterFullScene() {
+    ambiance.setOpen(false);
+    if (seineCruise?.isActive?.()) seineCruise.stop({ restoreCamera: false });
+    if (itinerary?.state?.preview?.active) itinerary.stopDayPreview({ restoreDrawer: false });
+    if (itinerary?.state?.isOpen) itinerary.setOpen(false);
+    setMobileOptionsOpen(false);
+    setMonumentsDrawerOpen(false);
+    tour.stopAutoTour();
+    if (ui.poiCard?.open) ui.poiCard.close();
+    avantPleinEcran.markers = tour.state.markersVisible;
+    avantPleinEcran.metro = metro.state.visible;
+    tour.setMarkersVisible(false);
+    metro.setVisible(false);
+  }
+  function leaveFullScene() {
+    tour.setMarkersVisible(avantPleinEcran.markers);
+    metro.setVisible(avantPleinEcran.metro);
+  }
+  const syncSun = () => {
+    syncSunSliderUI(lighting);
+    updatePlayButtonUI();
+  };
+  const pick = createScenePicker({ renderer, scene, camera });
+  const photo = createPhotoMode({
+    renderer,
+    scene,
+    camera,
+    controller,
+    lighting,
+    meteo,
+    nuit,
+    perf: perfManager,
+    pick,
+    onSyncSunUI: syncSun,
+    onStart: enterFullScene,
+    onEnd: leaveFullScene,
+  });
+  const jeu = createDiscoveryGame({
+    scene,
+    camera,
+    controller,
+    lighting,
+    monuments: MONUMENTS,
+    canvas: ui.canvas,
+    pick,
+    onSyncSunUI: syncSun,
+    onStart: enterFullScene,
+    onEnd: leaveFullScene,
+  });
+
   // --- BOUCLE D'ANIMATION PRINCIPALE ---
   const clock = new THREE.Clock();
   let lastZoneCheck = 0;
@@ -1211,6 +1291,7 @@ async function initApp() {
     controller.update(dt);
     seineCruise.update(dt);
     film.update(dt);
+    jeu.update(dt);
     lighting.syncToCamera(camera.position);
     tour.update(dt);
     metro.update(dt);
@@ -1223,6 +1304,7 @@ async function initApp() {
       camera.updateProjectionMatrix();
     }
 
+    photo.beforeFrame(dt);
     perfManager.beforeRender(dt);
 
     const nf = lighting.state.nightFactor;
@@ -1244,11 +1326,18 @@ async function initApp() {
     if (saintSulpice.root?.visible !== false) saintSulpice.update(dt, nf);
     champsElysees.update(dt, nf, camera.position);
     seineBridges.update(dt, nf);
+    seineArches.update(nf);
     pontAlexandreIII.update(dt, nf);
     pontNeufHD.update(dt, nf);
     pontConcordeHD.update(dt, nf);
     pontRoyalHD.update(dt, nf);
     petitPalais.update(dt, nf);
+    hotelDeVille.update(dt, nf, camera.position);
+    grandeMosquee.update(dt, nf, camera.position);
+    parcMonceau.update(dt, nf, camera.position);
+    parcs.update(dt, nf, camera.position);
+    banlieue.update(dt, nf, camera.position);
+    boisReperes.update(dt, nf, camera.position);
     moulinRougeHD.update(dt, nf);
     galeriesLafayetteHD.update(dt, nf);
     seineLandmarks.update(dt, nf);
@@ -1265,10 +1354,14 @@ async function initApp() {
 
     meteo.update(dt);
     sons.update(dt);
+    facades?.update(nf);
+    cityLife.update(dt, nf);
+    reglerLumieres(nf, seineCruise.getBoatPosition(), seineCruise.state.smoothedHeadingYaw || 0);
     nuit.beforeRender(dt, nf);
-    renderer.render(scene, camera);
+    if (!photo.render(nf)) renderer.render(scene, camera);
     perfManager.afterRender(dt);
     nuit.afterRender(nf);
+    photo.afterFrame();
   }
 
   animate();
@@ -1294,10 +1387,19 @@ async function initApp() {
     seineCruise,
     grandMonumentBeacons: grandBeacons.map((b) => ({ id: b.id, holder: b.holder, baseY: b.baseY })),
     perf: perfManager,
+    parcs,
+    banlieue,
+    boisReperes,
+    laDefense,
     nuit,
+    facades,
+    cityLife,
     meteo,
     sons,
     film,
+    photo,
+    jeu,
+    pick,
     selectMonument,
     setLang,
     getLang,

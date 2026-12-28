@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { reliefParc } from './parcs-relief.js';
 
 /**
  * ============================================================================
@@ -23,7 +24,7 @@ export function gpsToMeters(lat, lon) {
  * Relief doux parisien (Butte Montmartre, Montagne Sainte-Geneviève, Étoile)
  * Garantit 0 m exactement autour de Saint-Eustache, de la Seine et de la Tour Eiffel.
  */
-export function getParisElevation(x, z) {
+export function getCityElevation(x, z) {
   // Zones strictement plates à y = 0 pour les monuments détaillés et le lit de la Seine
   const dEustache = Math.hypot(x, z);
   if (dEustache < 320) return 0;
@@ -70,6 +71,11 @@ export function getParisElevation(x, z) {
   const garnierFactor = THREE.MathUtils.smoothstep(dGarnier, 260, 480);
 
   return raw * seineFlatFactor * eustacheFactor * eiffelFactor * garnierFactor;
+}
+
+/** Altitude du sol : relief de la ville, plus celui des parcs accidentés (Buttes-Chaumont, Père-Lachaise…). */
+export function getParisElevation(x, z) {
+  return getCityElevation(x, z) + reliefParc(x, z);
 }
 
 /**
@@ -473,15 +479,15 @@ const RAW_MONUMENTS = [
     district: '4e arr. • Place de l’Hôtel-de-Ville',
     era: '1874 – 1882 • Néo-Renaissance (Ballu & Deperthes)',
     status: 'discovery',
-    lat: 48.8566,
-    lon: 2.3522,
+    lat: 48.856426,
+    lon: 2.352531,
     groundY: 0,
-    pinHeight: 54,
-    hitRadius: 58,
-    defaultCameraOffset: [-145, 48, 62],
-    defaultTargetY: 20,
+    pinHeight: 58,
+    hitRadius: 72,
+    defaultCameraOffset: [-150, 44, -62],
+    defaultTargetY: 16,
     shadowRadius: 170,
-    exclusionRadius: 84,
+    exclusionRadius: 92,
     summary:
       "Siège de la municipalité parisienne depuis 1357, ce vaste palais néo-Renaissance aux façades foisonnantes de sculptures, hauts toits d'ardoise et campanile doré domine l'immense parvis piéton de l'ancienne place de Grève. Reconstruit entre 1874 et 1882 après l'incendie de la Commune, il s'inspire du bâtiment Renaissance conçu sous François Ier par le Boccador.",
     anecdote:
@@ -749,17 +755,17 @@ const RAW_MONUMENTS = [
     district: '16e arr. • Bois de Boulogne',
     era: '2008 – 2014 • Déconstructivisme (Frank Gehry)',
     status: 'detailed',
-    lat: 48.8766,
-    lon: 2.2634,
+    lat: 48.87667,
+    lon: 2.26358,
     groundY: 0,
     pinHeight: 52,
     hitRadius: 64,
-    defaultCameraOffset: [118, 48, -118],
+    defaultCameraOffset: [120, 62, 125],
     defaultTargetY: 18,
     shadowRadius: 175,
     exclusionRadius: 115,
     orbit360Config: {
-      center: new THREE.Vector3(-5969, 18, -1468),
+      center: new THREE.Vector3(-5956, 18, -1476),
       radius: 158,
       height: 62,
       startAngle: -0.78,
@@ -918,7 +924,7 @@ const RAW_MONUMENTS = [
     lon: 2.3551,
     pinHeight: 42,
     hitRadius: 46,
-    defaultCameraOffset: [96, 44, 85],
+    defaultCameraOffset: [-92, 56, -66],
     defaultTargetY: 16,
     shadowRadius: 130,
     exclusionRadius: 58,
@@ -1198,13 +1204,13 @@ const RAW_MONUMENTS = [
     district: '8e arr. • Boulevard de Courcelles',
     era: '1778 / 1861 • Carmontelle, Ledoux & Alphand',
     status: 'discovery',
-    lat: 48.8794,
-    lon: 2.3088,
+    lat: 48.880109,
+    lon: 2.310755,
     groundY: 0,
-    pinHeight: 30,
-    hitRadius: 86,
-    defaultCameraOffset: [-148, 56, 134],
-    defaultTargetY: 14,
+    pinHeight: 26,
+    hitRadius: 90,
+    defaultCameraOffset: [-41, 13, 32],
+    defaultTargetY: 3,
     shadowRadius: 175,
     exclusionRadius: 0,
     visitMinutes: 45,
@@ -1212,6 +1218,72 @@ const RAW_MONUMENTS = [
       "Créé à la fin du XVIIIe siècle par le peintre Carmontelle comme un « pays d'illusions » pour le duc de Chartres, le parc Monceau est l'un des jardins les plus élégants et romantiques de Paris. Bordé d'hôtels particuliers Second Empire, d'une rotonde néoclassique de Ledoux et de grilles dorées monumentales, il abrite d'étonnantes fabriques dont la célèbre Naumachie — bassin ovale encadré d'une colonnade corinthienne antique.",
     anecdote:
       "C'est au-dessus du parc Monceau qu'eut lieu le 22 octobre 1797 le tout premier saut en parachute de l'histoire humaine : André-Jacques Garnerin s'élança d'une montgolfière à près de 1 000 mètres d'altitude devant une foule stupéfaite !",
+  },
+  {
+    id: 'bois-de-boulogne',
+    name: 'Le Bois de Boulogne',
+    shortName: 'Bois de Boulogne',
+    district: '16e arr. • Lac Inférieur',
+    era: '1852 – 1858 • Alphand & Davioud',
+    status: 'discovery',
+    lat: 48.864119,
+    lon: 2.261473,
+    groundY: 0,
+    pinHeight: 34,
+    hitRadius: 150,
+    defaultCameraOffset: [250, 120, 330],
+    defaultTargetY: 6,
+    shadowRadius: 260,
+    exclusionRadius: 0,
+    visitMinutes: 120,
+    summary:
+      "Ancienne forêt royale, le bois de Boulogne fut transformé en parc à l'anglaise sous Napoléon III par l'ingénieur Alphand et l'architecte Davioud. Sur près de 850 hectares, il réunit lacs, îles et cascades, le parc de Bagatelle et sa roseraie, le Jardin d'Acclimatation, les hippodromes de Longchamp et d'Auteuil, et la Fondation Louis Vuitton.",
+    anecdote:
+      "Le château de Bagatelle est né d'un pari entre Marie-Antoinette et son beau-frère, le comte d'Artois : il devait être bâti en moins de cent jours. En 1777, il en fallut soixante-quatre !",
+  },
+  {
+    id: 'bois-de-vincennes',
+    name: 'Le Bois de Vincennes',
+    shortName: 'Bois de Vincennes',
+    district: '12e arr. • Lac Daumesnil',
+    era: '1860 – 1866 • Alphand & Davioud',
+    status: 'discovery',
+    lat: 48.830125,
+    lon: 2.415403,
+    groundY: 0,
+    pinHeight: 30,
+    hitRadius: 150,
+    defaultCameraOffset: [-170, 85, 190],
+    defaultTargetY: 6,
+    shadowRadius: 260,
+    exclusionRadius: 0,
+    visitMinutes: 120,
+    summary:
+      "Plus grand espace vert de Paris avec près de 1 000 hectares, l'ancien domaine de chasse des rois fut aménagé en promenade publique sous Napoléon III. On y trouve quatre lacs, le Parc floral, l'hippodrome, le Parc zoologique et son Grand Rocher de 65 mètres, et la pagode installée dans un pavillon de l'Exposition coloniale de 1931.",
+    anecdote:
+      "Le Temple romantique du lac Daumesnil, posé sur une grotte artificielle, est l'œuvre de Gabriel Davioud. L'architecte a aussi dessiné la fontaine Saint-Michel et une grande partie des bancs et kiosques parisiens !",
+  },
+  {
+    id: 'chateau-de-vincennes',
+    name: 'Le Château de Vincennes',
+    shortName: 'Château de Vincennes',
+    district: 'Vincennes • Avenue de Paris',
+    era: 'XIVe – XVIIe siècle • Charles V, Louis Le Vau',
+    status: 'discovery',
+    lat: 48.842716,
+    lon: 2.435772,
+    groundY: 0,
+    pinHeight: 62,
+    hitRadius: 170,
+    defaultCameraOffset: [-190, 85, 240],
+    defaultTargetY: 6,
+    shadowRadius: 260,
+    exclusionRadius: 0,
+    visitMinutes: 90,
+    summary:
+      "Forteresse et résidence des rois de France, le château de Vincennes garde un donjon de 52 mètres élevé au XIVe siècle, une enceinte de plus d'un kilomètre jalonnée de tours, une Sainte-Chapelle gothique flamboyante et les deux pavillons classiques de Louis Le Vau, face au bois.",
+    anecdote:
+      "Devenu prison d'État, le donjon enferma Diderot en 1749 et le marquis de Sade. Jean-Jacques Rousseau venait de Paris à pied pour rendre visite à Diderot !",
   },
   {
     id: 'gare-du-nord',

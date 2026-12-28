@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { mergeStaticGroupByMaterial } from '../perf-manager.js';
 import { getParisElevation } from '../paris-data.js';
-import { ARBRES } from './arbres-quartiers.js';
-import { buildArbres } from './arbres.js';
 
 /**
  * ============================================================================
@@ -1807,8 +1805,8 @@ export function buildTourEiffelMonument(scene) {
         vTwinkle = sharpFlash * uSparkleIntensity;
 
         // Taille atténuée par la distance, bornée proprement [2.0, 7.5] pour rester nette de 50 m à 2 km !
-        float baseSize = (2.2 + sharpFlash * 5.6) * (460.0 / (dist + 180.0));
-        gl_PointSize = clamp(baseSize, 2.0, 7.5) * step(0.02, vTwinkle);
+        float baseSize = (2.8 + sharpFlash * 7.6) * (460.0 / (dist + 180.0));
+        gl_PointSize = clamp(baseSize, 2.4, 10.0) * step(0.02, vTwinkle);
         gl_Position = projectionMatrix * mvPosition;
       }
     `,
@@ -2056,18 +2054,7 @@ export function buildTourEiffelMonument(scene) {
   addBox(4.4, 3.0, 7.0, 0, groundY(0, -748) + 1.4, -748, matStoneLight, { parent: envGroup });
   addClassicalGoldStatue(0, groundY(0, -748) + 2.9, -748, 1.15, 0, true);
 
-  // C. Champ-de-Mars et jardins du Trocadéro : arbres réels (Ville de Paris), en 4 secteurs pour alléger l'affichage
-  {
-    const invTrees = root.matrixWorld.clone().invert();
-    const v = new THREE.Vector3();
-    const sectors = [[], [], [], []];
-    ARBRES.eiffel.forEach(([x, z, h]) => {
-      v.set(x, 0, z).applyMatrix4(invTrees);
-      sectors[v.z < -330 ? 0 : v.z < 80 ? 1 : v.z < 400 ? 2 : 3].push([v.x, v.z, h]);
-    });
-    sectors.forEach((list) => envGroup.add(buildArbres(list, { groundAt: groundY })));
-  }
-
+  // C. Pelouses et arbres du Champ-de-Mars et du Trocadéro : js/monuments/parcs.js
   const td = new THREE.Object3D();
   // Bancs Davioud & réverbères parisiens le long des allées
   const benchPositions = [];
@@ -2095,7 +2082,7 @@ export function buildTourEiffelMonument(scene) {
 
   [-314, -282, -248, -214, -180].forEach((pz) => {
     const t = (pz + 328) / 162;
-    const ly = 0.08 + Math.sin(THREE.MathUtils.clamp(t, 0, 1) * Math.PI) * 2.05;
+    const ly = 0.06 + Math.sin(THREE.MathUtils.clamp(t, 0.02, 0.98) * Math.PI) ** 0.30 * 7.1; // tablier OSM du pont
     lampPositions.push([-10.5, ly, pz], [12.5, ly, pz]);
   });
   [-540, -508, -476, -444, -412].forEach((tz) => {

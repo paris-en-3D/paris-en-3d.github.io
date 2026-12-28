@@ -504,6 +504,30 @@
       "era": "1958 – 2024 • Grande Arche, CNIT & Skyline",
       "summary": "Europe's largest business district, extending the Historical Axis straight beyond the Arc de Triomphe and the Champs-Élysées. Around the 110-meter white marble Grande Arche and the triangular vault of the CNIT rises a dramatic skyline of glass skyscrapers (Tour First at 231 m, Hekla at 220 m, Majunga, Total Coupole) and an open-air contemporary art museum.",
       "anecdote": "The Grande Arche is so vast that Notre-Dame Cathedral could fit inside its hollow center, and from the Takis Basin the Historical Axis aligns in one straight line with the Arc de Triomphe, Place de la Concorde, and the Louvre!"
+    },
+    "bois-de-boulogne": {
+      "name": "Bois de Boulogne",
+      "shortName": "Bois de Boulogne",
+      "district": "16th arr. • Lac Inférieur",
+      "era": "1852 – 1858 • Alphand & Davioud",
+      "summary": "A former royal forest, the Bois de Boulogne was turned into an English-style park under Napoleon III by engineer Alphand and architect Davioud. Across some 850 hectares it gathers lakes, islands and waterfalls, the Bagatelle park and its rose garden, the Jardin d'Acclimatation, the Longchamp and Auteuil racecourses, and the Fondation Louis Vuitton.",
+      "anecdote": "The Château de Bagatelle was born of a wager between Marie-Antoinette and her brother-in-law, the Count of Artois: it had to be built in under a hundred days. In 1777, it took sixty-four!"
+    },
+    "bois-de-vincennes": {
+      "name": "Bois de Vincennes",
+      "shortName": "Bois de Vincennes",
+      "district": "12th arr. • Lac Daumesnil",
+      "era": "1860 – 1866 • Alphand & Davioud",
+      "summary": "The largest green space in Paris at nearly 1,000 hectares, this former royal hunting ground became a public park under Napoleon III. It holds four lakes, the Parc Floral, a racecourse, the zoo with its 65-metre Great Rock, and a pagoda housed in a pavilion from the 1931 Colonial Exhibition.",
+      "anecdote": "The romantic temple on Lac Daumesnil, set atop an artificial grotto, is the work of Gabriel Davioud. The architect also designed the Saint-Michel fountain and many of the benches and kiosks of Paris!"
+    },
+    "chateau-de-vincennes": {
+      "name": "Château de Vincennes",
+      "shortName": "Château de Vincennes",
+      "district": "Vincennes • Avenue de Paris",
+      "era": "14th – 17th century • Charles V, Louis Le Vau",
+      "summary": "A fortress and residence of the kings of France, the Château de Vincennes keeps a 52-metre keep built in the 14th century, a curtain wall more than a kilometre long lined with towers, a flamboyant Gothic Sainte-Chapelle, and Louis Le Vau's two classical pavilions facing the woods.",
+      "anecdote": "Once a state prison, the keep held Diderot in 1749 and the Marquis de Sade. Jean-Jacques Rousseau walked all the way from Paris to visit Diderot!"
     }
   },
   "presets": {

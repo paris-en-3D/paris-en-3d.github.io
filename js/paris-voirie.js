@@ -22,7 +22,7 @@ const LAYERS = [
   { color: new THREE.Color(0x3d4047), y: 0.055 },
   { color: new THREE.Color(0x96928b), y: 0.1 },
   { color: new THREE.Color(0x857c70), y: 0.09 },
-  { color: new THREE.Color(0x5d7f3e), y: 0.08 },
+  { color: new THREE.Color(0x54703c), y: 0.08 },
 ];
 const MARK_Y = 0.075;
 const DASH_LEN = 3;

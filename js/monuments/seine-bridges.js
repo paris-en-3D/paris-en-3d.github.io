@@ -473,6 +473,11 @@ function buildPontAlmaZouave(staticGroup, mats) {
   const g = new THREE.Group();
   g.name = 'PontAlmaZouave';
 
+  // Pile en pierre patinée, statue plus claire et éclairée la nuit : le Zouave se détache
+  const pierrePile = new THREE.MeshStandardMaterial({ color: 0x6f675a, roughness: 0.92 });
+  const pierreZouave = new THREE.MeshStandardMaterial({ color: 0xc2b69c, roughness: 0.85 });
+  pierreZouave.defines = { ...pierreZouave.defines, EN_LUMIERE: '0.12' };
+
   // Pile en rivière décalée côté Rive Droite (t = 0.72, ~24,5 m à tribord du chenal navigable t = 0.551)
   // pour que le Bateau-Mouche longe le Zouave sans jamais entrer en collision avec la pile !
   const pierT = 0.72;
@@ -486,19 +491,19 @@ function buildPontAlmaZouave(staticGroup, mats) {
   // Corps de pile sous le tablier (ancré dans le lit de la Seine)
   const pierTop = deckY - 0.65;
   const pierH = pierTop + 2.6;
-  addBox(pg, 26.8, pierH, 4.4, 0, (pierTop - 2.6) * 0.5, 0, mats.limestone);
+  addBox(pg, 26.8, pierH, 4.4, 0, (pierTop - 2.6) * 0.5, 0, pierrePile);
 
   // Avant-bec amont (x = -14.8 local -> (-uz, ux) = plein Est / Amont, dégagé devant le tablier)
   const cutX = -14.8;
   const baseTopY = 0.72;
   const subH = baseTopY + 2.6;
-  addCyl(pg, 2.35, 2.65, subH, 10, cutX, (baseTopY - 2.6) * 0.5, 0, mats.limestone);
+  addCyl(pg, 2.35, 2.65, subH, 10, cutX, (baseTopY - 2.6) * 0.5, 0, pierrePile);
   // Dosseret monumental en pierre reliant le Zouave au flanc amont du pont
-  addBox(pg, 2.6, deckY + 0.85, 3.3, -13.4, (deckY + 0.85) * 0.5 - 0.1, 0, mats.limestone);
+  addBox(pg, 2.6, deckY + 0.85, 3.3, -13.4, (deckY + 0.85) * 0.5 - 0.1, 0, pierrePile);
 
   // Piédestal du Zouave (repère historique des crues de la Seine)
-  addBox(pg, 2.1, 0.55, 2.2, cutX - 0.2, baseTopY + 0.28, 0, mats.limestone);
-  addBox(pg, 1.65, 0.42, 1.75, cutX - 0.2, baseTopY + 0.76, 0, mats.limestone);
+  addBox(pg, 2.1, 0.55, 2.2, cutX - 0.2, baseTopY + 0.28, 0, pierrePile);
+  addBox(pg, 1.65, 0.42, 1.75, cutX - 0.2, baseTopY + 0.76, 0, pierrePile);
 
   // ---- Statue sculptée du Zouave (4,6 m de haut, tourné vers l'amont -X local / Est) ----
   const zg = new THREE.Group();
@@ -507,45 +512,45 @@ function buildPontAlmaZouave(staticGroup, mats) {
   // Dans zg, +X = devant (Amont / Est après rotation PI), +Z = droite du Zouave, -Z = gauche du Zouave
 
   // Socle fin sous les bottes
-  addBox(zg, 1.32, 0.18, 1.28, 0, 0.09, 0, mats.limestone);
+  addBox(zg, 1.32, 0.18, 1.28, 0, 0.09, 0, pierreZouave);
 
   // Bottes & guêtres blanches sculptées
-  addCyl(zg, 0.17, 0.19, 0.78, 8, 0.05, 0.55, 0.28, mats.limestone);
-  addCyl(zg, 0.17, 0.19, 0.78, 8, -0.04, 0.55, -0.28, mats.limestone);
+  addCyl(zg, 0.17, 0.19, 0.78, 8, 0.05, 0.55, 0.28, pierreZouave);
+  addCyl(zg, 0.17, 0.19, 0.78, 8, -0.04, 0.55, -0.28, pierreZouave);
 
   // Sarouel (pantalon bouffant plissé caractéristique des Zouaves)
-  addSphere(zg, 0.46, 9, 7, 0.02, 1.42, 0.28, mats.limestone, 0.95, 1.48, 0.92);
-  addSphere(zg, 0.46, 9, 7, -0.02, 1.42, -0.28, mats.limestone, 0.95, 1.48, 0.92);
-  addCyl(zg, 0.48, 0.56, 0.58, 9, 0, 1.88, 0, mats.limestone);
+  addSphere(zg, 0.46, 9, 7, 0.02, 1.42, 0.28, pierreZouave, 0.95, 1.48, 0.92);
+  addSphere(zg, 0.46, 9, 7, -0.02, 1.42, -0.28, pierreZouave, 0.95, 1.48, 0.92);
+  addCyl(zg, 0.48, 0.56, 0.58, 9, 0, 1.88, 0, pierreZouave);
 
   // Large ceinture de tissu drapée à la taille
-  addCyl(zg, 0.46, 0.49, 0.34, 10, 0, 2.22, 0, mats.limestone);
+  addCyl(zg, 0.46, 0.49, 0.34, 10, 0, 2.22, 0, pierreZouave);
 
   // Veste courte brodée (boléro) & large buste martial
-  addCyl(zg, 0.54, 0.44, 1.05, 10, 0, 2.88, 0, mats.limestone);
+  addCyl(zg, 0.54, 0.44, 1.05, 10, 0, 2.88, 0, pierreZouave);
   // Épaules sculptées
-  addSphere(zg, 0.26, 8, 6, 0, 3.28, 0.54, mats.limestone);
-  addSphere(zg, 0.26, 8, 6, 0, 3.28, -0.54, mats.limestone);
+  addSphere(zg, 0.26, 8, 6, 0, 3.28, 0.54, pierreZouave);
+  addSphere(zg, 0.26, 8, 6, 0, 3.28, -0.54, pierreZouave);
 
   // Cou, tête barbue & chéchia / fez incliné avec gland
-  addCyl(zg, 0.18, 0.21, 0.26, 8, 0.02, 3.52, 0, mats.limestone);
-  addSphere(zg, 0.29, 9, 7, 0.04, 3.84, 0, mats.limestone, 0.95, 1.08, 0.88);
+  addCyl(zg, 0.18, 0.21, 0.26, 8, 0.02, 3.52, 0, pierreZouave);
+  addSphere(zg, 0.29, 9, 7, 0.04, 3.84, 0, pierreZouave, 0.95, 1.08, 0.88);
   // Barbe sculptée
-  addBox(zg, 0.22, 0.28, 0.26, 0.22, 3.68, 0, mats.limestone);
+  addBox(zg, 0.22, 0.28, 0.26, 0.22, 3.68, 0, pierreZouave);
   // Chéchia / Fez emblématique légèrement incliné
-  addCyl(zg, 0.22, 0.29, 0.36, 9, -0.02, 4.18, -0.02, mats.limestone, 0, 0, 0.14);
-  addCyl(zg, 0.06, 0.08, 0.26, 6, -0.18, 4.12, -0.18, mats.limestone, 0, 0, 0.45); // Gland de chéchia
+  addCyl(zg, 0.22, 0.29, 0.36, 9, -0.02, 4.18, -0.02, pierreZouave, 0, 0, 0.14);
+  addCyl(zg, 0.06, 0.08, 0.26, 6, -0.18, 4.12, -0.18, pierreZouave, 0, 0, 0.45); // Gland de chéchia
 
   // Bras droit tenant le long fusil appuyé verticalement sur le socle
-  addCyl(zg, 0.15, 0.14, 0.82, 7, 0.16, 2.86, 0.62, mats.limestone, 0.18, 0, -0.22);
-  addCyl(zg, 0.13, 0.12, 0.68, 7, 0.34, 2.38, 0.56, mats.limestone, -0.25, 0, -0.35);
+  addCyl(zg, 0.15, 0.14, 0.82, 7, 0.16, 2.86, 0.62, pierreZouave, 0.18, 0, -0.22);
+  addCyl(zg, 0.13, 0.12, 0.68, 7, 0.34, 2.38, 0.56, pierreZouave, -0.25, 0, -0.35);
   // Fusil vertical (crosse au sol + canon dressé jusqu'à l'épaule)
-  addBox(zg, 0.14, 0.55, 0.22, 0.42, 0.46, 0.52, mats.limestone);
-  addCyl(zg, 0.065, 0.085, 2.85, 7, 0.42, 2.02, 0.52, mats.limestone);
+  addBox(zg, 0.14, 0.55, 0.22, 0.42, 0.46, 0.52, pierreZouave);
+  addCyl(zg, 0.065, 0.085, 2.85, 7, 0.42, 2.02, 0.52, pierreZouave);
 
   // Bras gauche fièrement posé sur la hanche
-  addCyl(zg, 0.15, 0.13, 0.72, 7, 0.04, 2.94, -0.68, mats.limestone, -0.35, 0, 0);
-  addCyl(zg, 0.13, 0.12, 0.62, 7, 0.16, 2.48, -0.64, mats.limestone, 0.52, 0, -0.15);
+  addCyl(zg, 0.15, 0.13, 0.72, 7, 0.04, 2.94, -0.68, pierreZouave, -0.35, 0, 0);
+  addCyl(zg, 0.13, 0.12, 0.62, 7, 0.16, 2.48, -0.64, pierreZouave, 0.52, 0, -0.15);
 
   pg.add(zg);
   g.add(pg);

@@ -23,7 +23,7 @@ const tmpLouvrePos = new THREE.Vector3(-669, 0, 267);
 const tmpGrandPalaisPos = new THREE.Vector3(-2400, 0, -306);
 const tmpPompidouPos = new THREE.Vector3(544.2, 0, 319.8);
 const tmpOrsayPos = new THREE.Vector3(-1351.4, 0, 387.1);
-const tmpFlvPos = new THREE.Vector3(-5969, 0, -1468);
+const tmpFlvPos = new THREE.Vector3(-5956, 0, -1476);
 const tmpDefensePos = new THREE.Vector3(-7966, 0, -3225);
 const tmpSulpicePos = new THREE.Vector3(-740.6, 12, 1379.8);
 

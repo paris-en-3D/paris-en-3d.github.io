@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Paris 3D — Explorateur Architectural à l’Échelle Réelle</title>
-  <meta name="description" content="Exploration 3D temps réel de Paris à l'échelle 1:1 : 11 monuments complets (Saint-Eustache, Tour Eiffel, Arc de Triomphe, Palais Garnier, Notre-Dame, Sacré-Cœur, Panthéon, Musée du Louvre, Grand Palais, Centre Pompidou, Musée d'Orsay) et 52 lieux parisiens cliquables avec fiches et photos." />
+  <meta name="description" content="Exploration 3D temps réel de Paris à l'échelle 1:1 : 11 monuments complets (Saint-Eustache, Tour Eiffel, Arc de Triomphe, Palais Garnier, Notre-Dame, Sacré-Cœur, Panthéon, Musée du Louvre, Grand Palais, Centre Pompidou, Musée d'Orsay) et 53 lieux parisiens cliquables avec fiches et photos." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101522'/%3E%3Cpath d='M32 10 L37.5 26.5 L54 32 L37.5 37.5 L32 54 L26.5 37.5 L10 32 L26.5 26.5 Z' fill='%23e5b357'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=20261227" />
+  <link rel="stylesheet" href="style.css?v=20261229e" />
 
   <script type="importmap">
     {
@@ -33,7 +33,7 @@
     <div class="loading-card glass-panel">
       <div class="loading-crest" aria-hidden="true">✦</div>
       <h1 data-i18n="loadingTitle">Paris 3D Explorateur</h1>
-      <p class="loading-sub" data-i18n="loadingSub">Échelle réelle 1:1 • 11 visites 3D complètes &amp; 52 lieux parisiens cliquables</p>
+      <p class="loading-sub" data-i18n="loadingSub">Échelle réelle 1:1 • 11 visites 3D complètes &amp; 53 lieux parisiens cliquables</p>
       <div class="loading-bar" aria-hidden="true">
         <div id="loading-progress" class="loading-bar-fill"></div>
       </div>
@@ -238,11 +238,61 @@
     </div>
   </section>
 
+  <!-- Photo et jeu -->
+  <div class="acces-rapide">
+    <button type="button" id="btn-jeu" class="chip-btn"><span aria-hidden="true">🎯</span><span data-i18n="gameShort">Jeu</span></button>
+    <button type="button" id="btn-photo" class="chip-btn"><span aria-hidden="true">📷</span><span data-i18n="photoShort">Photo</span></button>
+  </div>
+
+  <!-- Mode photo -->
+  <section id="photo-mode" class="photo-mode" hidden aria-label="Mode photo">
+    <div id="photo-cadre" class="photo-cadre grille" aria-hidden="true"></div>
+    <div id="photo-point" class="photo-point" aria-hidden="true"></div>
+    <p id="photo-statut" class="photo-statut" role="status" aria-live="polite"></p>
+    <div id="photo-panneau" class="photo-panneau glass-panel">
+      <div class="photo-reglages">
+        <label><span><span data-i18n="photoLens">Focale</span><output id="photo-focale-val"></output></span><input type="range" id="photo-focale" min="14" max="200" step="1" /></label>
+        <label><span><span data-i18n="photoBlur">Flou d’arrière-plan</span><output id="photo-flou-val"></output></span><input type="range" id="photo-flou" min="0" max="1" step="0.05" /></label>
+        <label><span><span data-i18n="photoTilt">Inclinaison</span><output id="photo-roulis-val"></output></span><input type="range" id="photo-roulis" min="-30" max="30" step="1" /></label>
+        <label><span><span data-i18n="photoHour">Heure</span><output id="photo-heure-val"></output></span><input type="range" id="photo-heure" min="6" max="22" step="0.25" /></label>
+      </div>
+      <button type="button" id="photo-declencheur" class="photo-declencheur" aria-label="Prendre la photo" title="Prendre la photo"><span></span></button>
+      <div class="photo-choix">
+        <div role="group" aria-label="Format">
+          <button type="button" class="chip-btn" data-format="ecran" aria-pressed="true" data-i18n="photoScreen">Écran</button>
+          <button type="button" class="chip-btn" data-format="16:9" aria-pressed="false">16:9</button>
+          <button type="button" class="chip-btn" data-format="3:2" aria-pressed="false">3:2</button>
+          <button type="button" class="chip-btn" data-format="1:1" aria-pressed="false">1:1</button>
+          <button type="button" class="chip-btn" data-format="4:5" aria-pressed="false">4:5</button>
+          <button type="button" class="chip-btn" data-format="9:16" aria-pressed="false">9:16</button>
+          <button type="button" id="photo-grille" class="chip-btn" aria-pressed="true" data-i18n="photoGrid">Grille</button>
+        </div>
+        <div role="group" aria-label="Ambiance">
+          <button type="button" class="chip-btn" data-filtre="naturel" aria-pressed="true" data-i18n="photoNatural">Naturelle</button>
+          <button type="button" class="chip-btn" data-filtre="dore" aria-pressed="false" data-i18n="photoGolden">Dorée</button>
+          <button type="button" class="chip-btn" data-filtre="froid" aria-pressed="false" data-i18n="photoCool">Froide</button>
+          <button type="button" class="chip-btn" data-filtre="nb" aria-pressed="false" data-i18n="photoMono">Noir et blanc</button>
+          <button type="button" id="photo-fermer" class="chip-btn photo-fermer" data-i18n="photoClose">Quitter</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Jeu de découverte -->
+  <section id="jeu-panneau" class="jeu-panneau glass-panel" hidden aria-labelledby="jeu-titre">
+    <header>
+      <h2 id="jeu-titre" data-i18n="gameTitle">Où est-ce dans Paris ?</h2>
+      <span id="jeu-avancement"></span>
+      <button type="button" id="jeu-fermer" class="icon-btn close-btn" aria-label="Quitter le jeu" title="Quitter le jeu">×</button>
+    </header>
+    <div id="jeu-corps" aria-live="polite"></div>
+  </section>
+
   <!-- Menu déroulant "Monuments de Paris" -->
   <section id="monuments-drawer" class="monuments-drawer glass-panel" hidden aria-label="Catalogue des monuments de Paris">
     <div class="monuments-drawer-header">
       <div>
-        <p class="eyebrow" data-i18n="monumentsEyebrow">Carte 1:1 de Paris • 63 lieux</p>
+        <p class="eyebrow" data-i18n="monumentsEyebrow">Carte 1:1 de Paris • 67 lieux</p>
         <h2 data-i18n="monumentsTitle">Monuments &amp; Lieux de Paris</h2>
       </div>
       <button type="button" id="btn-close-monuments" class="icon-btn close-btn" aria-label="Fermer la liste des monuments">
@@ -402,7 +452,7 @@
   <section id="itinerary-drawer" class="itinerary-drawer glass-panel" hidden aria-label="Planificateur d’itinéraires touristiques dans Paris">
     <div class="itinerary-header">
       <div>
-        <p class="eyebrow" data-i18n="itinEyebrow">Rues réelles OpenStreetMap • 63 lieux</p>
+        <p class="eyebrow" data-i18n="itinEyebrow">Rues réelles OpenStreetMap • 67 lieux</p>
         <h2 data-i18n="itinTitle">Planifier ma visite</h2>
         <p class="map-credit" style="margin:4px 0 0;font-size:0.66rem;opacity:0.65">Carte © OpenStreetMap • Ville de Paris (ODbL) • IGN BD TOPO</p>
       </div>
@@ -605,7 +655,10 @@
       </div>
 
       <div class="cruise-time-presets" role="group" aria-label="Ambiance lumineuse de la croisière">
-        <button type="button" class="chip-btn cruise-time-btn active" data-cruise-time="15">
+        <button type="button" class="chip-btn cruise-time-btn active" data-cruise-time="auto">
+          <span aria-hidden="true">🌆</span> <span data-i18n="cruiseDusk">Crépuscule → nuit</span>
+        </button>
+        <button type="button" class="chip-btn cruise-time-btn" data-cruise-time="15">
           <span aria-hidden="true">☀️</span> <span data-i18n="cruiseDay">Jour 15h</span>
         </button>
         <button type="button" class="chip-btn cruise-time-btn" data-cruise-time="20.25">
@@ -716,6 +769,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/main.js?v=20261227"></script>
+  <script type="module" src="js/main.js?v=20261229e"></script>
 </body>
 </html>

@@ -21,9 +21,20 @@ Exploration interactive temps réel de Paris à l'échelle 1:1 directement dans 
 - Rues, bâtiments et itinéraires : © les contributeurs d'OpenStreetMap (ODbL).
 - Chaussées, trottoirs et passages piétons : Plan de voirie, Ville de Paris (ODbL).
 - Réverbères : Éclairage public, Ville de Paris (ODbL).
-- Hauteurs des bâtiments : BD TOPO, IGN (Licence Ouverte 2.0).
+- Hauteurs et époques des bâtiments : BD TOPO, IGN (Licence Ouverte 2.0).
+- Places de stationnement : Emplacements de stationnement, Ville de Paris (ODbL).
+- Boutiques : © les contributeurs d'OpenStreetMap (ODbL). Terrasses : Ville de Paris (ODbL).
 
 ## Météo et sons
 
 Le bouton ☀️ du bandeau ouvre le choix de la météo (beau temps, pluie, brume, neige) et le réglage des sons de la ville.
 Tous les sons sont fabriqués par le navigateur (`js/sons.js`), sans aucun fichier audio. La météo se trouve dans `js/meteo.js`.
+
+## Vie de la ville
+
+`js/circulation.js` fait circuler passants, voitures, bus, taxis et vélos sur les vraies rues (`data/paris-circulation.bin`). Les feux et le trafic sont simulés, les places de stationnement sont les vraies.
+
+## Mode photo et jeu
+
+- 📷 **Photo** (`js/photo.js`) : focale, inclinaison, format, mise au point d'un clic, flou d'arrière-plan, puis enregistrement en JPEG haute définition.
+- 🎯 **Jeu** (`js/jeu.js`) : cinq lieux à retrouver dans Paris, à partir d'une photo ou d'un indice. Les photos sont dans `photos/jeu/` et les indices en tête du fichier `js/jeu.js`.

@@ -368,6 +368,8 @@ export function createLivingWorld(scene) {
     return { wx, wy, wz, yaw, pitch };
   }
 
+  const trafficParts = [];
+
   // Helper pour créer un système de vie instancié haute performance par secteur
   function createSectorLife({ parentGroup, worldTrafficGroup = null, pedRoutes, vehicleSpecs, birdFlocks }) {
     const pedestrians = [];
@@ -479,6 +481,7 @@ export function createLivingWorld(scene) {
       inst.frustumCulled = false;
       parentGroup.add(inst);
     });
+    trafficParts.push(...vehicles.map((v) => v.g), wheelsInst, worldWheelsInst);
     if (worldWheelsInst && worldTrafficGroup) {
       worldWheelsInst.frustumCulled = false;
       worldTrafficGroup.add(worldWheelsInst);
@@ -1206,8 +1209,14 @@ export function createLivingWorld(scene) {
     if (pantheonLifeGroup.visible) updatePantheonLife(clampedDt, elapsed);
   }
 
+  /** La circulation réelle (circulation.js) remplace ces véhicules. */
+  function hideTraffic() {
+    trafficParts.forEach((o) => { if (o) o.visible = false; });
+  }
+
   return {
     root: lifeRoot,
+    hideTraffic,
     update,
   };
 }

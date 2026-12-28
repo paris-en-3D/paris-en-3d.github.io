@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getParisElevation } from './paris-data.js';
+import { balconyFloor, createFacadeMaterials, hasMansard, KIND, ROOF_LAYER, roofColor, SIDE, wallColor, wallGrid } from './facades.js';
 
 /**
  * ============================================================================
@@ -9,28 +10,6 @@ import { getParisElevation } from './paris-data.js';
  * - data/paris-osm-streets.bin   : vrai réseau des rues + TOUS les ponts 3D OSM (4 draw calls)
  * ============================================================================
  */
-
-const STONE_PALETTE = [
-  new THREE.Color(0xf6efe2), // 0: Pierre de taille lutétienne claire
-  new THREE.Color(0xede0c8), // 1: Pierre blonde chaude Haussmann
-  new THREE.Color(0xfaf4e8), // 2: Calcaire ivoire lumineux
-  new THREE.Color(0xdfd3be), // 3: Pierre grise patinée
-  new THREE.Color(0xead4b8), // 4: Enduit faubourg ocre-sable
-  new THREE.Color(0xdcc2b2), // 5: Brique & pierre rosée (10e/11e/18e)
-  new THREE.Color(0xe6dfd3), // 6: Pierre claire moderne
-  new THREE.Color(0xd6c7ae), // 7: Pierre ancienne du Marais
-];
-
-const ROOF_PALETTE = [
-  new THREE.Color(0xd2dee9), // 0: Zinc gris-bleu parisien classique (multiplié sur matZincLOD)
-  new THREE.Color(0xb6c4d3), // 1: Ardoise d'Angers bleutée
-  new THREE.Color(0xe6eef5), // 2: Zinc clair argenté lumineux
-  new THREE.Color(0x9eabba), // 3: Ardoise foncée patinée
-  new THREE.Color(0xdcb4a2), // 4: Tuile terre cuite douce (Montmartre / faubourgs)
-  new THREE.Color(0xc2d5d1), // 5: Zinc patiné gris-vert
-  new THREE.Color(0xf2f6fa), // 6: Zinc perle très clair
-  new THREE.Color(0xc9b8ae), // 7: Tuile ancienne patinée
-];
 
 const ROAD_HALF_WIDTHS = [5.6, 4.4, 3.5, 2.7, 2.1];
 const BRIDGE_HALF_WIDTHS = [9.2, 7.6, 6.6, 6.0, 5.4];
@@ -302,11 +281,39 @@ export function buildOsmWaterGroup(buffer, { waterMat, matQuayStone }) {
   return { group, polyCount, totalTris: wi / 3 };
 }
 
+/** Retrait du haut de toit au sommet b, entre les murs a-b et b-c (reculés de d1 et d2 vers l'intérieur). */
+function roofInset(out, ax, az, bx, bz, cx, cz, d1, d2) {
+  out[0] = bx;
+  out[1] = bz;
+  const l1 = Math.hypot(bx - ax, bz - az) || 1;
+  const l2 = Math.hypot(cx - bx, cz - bz) || 1;
+  // Normales vers l'intérieur
+  const n1x = (bz - az) / l1;
+  const n1z = -(bx - ax) / l1;
+  const n2x = (cz - bz) / l2;
+  const n2z = -(cx - bx) / l2;
+  const det = n1x * n2z - n1z * n2x;
+  let dx;
+  let dz;
+  if (Math.abs(det) < 0.2) {
+    const d = Math.min(d1, d2);
+    dx = n1x * d;
+    dz = n1z * d;
+  } else {
+    dx = (d1 * n2z - d2 * n1z) / det;
+    dz = (n1x * d2 - n2x * d1) / det;
+  }
+  const len = Math.hypot(dx, dz);
+  const k = len > 2.6 ? 2.6 / len : 1;
+  out[0] += dx * k;
+  out[1] += dz * k;
+}
+
 /**
- * Construit les 2 BufferGeometry fusionnés (murs texturés + toits mansardés zinc/ardoise)
- * à partir de data/paris-osm-buildings.bin.
+ * Construit les murs et les toits de tous les immeubles à partir de data/paris-osm-buildings.bin.
+ * L'aspect de chaque pan (époque, côté rue ou cour) vient de data/paris-facades.bin.
  */
-export function buildOsmBuildingsGroup(buffer, { matHaussLOD, matZincLOD }) {
+export function buildOsmBuildingsGroup(buffer, facades = null, { matWalls: murs = null, matRoofs: toits = null, tuile = 1500 } = {}) {
   const view = new DataView(buffer);
   const magic = view.getUint32(0, true);
   if (magic !== 0x31424f50) {
@@ -333,11 +340,21 @@ export function buildOsmBuildingsGroup(buffer, { matHaussLOD, matZincLOD }) {
 
   // Passe 1 : partitionnement spatial en tuiles 1500 m × 1500 m pour un frustum culling
   // & distance culling GPU ultra-efficace (-75 % à -88 % de triangles soumis au GPU !)
-  const TILE_SIZE = 1500;
+  const TILE_SIZE = tuile;
   const tileMap = new Map();
   const tilesList = [];
   const bldgTileId = new Int16Array(bldgCount);
   const bldgSkip = new Uint8Array(bldgCount);
+
+  // Tronçons de façade : pour chaque sommet, nombre puis (début, époque + côté, graine)
+  const runs = facades && facades.vertCount === totalVerts ? facades.runs : null;
+  const runStart = new Uint32Array(totalVerts);
+  if (runs) {
+    for (let i = 0, k = 0; i < totalVerts; i++) {
+      runStart[i] = k;
+      k += 1 + runs[k] * 3;
+    }
+  }
 
   let p1VertCursor = 0;
   for (let b = 0; b < bldgCount; b++) {
@@ -441,12 +458,14 @@ export function buildOsmBuildingsGroup(buffer, { matHaussLOD, matZincLOD }) {
         cx: (tx + 0.5) * TILE_SIZE,
         cz: (tz + 0.5) * TILE_SIZE,
         vertTotal: 0,
+        runTotal: 0,
         triTotal: 0,
       };
       tileMap.set(key, tile);
       tilesList.push(tile);
     }
     tile.vertTotal += vertCount;
+    for (let k = 0; k < vertCount; k++) tile.runTotal += runs ? runs[runStart[p1VertCursor + k]] : 1;
     tile.triTotal += triCount;
     bldgTileId[b] = tile.id;
     p1VertCursor += vertCount;
@@ -455,20 +474,20 @@ export function buildOsmBuildingsGroup(buffer, { matHaussLOD, matZincLOD }) {
   // Allocation exacte des TypedArrays par tuile
   for (let i = 0; i < tilesList.length; i++) {
     const t = tilesList[i];
-    const wVerts = t.vertTotal * 4;
-    const wIdxs = t.vertTotal * 6;
-    const rVerts = t.vertTotal * 5;
-    const rIdxs = t.vertTotal * 6 + t.triTotal * 3;
+    const wVerts = t.runTotal * 4;
+    const rVerts = t.runTotal * 4 + t.vertTotal;
     t.wPos = new Float32Array(wVerts * 3);
-    t.wNorm = new Float32Array(wVerts * 3);
+    t.wNorm = new Int8Array(wVerts * 4);
     t.wUv = new Float32Array(wVerts * 2);
-    t.wCol = new Float32Array(wVerts * 3);
-    t.wIdx = new Uint32Array(wIdxs);
+    t.wCol = new Uint8Array(wVerts * 4);
+    t.wFac = new Uint8Array(wVerts * 4);
+    t.wIdx = new Uint32Array(t.runTotal * 6);
     t.rPos = new Float32Array(rVerts * 3);
-    t.rNorm = new Float32Array(rVerts * 3);
+    t.rNorm = new Int8Array(rVerts * 4);
     t.rUv = new Float32Array(rVerts * 2);
-    t.rCol = new Float32Array(rVerts * 3);
-    t.rIdx = new Uint32Array(rIdxs);
+    t.rCol = new Uint8Array(rVerts * 4);
+    t.rFac = new Uint8Array(rVerts * 4);
+    t.rIdx = new Uint32Array(t.runTotal * 6 + t.triTotal * 3);
     t.wv = 0;
     t.wi = 0;
     t.rv = 0;
@@ -479,13 +498,39 @@ export function buildOsmBuildingsGroup(buffer, { matHaussLOD, matZincLOD }) {
   let vertCursor = 0;
   let triCursor = 0;
   const MANSARD_H = 2.65;
+  const relief = { balconies: [], chimneys: [] };
+  const wallCol = new THREE.Color();
+  const inset = [0, 0];
+  const setQuad = (attr, at, x, y, z) => {
+    for (let q = at * 4; q < at * 4 + 16; q += 4) {
+      attr[q] = x;
+      attr[q + 1] = y;
+      attr[q + 2] = z;
+    }
+  };
+  const setFac = (attr, at, a, b, c, d) => {
+    for (let q = at * 4; q < at * 4 + 16; q += 4) {
+      attr[q] = a;
+      attr[q + 1] = b;
+      attr[q + 2] = c;
+      attr[q + 3] = d;
+    }
+  };
+  const quadIndex = (idx, i, v) => {
+    idx[i] = v;
+    idx[i + 1] = v + 1;
+    idx[i + 2] = v + 2;
+    idx[i + 3] = v;
+    idx[i + 4] = v + 2;
+    idx[i + 5] = v + 3;
+  };
 
-  // Passe 2 : remplissage géométrique identique par tuile
+  // Passe 2 : remplissage géométrique par tuile
   for (let b = 0; b < bldgCount; b++) {
     const mOff = metaOffset + b * 8;
     const ringCount = view.getUint8(mOff);
-    const hBody = view.getUint8(mOff + 1) * 0.5;
-    const styleByte = view.getUint8(mOff + 2);
+    const hByte = view.getUint8(mOff + 1);
+    const hBody = hByte * 0.5;
     const triCount = view.getUint16(mOff + 4, true);
     const vertCount = view.getUint16(mOff + 6, true);
 
@@ -497,179 +542,235 @@ export function buildOsmBuildingsGroup(buffer, { matHaussLOD, matZincLOD }) {
     }
 
     const tile = tilesList[bldgTileId[b]];
-    const { wPos, wNorm, wUv, wCol, wIdx, rPos, rNorm, rUv, rCol, rIdx } = tile;
-    let wv = tile.wv;
-    let wi = tile.wi;
-    let rv = tile.rv;
-    let ri = tile.ri;
-
-    const stoneCol = STONE_PALETTE[styleByte & 0x0f];
-    const roofCol = ROOF_PALETTE[(styleByte >> 4) & 0x07];
+    const { wPos, wNorm, wUv, wCol, wFac, wIdx, rPos, rNorm, rUv, rCol, rFac, rIdx } = tile;
+    let { wv, wi, rv, ri } = tile;
 
     let minElev = Infinity;
     let maxElev = -Infinity;
     const sampleStep = Math.max(1, vertCount >> 3);
     for (let k = 0; k < vertCount; k += sampleStep) {
-      const px = vertsQ[(vertCursor + k) * 2] * 0.5;
-      const pz = vertsQ[(vertCursor + k) * 2 + 1] * 0.5;
-      const e = getParisElevation(px, pz);
+      const e = getParisElevation(vertsQ[(vertCursor + k) * 2] * 0.5, vertsQ[(vertCursor + k) * 2 + 1] * 0.5);
       if (e < minElev) minElev = e;
       if (e > maxElev) maxElev = e;
     }
     const baseElev = minElev === Infinity ? 0 : (minElev + maxElev) * 0.5;
-    const sink = minElev > 3.2 ? 6.5 : 0.7;
-    const yBot = minElev - sink;
+    const yBot = minElev - (minElev > 3.2 ? 6.5 : 0.7);
     const yCornice = baseElev + hBody;
-    // Bâtiments bas : toit plat et seulement le bas de la texture de façade (sinon 6 étages écrasés sur 4 m)
-    const yRoofTop = yCornice + (hBody < 7 ? 0.6 : MANSARD_H);
-    const vTop = hBody < 15 ? Math.max(0.2, hBody / 19) : 1;
 
-    let localVertBase = vertCursor;
+    // Contours, longueur des murs et tronçon le plus long (il donne le type de toit)
+    const rings = [];
+    let start = vertCursor;
+    let main = { len: -1, kind: hBody < 13 ? KIND.ANCIEN : KIND.HAUSSMANN, seed: b & 255, ux: 1, uz: 0 };
     for (let r = 0; r < ringCount; r++) {
-      const rLen = ringCounts[ringCursor++];
-      const ao = r === 0 ? 1.0 : 0.9;
-      const sr = stoneCol.r * ao;
-      const sg = stoneCol.g * ao;
-      const sb = stoneCol.b * ao;
-      const rr = roofCol.r * ao;
-      const rg = roofCol.g * ao;
-      const rb = roofCol.b * ao;
+      const n = ringCounts[ringCursor++];
+      rings.push([start, n]);
+      for (let k = 0; k < n; k++) {
+        const iA = start + k;
+        const iB = start + ((k + 1) % n);
+        const dx = (vertsQ[iB * 2] - vertsQ[iA * 2]) * 0.5;
+        const dz = (vertsQ[iB * 2 + 1] - vertsQ[iA * 2 + 1]) * 0.5;
+        const len = Math.hypot(dx, dz);
+        if (len <= main.len) continue;
+        const k0 = runStart[iA];
+        main = {
+          len,
+          kind: runs ? runs[k0 + 2] & 7 : main.kind,
+          seed: runs ? runs[k0 + 3] : main.seed,
+          ux: dx / (len || 1),
+          uz: dz / (len || 1),
+        };
+      }
+      start += n;
+    }
+    const mansard = hasMansard(main.kind) && hBody >= 7;
+    const yRoofTop = yCornice + (mansard ? MANSARD_H : hBody < 7 ? 0.6 : 0.9);
+    const roofCol = roofColor(main.kind, main.seed);
 
-      for (let k = 0; k < rLen; k++) {
-        const iA = localVertBase + k;
-        const iB = localVertBase + ((k + 1) % rLen);
+    // Haut du toit en retrait côté rue et côté cour, au droit des voisins mitoyens
+    const top = new Float32Array(vertCount * 2);
+    for (const [s, n] of rings) {
+      for (let k = 0; k < n; k++) {
+        const iP = s + ((k + n - 1) % n);
+        const iV = s + k;
+        const iN = s + ((k + 1) % n);
+        const depth = (i) => (mansard && !(runs && (runs[runStart[i] + 2] >> 3) >= SIDE.MITOYEN) ? 1.05 : 0);
+        roofInset(
+          inset, vertsQ[iP * 2] * 0.5, vertsQ[iP * 2 + 1] * 0.5, vertsQ[iV * 2] * 0.5, vertsQ[iV * 2 + 1] * 0.5,
+          vertsQ[iN * 2] * 0.5, vertsQ[iN * 2 + 1] * 0.5, depth(iP), depth(iV),
+        );
+        top.set(inset, (iV - vertCursor) * 2);
+      }
+    }
+    // Cour ou angle trop étroit pour ce retrait : on garde un mur droit
+    if (mansard) {
+      for (let pass = 0; pass < 2; pass++) {
+        for (let t = 0; t < triCount; t++) {
+          const v = [0, 1, 2].map((q) => roofTris[(triCursor + t) * 3 + q]);
+          const area = (at) => {
+            const [x0, z0, x1, z1, x2, z2] = v.flatMap(at);
+            return (x1 - x0) * (z2 - z0) - (z1 - z0) * (x2 - x0);
+          };
+          const before = area((i) => [vertsQ[(vertCursor + i) * 2] * 0.5, vertsQ[(vertCursor + i) * 2 + 1] * 0.5]);
+          if (before * area((i) => [top[i * 2], top[i * 2 + 1]]) > 0) continue;
+          for (const i of v) {
+            top[i * 2] = vertsQ[(vertCursor + i) * 2] * 0.5;
+            top[i * 2 + 1] = vertsQ[(vertCursor + i) * 2 + 1] * 0.5;
+          }
+        }
+      }
+    }
+    const inside = (x, z) => {
+      let hit = false;
+      for (const [s, n] of rings) {
+        for (let k = 0, j = n - 1; k < n; j = k++) {
+          const x0 = vertsQ[(s + k) * 2] * 0.5;
+          const z0 = vertsQ[(s + k) * 2 + 1] * 0.5;
+          const x1 = vertsQ[(s + j) * 2] * 0.5;
+          const z1 = vertsQ[(s + j) * 2 + 1] * 0.5;
+          if ((z0 > z) !== (z1 > z) && x < ((x1 - x0) * (z - z0)) / (z1 - z0) + x0) hit = !hit;
+        }
+      }
+      return hit;
+    };
+
+    for (const [s, n] of rings) {
+      for (let k = 0; k < n; k++) {
+        const iA = s + k;
+        const iB = s + ((k + 1) % n);
         const ax = vertsQ[iA * 2] * 0.5;
         const az = vertsQ[iA * 2 + 1] * 0.5;
-        const bx = vertsQ[iB * 2] * 0.5;
-        const bz = vertsQ[iB * 2 + 1] * 0.5;
-
-        const dx = bx - ax;
-        const dz = bz - az;
+        const dx = vertsQ[iB * 2] * 0.5 - ax;
+        const dz = vertsQ[iB * 2 + 1] * 0.5 - az;
         const segLen = Math.hypot(dx, dz);
         if (segLen < 0.08) continue;
-
         const nx = -dz / segLen;
         const nz = dx / segLen;
-        const uWall = segLen / 22.0;
+        const tax = top[(iA - vertCursor) * 2];
+        const taz = top[(iA - vertCursor) * 2 + 1];
+        const tdx = top[(iB - vertCursor) * 2] - tax;
+        const tdz = top[(iB - vertCursor) * 2 + 1] - taz;
+        const back = Math.max(0, (ax - tax) * nx + (az - taz) * nz);
+        const slope = Math.hypot(back, yRoofTop - yCornice);
 
-        const baseW = wv;
-        let p = baseW * 3;
-        wPos[p] = ax; wPos[p + 1] = yBot;     wPos[p + 2] = az;
-        wPos[p + 3] = bx; wPos[p + 4] = yBot;     wPos[p + 5] = bz;
-        wPos[p + 6] = bx; wPos[p + 7] = yCornice; wPos[p + 8] = bz;
-        wPos[p + 9] = ax; wPos[p + 10] = yCornice; wPos[p + 11] = az;
+        const count = runs ? runs[runStart[iA]] : 1;
+        for (let q = 0; q < count; q++) {
+          const at = runStart[iA] + 1 + q * 3;
+          const kind = runs ? runs[at + 1] & 7 : main.kind;
+          const side = runs ? runs[at + 1] >> 3 : SIDE.RUE;
+          const seed = runs ? runs[at + 2] : main.seed;
+          const f0 = runs ? runs[at] / 255 : 0;
+          const f1 = runs && q + 1 < count ? runs[at + 3] / 255 : 1;
+          const len = segLen * (f1 - f0);
+          const x0 = ax + dx * f0;
+          const z0 = az + dz * f0;
+          const x1 = ax + dx * f1;
+          const z1 = az + dz * f1;
+          const { floors, bays } = wallGrid(kind, hBody, len);
+          wallColor(kind, seed, wallCol);
+          const shade = side === SIDE.COUR ? 240 : 255;
 
-        for (let q = 0; q < 4; q++) {
-          const np = (baseW + q) * 3;
-          wNorm[np] = nx; wNorm[np + 1] = 0; wNorm[np + 2] = nz;
-          wCol[np] = sr;  wCol[np + 1] = sg; wCol[np + 2] = sb;
+          if (side !== SIDE.CACHE) {
+            wPos.set([x0, yBot, z0, x1, yBot, z1, x1, yCornice, z1, x0, yCornice, z0], wv * 3);
+            setQuad(wNorm, wv, nx * 127, 0, nz * 127);
+            setQuad(wCol, wv, wallCol.r * shade, wallCol.g * shade, wallCol.b * shade);
+            setFac(wFac, wv, floors, hByte, kind | (side << 3), seed);
+            // Pan trop court pour une fenêtre : pierre nue (u négatif)
+            const u0 = bays ? 0 : -len / 2.7 - 0.001;
+            const u1 = bays || -0.001;
+            const v0 = yBot - baseElev;
+            wUv.set([u0, v0, u1, v0, u1, hBody, u0, hBody], wv * 2);
+            quadIndex(wIdx, wi, wv);
+            wi += 6;
+            wv += 4;
+          }
+
+          // Brisis : lucarnes alignées sur les fenêtres
+          const zinc = mansard && side < SIDE.MITOYEN;
+          rPos.set([
+            x0, yCornice, z0, x1, yCornice, z1,
+            tax + tdx * f1, yRoofTop, taz + tdz * f1, tax + tdx * f0, yRoofTop, taz + tdz * f0,
+          ], rv * 3);
+          setQuad(rNorm, rv, (nx * (yRoofTop - yCornice) * 127) / slope, (back * 127) / slope, (nz * (yRoofTop - yCornice) * 127) / slope);
+          const col = zinc ? roofColor(kind <= KIND.ENTRE_DEUX_GUERRES ? kind : main.kind, seed) : wallCol;
+          setQuad(rCol, rv, col.r * 255, col.g * 255, col.b * 255);
+          const dormers = zinc && bays > 0 && kind <= KIND.ENTRE_DEUX_GUERRES && back > 0.5 && seed % 7 !== 0;
+          setFac(rFac, rv, zinc ? (dormers ? ROOF_LAYER.LUCARNE : ROOF_LAYER.ZINC) : ROOF_LAYER.ENDUIT, 0, 0, seed);
+          const uMax = dormers ? bays : len / 2.7;
+          rUv.set([0, 0, uMax, 0, uMax, 1, 0, 1], rv * 2);
+          quadIndex(rIdx, ri, rv);
+          ri += 6;
+          rv += 4;
+
+          if (side !== SIDE.RUE || kind > KIND.ENTRE_DEUX_GUERRES || len < 6) continue;
+          const angle = Math.atan2(nx, nz);
+          // Souches de cheminées sur les murs mitoyens, perpendiculaires à la rue
+          for (let c = 0; mansard && c < 2; c++) {
+            if (c === 1 && seed % 3 === 0) break;
+            const deep = 3.4 + c * 5.2;
+            const cx = x0 + (dx / segLen) * 0.5 - nx * deep;
+            const cz = z0 + (dz / segLen) * 0.5 - nz * deep;
+            if (!inside(cx, cz) || !inside(cx - nx * 1.8, cz - nz * 1.8)) break;
+            relief.chimneys.push({
+              x: cx, y: yRoofTop - 0.2, z: cz, angle, h: 1.5 + (seed % 5) * 0.22, len: 2 + ((seed >> 2) % 4) * 0.45, shade: 0.72 + ((seed >> 4) % 4) * 0.09,
+            });
+          }
+          // Balcons filants du 2e et du dernier étage (mêmes règles que la façade dessinée)
+          if (kind === KIND.HAUSSMANN && floors > 3 && bays) {
+            const high = balconyFloor(seed, floors);
+            const fh = (hBody - 4.1) / floors;
+            relief.balconies.push({
+              x: (x0 + x1) / 2, z: (z0 + z1) / 2, angle, bays, step: len / bays,
+              levels: [2, high].map((f) => baseElev + 4.1 + (f - 1) * fh + 0.12), tint: wallCol.clone(),
+            });
+          }
         }
-
-        const up = baseW * 2;
-        wUv[up] = 0;         wUv[up + 1] = 0;
-        wUv[up + 2] = uWall; wUv[up + 3] = 0;
-        wUv[up + 4] = uWall; wUv[up + 5] = vTop;
-        wUv[up + 6] = 0;     wUv[up + 7] = vTop;
-
-        wIdx[wi++] = baseW;
-        wIdx[wi++] = baseW + 1;
-        wIdx[wi++] = baseW + 2;
-        wIdx[wi++] = baseW;
-        wIdx[wi++] = baseW + 2;
-        wIdx[wi++] = baseW + 3;
-        wv += 4;
-
-        const uRoof = segLen / 16.0;
-        const baseR = rv;
-        let rp = baseR * 3;
-        rPos[rp] = ax;     rPos[rp + 1] = yCornice; rPos[rp + 2] = az;
-        rPos[rp + 3] = bx; rPos[rp + 4] = yCornice; rPos[rp + 5] = bz;
-        rPos[rp + 6] = bx; rPos[rp + 7] = yRoofTop; rPos[rp + 8] = bz;
-        rPos[rp + 9] = ax; rPos[rp + 10] = yRoofTop; rPos[rp + 11] = az;
-
-        const rnx = nx * 0.92;
-        const rny = 0.39;
-        const rnz = nz * 0.92;
-        for (let q = 0; q < 4; q++) {
-          const np = (baseR + q) * 3;
-          rNorm[np] = rnx; rNorm[np + 1] = rny; rNorm[np + 2] = rnz;
-          rCol[np] = rr;   rCol[np + 1] = rg;   rCol[np + 2] = rb;
-        }
-        const rup = baseR * 2;
-        rUv[rup] = 0;         rUv[rup + 1] = 0;
-        rUv[rup + 2] = uRoof; rUv[rup + 3] = 0;
-        rUv[rup + 4] = uRoof; rUv[rup + 5] = 0.78;
-        rUv[rup + 6] = 0;     rUv[rup + 7] = 0.78;
-
-        rIdx[ri++] = baseR;
-        rIdx[ri++] = baseR + 1;
-        rIdx[ri++] = baseR + 2;
-        rIdx[ri++] = baseR;
-        rIdx[ri++] = baseR + 2;
-        rIdx[ri++] = baseR + 3;
-        rv += 4;
       }
-
-      localVertBase += rLen;
     }
 
+    // Terrasson : joints du zinc dans le sens du plus long mur
     const capBase = rv;
-    for (let k = 0; k < vertCount; k++) {
-      const px = vertsQ[(vertCursor + k) * 2] * 0.5;
-      const pz = vertsQ[(vertCursor + k) * 2 + 1] * 0.5;
-      const rp = (capBase + k) * 3;
-      rPos[rp] = px;
-      rPos[rp + 1] = yRoofTop;
-      rPos[rp + 2] = pz;
-      rNorm[rp] = 0;
-      rNorm[rp + 1] = 1;
-      rNorm[rp + 2] = 0;
-      rCol[rp] = roofCol.r * 1.04;
-      rCol[rp + 1] = roofCol.g * 1.04;
-      rCol[rp + 2] = roofCol.b * 1.04;
-
-      const rup = (capBase + k) * 2;
-      rUv[rup] = (px * 0.06) % 1;
-      rUv[rup + 1] = 0.91;
+    for (let k = 0; k < vertCount; k++, rv++) {
+      const px = top[k * 2];
+      const pz = top[k * 2 + 1];
+      rPos.set([px, yRoofTop, pz], rv * 3);
+      rNorm[rv * 4 + 1] = 127;
+      rCol.set([roofCol.r * 255, roofCol.g * 255, roofCol.b * 255], rv * 4);
+      rFac.set([mansard ? ROOF_LAYER.TERRASSON : ROOF_LAYER.GRAVIER, 1, 0, main.seed], rv * 4);
+      rUv.set([(px * main.uz - pz * main.ux) / 4.8, (px * main.ux + pz * main.uz) / 4.8], rv * 2);
     }
-    rv += vertCount;
 
-    for (let t = 0; t < triCount; t++) {
+    for (let t = 0; t < triCount; t++, triCursor++) {
       const t0 = roofTris[triCursor * 3];
       const t1 = roofTris[triCursor * 3 + 1];
       const t2 = roofTris[triCursor * 3 + 2];
-      triCursor++;
-
       const x0 = vertsQ[(vertCursor + t0) * 2];
       const z0 = vertsQ[(vertCursor + t0) * 2 + 1];
       const x1 = vertsQ[(vertCursor + t1) * 2];
       const z1 = vertsQ[(vertCursor + t1) * 2 + 1];
       const x2 = vertsQ[(vertCursor + t2) * 2];
       const z2 = vertsQ[(vertCursor + t2) * 2 + 1];
-
-      const crossY = (z1 - z0) * (x2 - x0) - (x1 - x0) * (z2 - z0);
-      if (crossY >= 0) {
-        rIdx[ri++] = capBase + t0;
-        rIdx[ri++] = capBase + t1;
-        rIdx[ri++] = capBase + t2;
-      } else {
-        rIdx[ri++] = capBase + t0;
-        rIdx[ri++] = capBase + t2;
-        rIdx[ri++] = capBase + t1;
-      }
+      const up = (z1 - z0) * (x2 - x0) - (x1 - x0) * (z2 - z0) >= 0;
+      rIdx[ri++] = capBase + t0;
+      rIdx[ri++] = capBase + (up ? t1 : t2);
+      rIdx[ri++] = capBase + (up ? t2 : t1);
     }
 
-    tile.wv = wv;
-    tile.wi = wi;
-    tile.rv = rv;
-    tile.ri = ri;
+    Object.assign(tile, { wv, wi, rv, ri });
     vertCursor += vertCount;
   }
 
-  const matWalls = matHaussLOD.clone();
-  matWalls.vertexColors = true;
-  const matRoofs = matZincLOD.clone();
-  matRoofs.vertexColors = true;
+  const { walls: matWalls, roofs: matRoofs } = murs ? { walls: murs, roofs: toits } : createFacadeMaterials();
+  const toGeometry = (pos, norm, uv, col, fac, idx, nv, ni) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, nv * 3), 3));
+    geo.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(norm.slice(0, nv * 4), 4), 3, 0, true));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv.slice(0, nv * 2), 2));
+    geo.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(col.slice(0, nv * 4), 4), 3, 0, true));
+    geo.setAttribute('aFac', new THREE.BufferAttribute(fac.slice(0, nv * 4), 4));
+    geo.setIndex(new THREE.BufferAttribute(idx.slice(0, ni), 1));
+    geo.computeBoundingSphere();
+    return geo;
+  };
 
   const group = new THREE.Group();
   group.name = 'ParisOsmBuildings';
@@ -684,14 +785,7 @@ export function buildOsmBuildingsGroup(buffer, { matHaussLOD, matZincLOD }) {
 
     let wallsMesh = null;
     if (t.wi > 0) {
-      const wallGeo = new THREE.BufferGeometry();
-      wallGeo.setAttribute('position', new THREE.BufferAttribute(t.wPos.subarray(0, t.wv * 3), 3));
-      wallGeo.setAttribute('normal', new THREE.BufferAttribute(t.wNorm.subarray(0, t.wv * 3), 3));
-      wallGeo.setAttribute('uv', new THREE.BufferAttribute(t.wUv.subarray(0, t.wv * 2), 2));
-      wallGeo.setAttribute('color', new THREE.BufferAttribute(t.wCol.subarray(0, t.wv * 3), 3));
-      wallGeo.setIndex(new THREE.BufferAttribute(t.wIdx.subarray(0, t.wi), 1));
-      wallGeo.computeBoundingSphere();
-
+      const wallGeo = toGeometry(t.wPos, t.wNorm, t.wUv, t.wCol, t.wFac, t.wIdx, t.wv, t.wi);
       wallsMesh = new THREE.Mesh(wallGeo, matWalls);
       wallsMesh.receiveShadow = true;
       wallsMesh.castShadow = false;
@@ -702,14 +796,7 @@ export function buildOsmBuildingsGroup(buffer, { matHaussLOD, matZincLOD }) {
 
     let roofsMesh = null;
     if (t.ri > 0) {
-      const roofGeo = new THREE.BufferGeometry();
-      roofGeo.setAttribute('position', new THREE.BufferAttribute(t.rPos.subarray(0, t.rv * 3), 3));
-      roofGeo.setAttribute('normal', new THREE.BufferAttribute(t.rNorm.subarray(0, t.rv * 3), 3));
-      roofGeo.setAttribute('uv', new THREE.BufferAttribute(t.rUv.subarray(0, t.rv * 2), 2));
-      roofGeo.setAttribute('color', new THREE.BufferAttribute(t.rCol.subarray(0, t.rv * 3), 3));
-      roofGeo.setIndex(new THREE.BufferAttribute(t.rIdx.subarray(0, t.ri), 1));
-      roofGeo.computeBoundingSphere();
-
+      const roofGeo = toGeometry(t.rPos, t.rNorm, t.rUv, t.rCol, t.rFac, t.rIdx, t.rv, t.ri);
       roofsMesh = new THREE.Mesh(roofGeo, matRoofs);
       roofsMesh.receiveShadow = false;
       roofsMesh.castShadow = false;
@@ -722,7 +809,7 @@ export function buildOsmBuildingsGroup(buffer, { matHaussLOD, matZincLOD }) {
   }
 
   group.userData.osmBuildingTiles = osmBuildingTiles;
-  return { group, matWalls, bldgCount, wallTris: totalWallTris, roofTris: totalRoofTrisOut };
+  return { group, matWalls, matRoofs, relief, bldgCount, wallTris: totalWallTris, roofTris: totalRoofTrisOut };
 }
 
 /**
@@ -774,6 +861,7 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
 
   let ptCursor = 0;
   let bridgeCount = 0;
+  const pontsOsm = []; // axe et hauteur des tabliers, pour les arches (seine-arches.js)
   for (let w = 0; w < wayCount; w++) {
     const ptCount = view.getUint16(hdrOffset + w * 4, true);
     const rcls = view.getUint8(hdrOffset + w * 4 + 2);
@@ -802,6 +890,8 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
     ptCursor += ptCount;
 
     if (origPts.length < 2) continue;
+    // Passerelle Senghor : tronçons isolés au milieu du fleuve, sans culée ; le tablier entier est tracé par ailleurs
+    if (isBridge && [origPts[0], origPts[origPts.length - 1]].every((p) => Math.hypot(p.x + 1486, p.z - 166) < 42)) continue;
 
     // Prolonge la chaussée des 2 culées de +4,5 m dans le quai (zéro trou d'eau), tout en arrêtant les parapets pierre exactement au bord du quai !
     const extPts = origPts.slice();
@@ -881,6 +971,8 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
     }
 
     if (raw.length < 2) continue;
+    // Petit pont du parc Monceau : modélisé dans monuments/parc-monceau.js
+    if (isBridge && Math.hypot(raw[0].x + 2555, raw[0].z + 1814) < 14) continue;
 
     // Longueur totale du pont pour calculer son arche parabolique douce (raccord 100 % affleurant à t=0 et t=1 !)
     let totalBridgeLen = 0;
@@ -1004,6 +1096,7 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
     const isPontNeufBridge = midBridgeFrame && Math.hypot(midBridgeFrame.x + 258.75, midBridgeFrame.z - 678.25) < 145;
     const isPontRoyalBridge = midBridgeFrame && Math.hypot(midBridgeFrame.x + 1103.75, midBridgeFrame.z - 363.35) < 42;
     if (bridgeFrames && matBridgeStone && !isBirHakeimBridge && !isAlexandre3Bridge && !isConcordeBridge && !isPontNeufBridge && !isPontRoyalBridge) {
+      pontsOsm.push(bridgeFrames);
       const deckThick = 0.78;
       const parapetH = rcls === 4 ? 0.88 : 1.02;
       const iStart = bridgeFrames.length >= 4 ? 1 : 0;
@@ -1118,6 +1211,7 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
 
   const group = new THREE.Group();
   group.name = 'ParisOsmStreets';
+  group.userData.ponts = pontsOsm;
 
   if (major.idx.length > 0) {
     const geo = new THREE.BufferGeometry();
@@ -1193,22 +1287,24 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
  * Télécharge en parallèle les 3 fichiers binaires OSM de Paris (bâtiments, rues/ponts & Seine/eau).
  */
 export async function fetchParisOsmAssets() {
-  const [bldgRes, stRes, watRes, voirieRes, lampesRes] = await Promise.all([
+  const [bldgRes, stRes, watRes, voirieRes, lampesRes, facadesRes] = await Promise.all([
     fetch('./data/paris-osm-buildings.bin'),
     fetch('./data/paris-osm-streets.bin'),
     fetch('./data/paris-osm-water.bin').catch(() => null),
     fetch('./data/paris-voirie.bin').catch(() => null),
     fetch('./data/paris-lampes.bin').catch(() => null),
+    fetch('./data/paris-facades.bin').catch(() => null),
   ]);
   if (!bldgRes.ok || !stRes.ok) {
     throw new Error(`Impossible de charger les données OSM (${bldgRes.status} / ${stRes.status})`);
   }
-  const [buildingsBuf, streetsBuf, waterBuf, voirieBuf, lampesBuf] = await Promise.all([
+  const [buildingsBuf, streetsBuf, waterBuf, voirieBuf, lampesBuf, facadesBuf] = await Promise.all([
     bldgRes.arrayBuffer(),
     stRes.arrayBuffer(),
     watRes && watRes.ok ? watRes.arrayBuffer() : Promise.resolve(null),
     voirieRes && voirieRes.ok ? voirieRes.arrayBuffer() : Promise.resolve(null),
     lampesRes && lampesRes.ok ? lampesRes.arrayBuffer() : Promise.resolve(null),
+    facadesRes && facadesRes.ok ? facadesRes.arrayBuffer() : Promise.resolve(null),
   ]);
-  return { buildingsBuf, streetsBuf, waterBuf, voirieBuf, lampesBuf };
+  return { buildingsBuf, streetsBuf, waterBuf, voirieBuf, lampesBuf, facadesBuf };
 }

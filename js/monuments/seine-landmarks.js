@@ -1088,7 +1088,7 @@ export function buildSeineLandmarks(scene) {
     mats.darkStone.emissiveIntensity = nf * 0.09;
     mats.patinaCopper.emissiveIntensity = nf * 0.10;
     mats.gold.emissiveIntensity = 0.08 + nf * 0.38;
-    mats.windowGlow.emissiveIntensity = 0.05 + nf * 1.18;
+    mats.windowGlow.emissiveIntensity = 0.05 + nf * 0.72;
     mats.clockFace.emissiveIntensity = 0.14 + nf * 0.92;
     mats.uplightBulb.emissiveIntensity = 0.22 + nf * 1.85;
     mats.tricolorFlag.emissiveIntensity = nf * 0.18;
