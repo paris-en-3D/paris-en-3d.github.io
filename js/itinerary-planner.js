@@ -1,5 +1,6 @@
+import { tablierA } from './ponts-profil.js';
 import * as THREE from 'three';
-import { getParisElevation, gpsToMeters } from './paris-data.js';
+import { getParisElevation } from './paris-data.js';
 import { computePedestrianItinerary, findOnTheWaySuggestions, getStopWalkCoords } from './paris-routing.js';
 import { findBestMetroAlternative, METRO_LINE_COLORS } from './metro-layer.js';
 import {
@@ -11,30 +12,9 @@ import {
   getPresetText,
   getLunchSpotText,
 } from './i18n.js';
+import { PARIS_LUNCH_SPOTS } from './tables-midi.js';
+import { createSejour } from './sejour.js';
 
-/**
- * Adresses parisiennes emblématiques (brasseries & bistros par quartier) pour la pause déjeuner conseillée.
- */
-const PARIS_LUNCH_SPOTS = [
-  { id: 'bouillon-pigalle', name: 'Bouillon Pigalle', district: '18e • Place Pigalle', lat: 48.8822, lon: 2.3374, specialty: 'Cuisine de bouillon traditionnel • Œufs mayo & bœuf bourguignon', price: '€' },
-  { id: 'le-consulat', name: 'Le Consulat', district: '18e • Butte Montmartre', lat: 48.8866, lon: 2.3398, specialty: 'Bistro historique de la Butte • Soupe à l’oignon & confit', price: '€€' },
-  { id: 'cafe-de-la-paix', name: 'Café de la Paix', district: '9e • Place de l’Opéra', lat: 48.8709, lon: 2.3318, specialty: 'Grande brasserie Second Empire face au Palais Garnier', price: '€€€' },
-  { id: 'bouillon-chartier', name: 'Bouillon Chartier', district: '9e • Grands Boulevards', lat: 48.8719, lon: 2.3431, specialty: 'Salle 1896 classée • Service éclair et cuisine parisienne', price: '€' },
-  { id: 'le-nemours', name: 'Le Nemours', district: '1er • Place Colette / Palais-Royal', lat: 48.8632, lon: 2.3360, specialty: 'Terrasse mythique sous les colonnades du Palais-Royal', price: '€€' },
-  { id: 'pied-de-cochon', name: 'Au Pied de Cochon', district: '1er • Les Halles / Saint-Eustache', lat: 48.8632, lon: 2.3461, specialty: 'Brasserie iconique des Halles depuis 1947', price: '€€' },
-  { id: 'vieux-paris-arcole', name: 'Au Vieux Paris d’Arcole', district: '4e • Île de la Cité', lat: 48.8543, lon: 2.3502, specialty: 'Maison à colombages & glycine à deux pas de Notre-Dame', price: '€€' },
-  { id: 'benoit-paris', name: 'Benoit Paris', district: '4e • Hôtel de Ville / Châtelet', lat: 48.8581, lon: 2.3505, specialty: 'Bistro parisien centenaire • Cuisine bourgeoise', price: '€€€' },
-  { id: 'chez-janou', name: 'Chez Janou', district: '3e • Marais / Place des Vosges', lat: 48.8569, lon: 2.3672, specialty: 'Bistro provençal culte & mousse au chocolat à la louche', price: '€€' },
-  { id: 'brasserie-bofinger', name: 'Brasserie Bofinger', district: '4e • Bastille', lat: 48.8536, lon: 2.3680, specialty: 'Coupole Art nouveau 1864 & spécialités alsaciennes', price: '€€' },
-  { id: 'le-procope', name: 'Le Procope', district: '6e • Odéon / Saint-Germain', lat: 48.8530, lon: 2.3389, specialty: 'Plus ancien café-restaurant de Paris (1686)', price: '€€' },
-  { id: 'cafe-de-flore', name: 'Café de Flore', district: '6e • Saint-Germain-des-Prés', lat: 48.8540, lon: 2.3326, specialty: 'Terrasse littéraire mythique du boulevard Saint-Germain', price: '€€€' },
-  { id: 'brasserie-balzar', name: 'Brasserie Balzar', district: '5e • Sorbonne / Panthéon', lat: 48.8492, lon: 2.3434, specialty: 'Brasserie traditionnelle du Quartier Latin', price: '€€' },
-  { id: 'cafe-campana', name: 'Café Campana', district: '7e • Musée d’Orsay', lat: 48.8599, lon: 2.3266, specialty: 'Brasserie au pied de la grande horloge du Musée d’Orsay', price: '€€' },
-  { id: 'mini-palais', name: 'Le Mini Palais', district: '8e • Grand Palais', lat: 48.8659, lon: 2.3132, specialty: 'Terrasse à colonnades sur l’avenue Winston-Churchill', price: '€€€' },
-  { id: 'cafe-constant', name: 'Bistro de la Rue Cler', district: '7e • Tour Eiffel / Gros-Caillou', lat: 48.8588, lon: 2.3046, specialty: 'Rue piétonne gourmande à quelques minutes de la Tour Eiffel', price: '€€' },
-  { id: 'carette-trocadero', name: 'Carette Trocadéro', district: '16e • Place du Trocadéro', lat: 48.8632, lon: 2.2877, specialty: 'Salon de thé & déjeuner parisien face à la Tour Eiffel', price: '€€' },
-  { id: 'la-coupole', name: 'La Coupole', district: '14e • Montparnasse', lat: 48.8421, lon: 2.3278, specialty: 'Grande brasserie Art déco légendaire de 1927', price: '€€' },
-].map((spot) => ({ ...spot, pos: gpsToMeters(spot.lat, spot.lon) }));
 
 const DEPARTURE_HOURS = [9.0, 9.5, 10.0, 14.0];
 const LUNCH_DURATION_MIN = 75;
@@ -492,7 +472,7 @@ export function createItineraryPlanner({
   // --- ÉTAT DU PLANIFICATEUR ---
   const state = {
     isOpen: false,
-    activeTab: 'presets', // 'presets' | 'custom'
+    activeTab: 'stay', // 'stay' | 'presets' | 'custom'
     activePresetId: null,
     customStopIds: ['louvre', 'notre-dame', 'pantheon'],
     durationMode: 'half', // 'half' (4h = 240m) | 'full' (8h = 480m)
@@ -713,7 +693,7 @@ export function createItineraryPlanner({
     const pts3D = [];
     const legPtEndIdx = [];
     const push3D = (x, z, onBridge = false) => {
-      const y = onBridge ? 4.88 : getParisElevation(x, z) + 0.62;
+      const y = getParisElevation(x, z) * (onBridge ? 0 : 1) + 0.62 + (onBridge ? tablierA(x, z) ?? 4.26 : 0);
       const last = pts3D[pts3D.length - 1];
       if (!last || Math.hypot(x - last.x, z - last.z) > 0.8) {
         pts3D.push(new THREE.Vector3(x, y, z));
@@ -2088,17 +2068,15 @@ export function createItineraryPlanner({
   // --- RENDU UI DU TIROIR ITINÉRAIRES ---
   function setActiveTab(tabName) {
     state.activeTab = tabName;
-    const isPresets = tabName === 'presets';
+    if (ui.itineraryDrawer) ui.itineraryDrawer.dataset.onglet = tabName;
+    [['stay', ui.tabStay, ui.panelStay], ['presets', ui.tabPresets, ui.panelPresets], ['custom', ui.tabCustom, ui.panelCustom]].forEach(([nom, onglet, panneau]) => {
+      onglet.setAttribute('aria-selected', String(nom === tabName));
+      onglet.tabIndex = nom === tabName ? 0 : -1;
+      panneau.hidden = nom !== tabName;
+    });
 
-    ui.tabPresets.setAttribute('aria-selected', String(isPresets));
-    ui.tabCustom.setAttribute('aria-selected', String(!isPresets));
-    ui.tabPresets.tabIndex = isPresets ? 0 : -1;
-    ui.tabCustom.tabIndex = !isPresets ? 0 : -1;
-
-    ui.panelPresets.hidden = !isPresets;
-    ui.panelCustom.hidden = isPresets;
-
-    if (!isPresets) {
+    if (tabName === 'stay') sejour.affiche();
+    if (tabName === 'custom') {
       renderCustomStopsUI();
       renderCustomPicker(ui.itinerarySearch ? ui.itinerarySearch.value : '');
     }
@@ -2658,7 +2636,7 @@ export function createItineraryPlanner({
     if (open) {
       onCloseOtherPanels?.();
       if (!keepTab) {
-        setActiveTab('presets');
+        setActiveTab(state.activeTab);
       }
       renderFavoritesList();
       renderPresetsList();
@@ -2697,17 +2675,18 @@ export function createItineraryPlanner({
     });
 
     // Navigation par onglets (conforme WAI-ARIA tabs + flèches clavier)
-    const tabs = [ui.tabPresets, ui.tabCustom].filter(Boolean);
+    const noms = ['stay', 'presets', 'custom'];
+    const tabs = [ui.tabStay, ui.tabPresets, ui.tabCustom];
     tabs.forEach((tab, idx) => {
       tab.addEventListener('click', () => {
-        setActiveTab(idx === 0 ? 'presets' : 'custom');
+        setActiveTab(noms[idx]);
       });
       tab.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
           e.preventDefault();
           const nextIdx =
             e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-          setActiveTab(nextIdx === 0 ? 'presets' : 'custom');
+          setActiveTab(noms[nextIdx]);
           tabs[nextIdx].focus();
         }
       });
@@ -2809,6 +2788,11 @@ export function createItineraryPlanner({
    */
   function restoreFromUrlHash() {
     const hash = window.location.hash || '';
+    if (sejour.restaure(hash)) {
+      setOpen(true, { keepTab: true });
+      setActiveTab('stay');
+      return true;
+    }
     const match = hash.match(/^#itineraire=([a-z0-9,-]+)$/i);
     if (!match) return false;
     const ids = match[1]
@@ -2843,6 +2827,26 @@ export function createItineraryPlanner({
     }
   });
 
+  const sejour = createSejour({
+    racine: document.getElementById('sejour'),
+    onVoir(ids, depart) {
+      state.activePresetId = null;
+      state.includedSuggestionIds.clear();
+      state.customStopIds = ids.slice(0, 6);
+      state.durationMode = 'full';
+      state.startHour = depart;
+      computeAndDisplayRoute(ids, { optimize: false, frameCamera: true, syncHash: false }).then(() => {
+        ui.itineraryResultBox?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+      });
+    },
+    onLieu: (id) => onFlyToMonument?.(id),
+    onAnnonce: announceStatus,
+    onEssai(id) {
+      setOpen(false);
+      document.getElementById(id)?.click();
+    },
+  });
+
   bindEvents();
   renderFavoritesList();
   renderPresetsList();
@@ -2864,5 +2868,6 @@ export function createItineraryPlanner({
     setRouteVisible,
     clearItinerary,
     restoreFromUrlHash,
+    sejour,
   };
 }

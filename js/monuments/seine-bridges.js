@@ -1,3 +1,4 @@
+import { dos, sommet } from '../ponts-profil.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mergeStaticGroupByMaterial } from '../perf-manager.js';
@@ -52,7 +53,6 @@ function makeBridgeFrame(b) {
   const nx = -uz;
   const nz = ux;
   const yaw = Math.atan2(ux, uz);
-  const maxArch = len >= 22 ? 7.1 : 1.8;
 
   return {
     ...b,
@@ -64,15 +64,16 @@ function makeBridgeFrame(b) {
     nx,
     nz,
     yaw,
-    maxArch,
     pointAt(t, lat = 0) {
       return {
         x: b.ax + dx * t + nx * lat,
         z: b.az + dz * t + nz * lat,
       };
     },
+    // Même courbe que le tablier de paris-osm.js, qui dépasse de 4,5 m à chaque bout
     deckY(t) {
-      return 0.066 + Math.pow(Math.sin(THREE.MathUtils.clamp(t, 0, 1) * Math.PI), 0.30) * maxArch;
+      const L = len + 9;
+      return 0.066 + dos(4.5 + THREE.MathUtils.clamp(t, 0, 1) * len, L, sommet(L, b.ax + dx / 2, b.az + dz / 2));
     },
   };
 }

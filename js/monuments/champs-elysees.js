@@ -10,8 +10,8 @@ import { getParisElevation } from '../paris-data.js';
  * Publicis, Fouquet's, Louis Vuitton, Ladurée, Galeries Lafayette, Rond-Point,
  * Jardins des Champs-Élysées, Petit Palais, Grand Palais enrichi, Concorde,
  * Obélisque doré, Fontaines Hittorff, Hôtels de Crillon & de la Marine,
- * platanes taillés au carré, candélabres et trafic animé en temps réel.
- * Budget GPU strict : ~16 draw calls max (8 statiques fusionnés + 8 InstancedMesh).
+ * platanes taillés au carré, candélabres.
+ * Budget GPU strict : ~12 draw calls max (8 statiques fusionnés + 4 InstancedMesh).
  * ============================================================================
  */
 
@@ -771,55 +771,7 @@ export function buildChampsElyseesAxe(scene) {
   champsGlobesInst.instanceMatrix.needsUpdate = true;
   root.add(champsPolesInst, champsGlobesInst);
 
-  // C. Trafic animé fluide des Champs-Élysées (24 véhicules sur 4 InstancedMesh)
-  const matVehBody = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.34, metalness: 0.42 });
-  const matVehGlass = new THREE.MeshStandardMaterial({ color: 0x243342, roughness: 0.2, metalness: 0.65 });
-  const matVehHead = new THREE.MeshStandardMaterial({
-    color: 0xfff8de,
-    emissive: new THREE.Color(0xffe7a2),
-    emissiveIntensity: 0.35,
-    roughness: 0.2,
-  });
-  const matVehTail = new THREE.MeshStandardMaterial({
-    color: 0xd92525,
-    emissive: new THREE.Color(0xff2929),
-    emissiveIntensity: 0.3,
-    roughness: 0.25,
-  });
-
-  const vehCount = 24;
-  const vehBodyInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.9, 1.05, 4.4), matVehBody, vehCount);
-  const vehGlassInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.74, 0.56, 2.35), matVehGlass, vehCount);
-  const vehHeadInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.52, 0.2, 0.12), matVehHead, vehCount);
-  const vehTailInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.52, 0.2, 0.12), matVehTail, vehCount);
-  [vehBodyInst, vehGlassInst, vehHeadInst, vehTailInst].forEach((inst) => {
-    inst.frustumCulled = false;
-    root.add(inst);
-  });
-
-  const carPalette = [0x1c222b, 0x2c3e55, 0x70232a, 0x3b4e43, 0x565d68, 0xd8dce0, 0x0f8a75];
-  const carColor = new THREE.Color();
-  const vehicles = [];
-
-  for (let i = 0; i < vehCount; i++) {
-    const dir = i < 12 ? 1 : -1; // dir=+1 (Concorde) à droite lx<0 | dir=-1 (Étoile) à droite lx>0
-    const laneIdx = i % 2;
-    const lx = dir > 0 ? -(4.4 + laneIdx * 5.2) : 4.4 + laneIdx * 5.2;
-    const isBus = i % 7 === 0;
-    const startZ = 100 + ((i * 157) % 1840);
-    vehicles.push({
-      lx,
-      z: startZ,
-      dir,
-      speed: isBus ? 9.5 : 13.5 + (i % 4) * 1.8,
-      scaleZ: isBus ? 2.15 : 1.0,
-      scaleY: isBus ? 1.85 : 1.0,
-      scaleX: isBus ? 1.25 : 1.0,
-    });
-    carColor.setHex(isBus ? 0x00a88f : carPalette[i % carPalette.length]);
-    vehBodyInst.setColorAt(i, carColor);
-  }
-  if (vehBodyInst.instanceColor) vehBodyInst.instanceColor.needsUpdate = true;
+  // Les voitures viennent de js/circulation.js
 
   /**
    * ==========================================================================
@@ -848,66 +800,17 @@ export function buildChampsElyseesAxe(scene) {
     champsStaticGroup.visible = distSeg < 2450;
     champsPolesInst.visible = distSeg < 950;
     champsGlobesInst.visible = distSeg < 2400;
-    const showTraffic = distSeg < 1450;
-    vehBodyInst.visible = showTraffic;
-    vehGlassInst.visible = showTraffic;
-    vehHeadInst.visible = showTraffic;
-    vehTailInst.visible = showTraffic;
 
-    // Illumination nocturne des vitrines, façades classiques, candélabres et phares
+    // Illumination nocturne des vitrines, façades classiques, candélabres
     const lightsOn = Math.max(0, (nightFactor - 0.18) / 0.82);
     matChampsHaussmann.emissiveIntensity = 0.04 + lightsOn * 1.15;
     matLampGlow.emissiveIntensity = 0.22 + lightsOn * 1.55;
-    matVehHead.emissiveIntensity = 0.35 + lightsOn * 3.0;
-    matVehTail.emissiveIntensity = 0.3 + lightsOn * 2.5;
     matChampsGold.emissiveIntensity = 0.05 + lightsOn * 0.25;
 
     nightStoneMats.forEach((m) => {
       m.emissive.setHex(0xc88e42);
       m.emissiveIntensity = lightsOn * 0.22;
     });
-
-    if (!showTraffic) return;
-
-    for (let i = 0; i < vehCount; i++) {
-      const v = vehicles[i];
-      v.z += v.dir * v.speed * clampedDt;
-      if (v.z > 1985) v.z = 92;
-      if (v.z < 92) v.z = 1985;
-      const lx = v.lx + axeReel(v.z);
-      const vy = elevAt(lx, v.z) + 0.09;
-      const pitch = -Math.atan((elevAt(lx, v.z + v.dir * 2.0) - elevAt(lx, v.z - v.dir * 2.0)) * 0.25);
-
-      const yaw = v.dir > 0 ? 0 : Math.PI;
-      dummy.rotation.set(pitch, yaw, 0, 'YXZ');
-
-      dummy.position.set(lx, vy + 0.65 * v.scaleY, v.z);
-      dummy.scale.set(v.scaleX, v.scaleY, v.scaleZ);
-      dummy.updateMatrix();
-      vehBodyInst.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(lx, vy + 1.18 * v.scaleY, v.z - v.dir * 0.15 * v.scaleZ);
-      dummy.scale.set(v.scaleX, v.scaleY, v.scaleZ * (v.scaleZ > 1.5 ? 1.5 : 1.0));
-      dummy.updateMatrix();
-      vehGlassInst.setMatrixAt(i, dummy.matrix);
-
-      const frontZ = v.z + v.dir * 2.22 * v.scaleZ;
-      const backZ = v.z - v.dir * 2.22 * v.scaleZ;
-      dummy.scale.set(v.scaleX, 1, 1);
-
-      dummy.position.set(lx, vy + 0.65, frontZ);
-      dummy.updateMatrix();
-      vehHeadInst.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(lx, vy + 0.7, backZ);
-      dummy.updateMatrix();
-      vehTailInst.setMatrixAt(i, dummy.matrix);
-    }
-
-    vehBodyInst.instanceMatrix.needsUpdate = true;
-    vehGlassInst.instanceMatrix.needsUpdate = true;
-    vehHeadInst.instanceMatrix.needsUpdate = true;
-    vehTailInst.instanceMatrix.needsUpdate = true;
   }
 
   return {

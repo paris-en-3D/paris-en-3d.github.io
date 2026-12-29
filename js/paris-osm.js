@@ -1,3 +1,4 @@
+import { declarePont, dos, sommet } from './ponts-profil.js';
 import * as THREE from 'three';
 import { getParisElevation } from './paris-data.js';
 import { balconyFloor, createFacadeMaterials, hasMansard, KIND, ROOF_LAYER, roofColor, SIDE, wallColor, wallGrid } from './facades.js';
@@ -525,6 +526,12 @@ export function buildOsmBuildingsGroup(buffer, facades = null, { matWalls: murs 
     idx[i + 5] = v + 3;
   };
 
+  // Place de chaque immeuble dans sa tuile, pour le voyage dans le temps (temps-ville.js)
+  const immeubles = {
+    n: bldgCount, tuile: bldgTileId, tuiles: tilesList.length,
+    mur: new Uint32Array(bldgCount), murFin: new Uint32Array(bldgCount), toit: new Uint32Array(bldgCount), toitFin: new Uint32Array(bldgCount),
+    h: new Uint8Array(bldgCount), kind: new Uint8Array(bldgCount), x: new Float32Array(bldgCount), z: new Float32Array(bldgCount),
+  };
   // Passe 2 : remplissage géométrique par tuile
   for (let b = 0; b < bldgCount; b++) {
     const mOff = metaOffset + b * 8;
@@ -542,6 +549,8 @@ export function buildOsmBuildingsGroup(buffer, facades = null, { matWalls: murs 
     }
 
     const tile = tilesList[bldgTileId[b]];
+    immeubles.mur[b] = tile.wv;
+    immeubles.toit[b] = tile.rv;
     const { wPos, wNorm, wUv, wCol, wFac, wIdx, rPos, rNorm, rUv, rCol, rFac, rIdx } = tile;
     let { wv, wi, rv, ri } = tile;
 
@@ -756,6 +765,12 @@ export function buildOsmBuildingsGroup(buffer, facades = null, { matWalls: murs 
     }
 
     Object.assign(tile, { wv, wi, rv, ri });
+    immeubles.murFin[b] = wv;
+    immeubles.toitFin[b] = rv;
+    immeubles.h[b] = hByte;
+    immeubles.kind[b] = main.kind;
+    immeubles.x[b] = vertsQ[vertCursor * 2] * 0.5;
+    immeubles.z[b] = vertsQ[vertCursor * 2 + 1] * 0.5;
     vertCursor += vertCount;
   }
 
@@ -805,10 +820,11 @@ export function buildOsmBuildingsGroup(buffer, facades = null, { matWalls: murs 
       totalRoofTrisOut += t.ri / 3;
     }
 
-    osmBuildingTiles.push({ cx: t.cx, cz: t.cz, wallsMesh, roofsMesh });
+    osmBuildingTiles.push({ id: t.id, cx: t.cx, cz: t.cz, wallsMesh, roofsMesh });
   }
 
   group.userData.osmBuildingTiles = osmBuildingTiles;
+  group.userData.immeubles = immeubles;
   return { group, matWalls, matRoofs, relief, bldgCount, wallTris: totalWallTris, roofTris: totalRoofTrisOut };
 }
 
@@ -981,7 +997,10 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
         totalBridgeLen += Math.hypot(raw[i].x - raw[i - 1].x, raw[i].z - raw[i - 1].z);
       }
     }
-    const maxArch = isBridge ? (totalBridgeLen >= 22 ? 7.1 : 1.8) : 0;
+    const maxArch = isBridge ? (totalBridgeLen >= 22 ? 7.1 : 1.8) : 0; // ancien profil, sur lequel les hauteurs de circulation ont été relevées
+    const milieuPont = raw[raw.length >> 1];
+    const hautPont = isBridge ? sommet(totalBridgeLen, milieuPont.x, milieuPont.z) : 0;
+    const profils = { ancien: [], neuf: [] };
 
     // Calcul des normales moyennées avec compensation d'onglet maîtrisée (miter <= 1,16× + pastille arrondie aux virages)
     const nPts = raw.length;
@@ -1048,7 +1067,7 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
       const rz = p.z + nz * wOff;
 
       const uBridge = isBridge && totalBridgeLen > 1 ? Math.max(0, Math.min(1, accum / totalBridgeLen)) : 0;
-      const archLift = isBridge && totalBridgeLen > 1 ? Math.pow(Math.sin(uBridge * Math.PI), 0.30) * maxArch : 0;
+      const archLift = isBridge && totalBridgeLen > 1 ? dos(accum, totalBridgeLen, hautPont) : 0;
       const yL = getParisElevation(lx, lz) + yOff + archLift;
       const yR = getParisElevation(rx, rz) + yOff + archLift;
 
@@ -1057,6 +1076,9 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
       bucket.uv.push(0, vCoord, 1, vCoord);
 
       if (bridgeFrames) {
+        const sol = (yL + yR) * 0.5 - archLift;
+        profils.ancien.push([accum, sol + Math.pow(Math.max(0, Math.sin(uBridge * Math.PI)), 0.30) * maxArch]);
+        profils.neuf.push([accum, sol + archLift]);
         bridgeFrames.push({
           x: p.x,
           z: p.z,
@@ -1085,6 +1107,7 @@ export function buildOsmStreetsGroup(buffer, { matMajorRoad, matBridgeStone = nu
       }
     }
     bucket.vc += nPts * 2;
+    if (isBridge) declarePont({ axe: raw.map((p) => [p.x, p.z]), ...profils, large: halfW + 1.15 });
 
     // Tablier 3D en pierre + trottoirs + doubles parapets sur toute l'arche du pont OSM (arrêtés proprement au bord du quai !)
     // Exceptions : Bir-Hakeim (bir-hakeim.js), Alexandre-III (pont-alexandre-iii.js), Pont de la Concorde (pont-concorde-hd.js)
@@ -1291,8 +1314,8 @@ export async function fetchParisOsmAssets() {
     fetch('./data/paris-osm-buildings.bin'),
     fetch('./data/paris-osm-streets.bin'),
     fetch('./data/paris-osm-water.bin').catch(() => null),
-    fetch('./data/paris-voirie.bin').catch(() => null),
-    fetch('./data/paris-lampes.bin').catch(() => null),
+    fetch('./data/paris-voirie.bin?v=20261229g').catch(() => null),
+    fetch('./data/paris-lampes.bin?v=20261229n').catch(() => null),
     fetch('./data/paris-facades.bin').catch(() => null),
   ]);
   if (!bldgRes.ok || !stRes.ok) {

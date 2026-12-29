@@ -1,7 +1,9 @@
+import { barre, ouvreQuais, recale } from './ponts-profil.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { getParisElevation, SEINE_POINTS, distanceToPolyline } from './paris-data.js';
+import { getParisElevation } from './paris-data.js';
 import { installLampLight } from './nuit.js';
+import { ATTELAGES, passantAncien } from './attelages.js?v=20261229n';
 
 /**
  * ============================================================================
@@ -17,8 +19,6 @@ import { installLampLight } from './nuit.js';
 
 const MAGIC = 0x31435350; // 'PSC1'
 const CELL = 120;
-// Milieu des trottoirs de pont livrés sans hauteur (relevés sur le tracé réel de la Seine)
-const PONTS_SANS_HAUTEUR = new Set(['-42.25,1054.25', '123.25,741', '140,748.25', '143.25,749.5', '268.5,1190.25', '657.75,1101.5', '666.25,1106.75', '671.5,1075', '686.75,1079.75', '873,1207.75', '925,1127.5', '937.5,1135', '1099.25,1453.75', '1107,1430.5', '1107.5,1433.75', '1109.75,1431.25', '1110.5,1433.25', '1111.75,1427.75', '1115.25,1444.25', '1116,1446']);
 const SPEED = [9.5, 8.6, 8, 6.4, 3.6]; // m/s par catégorie de rue
 const DENSITY = [6, 4, 2.6, 1, 0.3];
 const LEVELS = {
@@ -52,19 +52,23 @@ function parse(buffer) {
       const pts = new Float32Array(n * 2);
       for (let k = 0; k < n * 2; k++, o += 2) pts[k] = view.getInt16(o, true) / 4;
       let heights = null;
+      let plusHaut = -Infinity; // sur les relevés d'origine
       if (flags & 16) {
         heights = new Float32Array(n);
-        for (let k = 0; k < n; k++, o += 2) heights[k] = view.getInt16(o, true) / 20;
+        for (let k = 0; k < n; k++, o += 2) {
+          const h = view.getInt16(o, true) / 20;
+          plusHaut = Math.max(plusHaut, h);
+          heights[k] = recale(pts[k * 2], pts[k * 2 + 1], h, directed);
+        }
       }
       const at = new Float32Array(n);
       for (let k = 1; k < n; k++) at[k] = at[k - 1] + Math.hypot(pts[k * 2] - pts[k * 2 - 2], pts[k * 2 + 1] - pts[k * 2 - 1]);
       if (at[n - 1] < 0.3) continue;
       const e = { id: edges.length, a, b, pts, at, len: at[n - 1], heights, kind: flags & 7, oneway: Boolean(flags & 8), flags, left, right };
-      // Trottoir de pont sans hauteur connue, ou donnée au ras du sol : personne n'y marche, il serait au ras de l'eau
-      const mil = (n >> 1) * 2;
-      e.eau = heights
-        ? Math.max(...heights) < 0.5
-        : PONTS_SANS_HAUTEUR.has(`${pts[mil]},${pts[mil + 1]}`) || distanceToPolyline(pts[mil], pts[mil + 1], SEINE_POINTS) < 30;
+      // Au-dessus de l'eau sans tablier dessous (relevé par scripts/carte-ville/10b_ponts_pietons.py) : ni passant ni voiture
+      e.eau = directed ? Boolean(heights) && plusHaut < -1 : Boolean(flags & 32) || (Boolean(heights) && plusHaut < 0.5);
+      // Chemin tracé dans la chaussée (relevé par 10c_trottoirs_pietons.py) : les passants prennent le trottoir
+      e.interdit = e.eau || (!directed && (Boolean(flags & 64) || (!heights && barre(pts))));
       edges.push(e);
       out[a].push([e, 1]);
       if (!directed || !e.oneway) out[b].push([e, -1]);
@@ -109,7 +113,7 @@ function sample(edge, dir, s, lat, out) {
 // --- Formes -------------------------------------------------------------------------------------
 
 // Chaque sommet porte : couleur, lumière (1 phare, 2 feu arrière, 3 intérieur), et s'il prend la couleur du véhicule
-function part(geo, hex, { glow = 0, tint = 0, limb = 0 } = {}) {
+export function part(geo, hex, { glow = 0, tint = 0, limb = 0 } = {}) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   const n = g.attributes.position.count;
   const c = new THREE.Color(hex);
@@ -281,7 +285,11 @@ function walkerMaterial() {
         else if (aKit.y > 2.5 && aKit.y < 3.5) vColor = mix(vec3(0.75, 0.47, 0.34), vec3(0.13, 0.06, 0.035), aWalk.z);
         else if (aKit.y > 3.5) vColor = mix(vec3(0.02, 0.014, 0.01), vec3(0.32, 0.19, 0.08), fract(aWalk.w * 7.3) * (1.0 - aWalk.z));`)
       .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
-        if (aKit.z != 0.0) {
+        if (aKit.z > 4.5) {
+          // Vêtements d'autrefois : robe et coiffe (5) ou chapeau (6), selon le passant
+          bool femme = fract(aWalk.w * 5.7) > 0.5;
+          if ((aKit.z < 5.5) != femme) transformed = vec3(0.0, 0.9, 0.0);
+        } else if (aKit.z != 0.0) {
           bool bras = abs(aKit.z) > 1.5;
           float pivot = bras ? 1.40 : 0.88;
           float a = sin(aWalk.x) * aWalk.y * sign(aKit.z) * (bras ? -0.8 : 1.0);
@@ -312,7 +320,8 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
   group.name = 'CirculationParis';
   scene.add(group);
   const uLights = { value: 0 };
-  const state = { ready: false, stopped: 0 };
+  // velo : position du visiteur en balade à vélo (js/velo.js), ou null
+  const state = { ready: false, stopped: 0, velo: null };
   let net = null;
   let mesh = null;
   const cars = [];
@@ -330,6 +339,10 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
   const ball = new THREE.Sphere(new THREE.Vector3(), 4);
   let clock = 0;
   let frame = 0;
+  let types = TYPES;
+  let allure = 1;
+  let foule = 1;
+  let epoque = null;
 
   function build() {
     const mat = vehicleMaterial(uLights);
@@ -420,8 +433,8 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
       let sum = 0;
       return [list.map((e) => [e, (sum += e.len * w(e))]), sum];
     };
-    const [c, cs] = weigh(nearEdges(net.roads, reach.carReach * center.scale), (e) => DENSITY[e.kind] * Math.max(0.7, Math.min(3, (e.left + e.right) / 9)));
-    const [w, ws] = weigh(nearEdges(net.paths, reach.walkReach * center.scale), (e) => (e.kind === 1 ? 0.2 : e.kind === 2 ? 3 : 1));
+    const [c, cs] = weigh(nearEdges(net.roads, reach.carReach * center.scale), (e) => (e.eau ? 0 : 1) * DENSITY[e.kind] * Math.max(0.7, Math.min(3, (e.left + e.right) / 9)));
+    const [w, ws] = weigh(nearEdges(net.paths, reach.walkReach * center.scale), (e) => (e.interdit ? 0 : e.kind === 1 ? 0.06 : e.kind === 2 ? 3 : 1));
     pool = { cars: c, carSum: cs, walk: w, walkSum: ws };
   }
   function draw(list, sum) {
@@ -457,7 +470,7 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
   function nextRoad(car) {
     const { edge, dir } = car;
     const node = dir > 0 ? edge.b : edge.a;
-    const options = net.roads.out[node].filter(([e]) => e !== edge);
+    const options = net.roads.out[node].filter(([e]) => e !== edge && !e.eau);
     const list = options.length ? options : net.roads.out[node];
     sample(edge, dir, edge.len, 0, Q);
     const yaw = Q.yaw;
@@ -481,10 +494,10 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
   function spawnCar(car, first) {
     for (let k = 0; k < 14; k++) {
       const e = draw(pool.cars, pool.carSum);
-      if (!e || (car.type === 'bus' && e.kind > 2) || (e.kind === 4 && !TYPES[car.type].bike)) continue;
+      if (!e || e.eau || (car.type === 'bus' && e.kind > 2) || (e.kind === 4 && !types[car.type].bike)) continue;
       const dir = e.oneway || Math.random() < 0.5 ? 1 : -1;
       const s = Math.random() * e.len;
-      const lat = laneOffset(e, dir, TYPES[car.type].bike);
+      const lat = laneOffset(e, dir, types[car.type].bike);
       sample(e, dir, s, lat, P);
       const y = P.y ?? getParisElevation(P.x, P.z);
       const d = Math.hypot(P.x - camera.position.x, y - camera.position.y, P.z - camera.position.z);
@@ -496,14 +509,21 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
     }
     car.alive = false;
   }
+  /** Place du passant en travers de son chemin, sans déborder sur la chaussée. gout : son envie, de -1 à 1. */
+  function ecartPassant(e, dir, gout) {
+    if (e.kind === 1) return gout * 0.9;
+    const envie = gout * (e.kind === 2 ? 2.6 : 0.7);
+    const [l, r] = dir > 0 ? [e.left, e.right] : [e.right, e.left];
+    return Math.max(-l, Math.min(r, envie));
+  }
   function spawnWalker(w, first) {
     for (let k = 0; k < 10; k++) {
       const e = draw(pool.walk, pool.walkSum);
       if (!e) break;
-      if (e.eau) continue;
+      if (e.interdit) continue;
       const dir = Math.random() < 0.5 ? 1 : -1;
       const s = Math.random() * e.len;
-      const lat = e.kind === 2 ? rand(-2.6, 2.6) : rand(-0.7, 0.7);
+      const lat = ecartPassant(e, dir, w.gout);
       sample(e, dir, s, lat, P);
       const y = P.y ?? getParisElevation(P.x, P.z);
       const d = Math.hypot(P.x - camera.position.x, y - camera.position.y, P.z - camera.position.z);
@@ -515,25 +535,43 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
   }
 
   function newCar() {
-    let r = Math.random() * Object.values(TYPES).reduce((a, t) => a + t.share, 0);
-    const type = Object.keys(TYPES).find((k) => (r -= TYPES[k].share) < 0) || 'berline';
+    let r = Math.random() * Object.values(types).reduce((a, t) => a + t.share, 0);
+    const type = Object.keys(types).find((k) => (r -= types[k].share) < 0) || Object.keys(types)[0];
     const color = type === 'velo' ? pick([...VELIB, ...PAINT]) : type === 'taxi' ? pick([0x1b1d21, 0x22252a, 0x54585e]) : type === 'fourgon' ? pick([0xe9eaec, 0xe9eaec, 0xe0b52e, 0x35506b]) : pick(PAINT);
-    return { type, half: TYPES[type].half, color, temper: rand(0.85, 1.12), alive: false };
+    return { type, half: types[type].half, color: epoque ? pick(types[type].couleurs) : color, temper: rand(0.85, 1.12), alive: false };
   }
   function newWalker() {
-    return { color: pick(CLOTHES), umbrella: pick([0x1f242c, 0x1f242c, 0x7a2b2b, 0x35506b, 0xc9a23a, 0xd8d4ca, 0x2f5f5a]), keen: Math.random(), speed: rand(0.95, 1.6), phase: rand(0, 6), size: rand(0.9, 1.06), skin: Math.random() ** 2, legs: Math.random(), alive: false };
+    return { color: pick(CLOTHES), umbrella: pick([0x1f242c, 0x1f242c, 0x7a2b2b, 0x35506b, 0xc9a23a, 0xd8d4ca, 0x2f5f5a]), keen: Math.random(), speed: rand(0.95, 1.6), phase: rand(0, 6), size: rand(0.9, 1.06), gout: rand(-1, 1), skin: Math.random() ** 2, legs: Math.random(), alive: false };
   }
 
   /** Feu à la fin d'un tronçon : deux directions croisées passent à tour de rôle. */
   function isRed(car) {
     const { edge, dir } = car;
-    if (edge.kind > 2 || edge.flags & 128) return false;
+    if (epoque || edge.kind > 2 || edge.flags & 128) return false;
     const node = dir > 0 ? edge.b : edge.a;
     if (net.roads.out[node].length < 3 && !(net.roads.out[node].length === 2 && car.turn > 0.6)) return false;
     const phase = (clock + node * 5.7) % 40;
     const axis = Math.abs(Math.sin(car.endYaw ?? car.yaw)) > 0.707 ? 0 : 20;
     const t = (phase - axis + 40) % 40;
     return t > 16.5;
+  }
+
+  /** Écart d'une voiture pour doubler le vélo du visiteur ou le croiser, si la rue est assez large. */
+  function decalage(c) {
+    const { velo } = state;
+    if (!velo || Math.abs(velo.y - c.y) > 2.4) return 0;
+    const dx = velo.x - c.x;
+    const dz = velo.z - c.z;
+    const ahead = dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw);
+    if (ahead < -5 || ahead > 20) return 0;
+    const side = dz * Math.sin(c.yaw) - dx * Math.cos(c.yaw) + (c.decal || 0); // > 0 : le vélo est à droite
+    if (Math.abs(side) > 6) return 0;
+    const e = c.edge;
+    const right = (c.dir > 0 ? e.right : e.left) - (e.flags & (c.dir > 0 ? 64 : 32) ? 2.1 : 0.2) - 0.95;
+    const left = e.oneway ? -((c.dir > 0 ? e.left : e.right) - (e.flags & (c.dir > 0 ? 32 : 64) ? 2.1 : 0.2) - 0.95) : 0.2;
+    if (Math.cos(velo.yaw - c.yaw) < -0.4) return Math.max(0, right - c.lat);
+    const wanted = Math.min(0, side - 1.95);
+    return c.lat + wanted >= left ? wanted : 0;
   }
 
   function updateCars(dt, reach) {
@@ -547,12 +585,12 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
     }
     const reachOut = reach.carReach * center.scale * 1.25;
     for (const c of cars) {
-      if (!c.alive || Math.hypot(c.x - center.x, c.z - center.z) > reachOut || c.wait > 45) {
+      if (!c.alive || Math.hypot(c.x - center.x, c.z - center.z) > reachOut || c.wait > 45 || (epoque && c.edge.eau)) {
         spawnCar(c, false);
         continue;
       }
-      const bike = TYPES[c.type].bike;
-      let target = (bike ? 4.6 : SPEED[c.edge.kind]) * c.temper;
+      const bike = types[c.type].bike;
+      let target = (bike ? 4.6 : SPEED[c.edge.kind]) * allure * c.temper;
       const left = c.edge.len - c.s;
       let gap = Infinity;
       // Véhicule devant, sur ce tronçon puis sur le suivant
@@ -576,7 +614,7 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
         if (ahead > 0 && ahead < 14 && Math.abs(dx * sz - dz * sx) < 1.9) gap = Math.min(gap, ahead - c.half - 1.4);
       }
       // Le visiteur à pied aussi
-      if (camera.position.y - c.y < 2.4) {
+      if (Math.abs(camera.position.y - c.y - 1.2) < 1.8) {
         const dx = camera.position.x - c.x;
         const dz = camera.position.z - c.z;
         const ahead = dx * sx + dz * sz;
@@ -599,7 +637,8 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
         sample(c.edge, c.dir, c.edge.len, 0, Q);
         c.endYaw = Q.yaw;
       }
-      sample(c.edge, c.dir, c.s, c.lat, P);
+      c.decal = (c.decal || 0) + (decalage(c) - (c.decal || 0)) * Math.min(1, dt * 1.6);
+      sample(c.edge, c.dir, c.s, c.lat + c.decal, P);
       // Trajectoire arrondie dans les carrefours
       const soft = 1 - Math.exp(-dt * Math.max(1.2, c.v) * 0.42);
       const far = Math.hypot(P.x - c.x, P.z - c.z);
@@ -628,20 +667,40 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
         spawnWalker(w, false);
         continue;
       }
-      const v = w.speed * slow * (w.edge.kind === 1 ? 1.2 : 1);
+      let v = w.speed * slow * (w.edge.kind === 1 ? 1.2 : 1);
+      // Le visiteur arrive à vélo : on attend pour traverser, et on s'écarte si on est sur son chemin
+      let push = 0;
+      const { velo } = state;
+      if (velo && Math.abs(w.y - velo.y) < 2.4 && Math.abs(w.x - velo.x) < 18 && Math.abs(w.z - velo.z) < 18) {
+        const sx = Math.sin(velo.yaw);
+        const sz = Math.cos(velo.yaw);
+        const ahead = (w.x - velo.x) * sx + (w.z - velo.z) * sz;
+        const side = (w.z - velo.z) * sx - (w.x - velo.x) * sz;
+        const near = ahead > -1 && ahead < 4 + velo.v * (velo.sonne > 0 ? 3 : 1.8);
+        if (near && velo.v > 0.8 && w.edge.kind === 1 && Math.abs(side) > 1.1 && Math.abs(side) < 4) v = 0;
+        else if (near && Math.abs(side - (w.push || 0)) < 1.2) push = (side >= 0 ? 1 : -1) * 1.3 - (side - (w.push || 0));
+      }
+      w.push = (w.push || 0) + (push - (w.push || 0)) * Math.min(1, dt * 3);
       w.s += v * dt;
       w.phase += v * dt * 4.1;
       if (w.s >= w.edge.len) {
         w.s -= w.edge.len;
         const node = w.dir > 0 ? w.edge.b : w.edge.a;
         const all = net.paths.out[node];
-        const list = all.filter(([e]) => e !== w.edge);
-        [w.edge, w.dir] = pick(list.length ? list : all);
+        let list = all.filter(([e]) => e !== w.edge && !e.interdit);
+        // On traverse de temps en temps, on suit surtout son trottoir
+        const reste = list.filter(([e]) => e.kind !== 1);
+        if (reste.length && w.edge.kind !== 1 && Math.random() < 0.75) list = reste;
+        [w.edge, w.dir] = list.length ? pick(list) : [w.edge, -w.dir]; // sinon demi-tour
         w.s = Math.min(w.s, w.edge.len);
-        w.lat = w.edge.kind === 2 ? w.lat : Math.max(-0.7, Math.min(0.7, w.lat));
+        w.lat = ecartPassant(w.edge, w.dir, w.gout);
       }
-      if (w.edge.eau) { w.alive = false; continue; }
+      if (w.edge.interdit) { w.alive = false; continue; }
       sample(w.edge, w.dir, w.s, w.lat, P);
+      if (Math.abs(w.push) > 0.01 && velo) {
+        P.x -= Math.cos(velo.yaw) * w.push;
+        P.z += Math.sin(velo.yaw) * w.push;
+      }
       const soft = 1 - Math.exp(-dt * 3.2);
       w.x += (P.x - w.x) * soft;
       w.z += (P.z - w.z) * soft;
@@ -672,7 +731,7 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
     for (const c of cars) {
       if (!c.alive) continue;
       place(mesh.moving[c.type], c.x, c.y, c.z, c.yaw, c.pitch, 1, c.color);
-      if (uLights.value > 0.02 && !TYPES[c.type].bike) place(mesh.beams, c.x + Math.sin(c.yaw) * c.half, c.y + 0.05, c.z + Math.cos(c.yaw) * c.half, c.yaw, c.pitch, 1, 0xffffff);
+      if (!epoque && uLights.value > 0.02 && !types[c.type].bike) place(mesh.beams, c.x + Math.sin(c.yaw) * c.half, c.y + 0.05, c.z + Math.cos(c.yaw) * c.half, c.yaw, c.pitch, 1, 0xffffff);
     }
     all.forEach(flushMesh);
     flushMesh(mesh.beams);
@@ -697,6 +756,7 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
 
   // Stationnement : une place sur cinq environ reste libre
   function writeParked(reach) {
+    if (epoque) return;
     const quality = perf.getQuality();
     if (Math.hypot(parkedAt.x - center.x, parkedAt.z - center.z) < 22 && parkedAt.quality === quality) return;
     Object.assign(parkedAt, { x: center.x, z: center.z, quality });
@@ -758,8 +818,8 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
     frustum.setFromProjectionMatrix(m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const { hour } = lighting.state;
     const activity = 0.55 + 0.45 * THREE.MathUtils.smoothstep(hour, 6, 8.5) * (1 - THREE.MathUtils.smoothstep(hour, 20, 22) * 0.7);
-    resize(cars, Math.round(reach.cars * activity), newCar);
-    resize(walkers, Math.round(reach.walkers * activity * (1 - 0.35 * meteo.levels.pluie)), newWalker);
+    resize(cars, Math.round(reach.cars * activity * (epoque ? epoque.voitures : 1)), newCar);
+    resize(walkers, Math.round(reach.walkers * activity * foule * (1 - 0.35 * meteo.levels.pluie)), newWalker);
     if (jump) refreshPool(reach);
     if (jump > 300) {
       cars.forEach((c) => spawnCar(c, true));
@@ -774,7 +834,9 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
   // Chargé après l'ouverture du site, pour ne pas la retarder
   async function load() {
     try {
-      const res = await fetch('./data/paris-circulation.bin');
+      const quais = scene.getObjectByName('ParisOsmQuayWalls');
+      if (quais) ouvreQuais(quais);
+      const res = await fetch('./data/paris-circulation.bin?v=20261229n');
       if (!res.ok) return;
       net = parse(await res.arrayBuffer());
       build();
@@ -786,12 +848,63 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
   }
   load();
 
+  /**
+   * Voyage dans le temps : attelages, costumes, et seulement les rues qui existent alors.
+   * e : { types, passant, voitures, foule, permis(x, z) } ou null pour revenir aujourd'hui.
+   */
+  function setEpoque(e) {
+    if (!state.ready) return false;
+    epoque = e;
+    allure = e ? 0.36 : 1;
+    foule = e ? e.foule : 1;
+    types = e ? Object.fromEntries(e.types.map((k) => [k, ATTELAGES[k]])) : TYPES;
+    if (e) {
+      const mat = mesh.moving.berline.material;
+      e.types.forEach((k) => {
+        if (mesh.moving[k]) return;
+        const m = new THREE.InstancedMesh(ATTELAGES[k].forme(), mat, MAX.cars);
+        m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX.cars * 3).fill(1), 3);
+        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        m.frustumCulled = false;
+        m.count = 0;
+        group.add(m);
+        mesh.moving[k] = m;
+      });
+      mesh.parked.forEach((m) => { m.count = 0; });
+    }
+    mesh.passantActuel ??= mesh.walkers.geometry;
+    if (e && !mesh[e.passant]) {
+      mesh[e.passant] = passantAncien(mesh.passantActuel, e.passant);
+      mesh[e.passant].setAttribute('aWalk', mesh.walk);
+    }
+    mesh.walkers.geometry = e ? mesh[e.passant] : mesh.passantActuel;
+    for (const [reseau, voie] of [[net.roads, true], [net.paths, false]]) {
+      for (const a of reseau.edges) {
+        a.eau0 ??= a.eau;
+        a.interdit0 ??= a.interdit;
+        const n = a.pts.length;
+        const m = (n >> 2) * 2;
+        const hors = e ? !(e.permis(a.pts[0], a.pts[1]) && e.permis(a.pts[m], a.pts[m + 1]) && e.permis(a.pts[n - 2], a.pts[n - 1])) : false;
+        a.eau = a.eau0 || (hors && voie);
+        a.interdit = a.interdit0 || hors || a.eau0;
+      }
+    }
+    cars.length = 0;
+    walkers.length = 0;
+    center.x = 1e9;
+    parkedAt.x = 1e9;
+    return true;
+  }
+
   return {
+    setEpoque,
     group,
     state,
     cars,
     walkers,
     update,
+    getNetwork: () => net,
+    isRedAt: (edge, dir, turn) => isRed({ edge, dir, turn, endYaw: sample(edge, dir, edge.len, 0, Q).yaw }),
     getStats: () => ({
       vehicules: cars.filter((c) => c.alive).length,
       arretes: cars.filter((c) => c.alive && c.v < 0.1).length,

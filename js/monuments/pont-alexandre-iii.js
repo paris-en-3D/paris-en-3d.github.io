@@ -1,3 +1,4 @@
+import { adoucis, dos } from '../ponts-profil.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mergeStaticGroupByMaterial } from '../perf-manager.js';
@@ -135,6 +136,7 @@ function mergeParts(parts) {
 function buildMonumentalPylon(parent, xSign, zSign, mats) {
   const pg = new THREE.Group();
   pg.position.set(xSign * HALF_W, 0, zSign * 54.8);
+  pg.userData.fixe = true;
   // Orienté vers le centre du fleuve (-zSign)
   pg.rotation.y = zSign > 0 ? Math.PI : 0;
 
@@ -401,12 +403,12 @@ export function buildPontAlexandreIII(scene) {
   // Culées massives en pierre de taille sur les 2 berges (z ∈ [±53, ±74], ancrées à y = -2,8 m)
   for (const zSign of [-1, 1]) {
     const abutZ = zSign * 63.5;
-    addBox(staticGroup, 41.6, 5.6, 21.0, 0, 0.0, abutZ, mats.limestoneDark);
+    addBox(staticGroup, 41.6, 5.6, 21.0, 0, 0.0, abutZ, mats.limestoneDark).userData.socle = true;
     // Chaînages d'angle & bandeaux moulurés face à la Seine
     addBox(staticGroup, 42.2, 0.9, 1.8, 0, 2.2, zSign * 53.2, mats.limestoneLight);
     // Garde-corps en pierre sur les approches (entre pylônes z = ±55 et lions z = ±68)
     for (const xSign of [-1, 1]) {
-      addBox(staticGroup, 0.85, 1.15, 15.0, xSign * 19.8, 3.6, zSign * 65.5, mats.limestoneLight);
+      addBox(staticGroup, 0.85, 1.15, 15.0, xSign * 19.8, 3.6, zSign * 65.5, mats.limestoneLight).userData.pose = 3.1;
     }
   }
 
@@ -530,8 +532,11 @@ export function buildPontAlexandreIII(scene) {
   buildMonumentalPylon(staticGroup, 1, 1, mats);
 
   // Fusion géométrique statique par matériau (8 draw calls exactement !)
-  mergeStaticGroupByMaterial(staticGroup);
+  const douceur = { L: A3_LEN, ancien: (s) => getDeckY(s - A3_HALF_LEN), neuf: (s) => 0.08 + dos(s, A3_LEN, 6.0), n: 26, large: 20 };
   group.add(staticGroup);
+  adoucis(group, douceur);
+  mergeStaticGroupByMaterial(staticGroup);
+  staticGroup.userData.fixe = true;
 
   // ---- 5. 32 CANDÉLABRES ART NOUVEAU D'HENRI GAUQUIÉ (160 GLOBES OPALESCENTS, 2 INSTANCEDMESH) ----
   const { bodyGeo, globesGeo } = createArtNouveauCandelabraGeometries();
@@ -578,6 +583,9 @@ export function buildPontAlexandreIII(scene) {
   candelabraBodyInst.instanceMatrix.needsUpdate = true;
   candelabraGlobesInst.instanceMatrix.needsUpdate = true;
   group.add(candelabraBodyInst, candelabraGlobesInst);
+
+  // Tablier, arche, culées et sculptures ramenés sur une montée douce
+  adoucis(group, douceur);
 
   if (scene) {
     scene.add(group);

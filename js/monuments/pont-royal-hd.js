@@ -1,3 +1,4 @@
+import { adoucis, dos } from '../ponts-profil.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mergeStaticGroupByMaterial } from '../perf-manager.js';
@@ -190,7 +191,7 @@ export function buildPontRoyalHD(scene) {
     const pierH = dy + 2.6;
     const pierMidY = (dy - 2.6) * 0.5;
 
-    addBox(staticGroup, HALF_W * 2 + 1.2, pierH, 3.4, 0, pierMidY, pz, mats.stoneMid);
+    addBox(staticGroup, HALF_W * 2 + 1.2, pierH, 3.4, 0, pierMidY, pz, mats.stoneMid).userData.socle = true;
     for (const xSign of [-1, 1]) {
       const cutX = xSign * (HALF_W + 1.35);
       // Avant-bec triangulaire fendant le courant + chaperon pyramidal en pierre
@@ -240,8 +241,11 @@ export function buildPontRoyalHD(scene) {
     }
   }
 
-  mergeStaticGroupByMaterial(staticGroup);
+  const douceur = { L: PR_LEN, ancien: (s) => getDeckY(s / PR_LEN), neuf: (s) => 0.08 + dos(s, PR_LEN, 5.6), n: segs, large: HALF_W };
   group.add(staticGroup);
+  adoucis(group, douceur);
+  mergeStaticGroupByMaterial(staticGroup);
+  staticGroup.userData.fixe = true;
 
   // ---- 4. 12 RÉVERBÈRES HISTORIQUES PARISIENS (6 PAR CÔTÉ, 2 INSTANCEDMESH) ----
   const { postGeo, globeGeo } = createLampGeometries();
@@ -277,6 +281,8 @@ export function buildPontRoyalHD(scene) {
   postsInst.instanceMatrix.needsUpdate = true;
   globesInst.instanceMatrix.needsUpdate = true;
   group.add(postsInst, globesInst);
+
+  adoucis(group, douceur);
 
   if (scene) {
     scene.add(group);

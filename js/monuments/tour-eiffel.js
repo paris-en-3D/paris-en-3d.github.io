@@ -1,3 +1,4 @@
+import { dos, sommet } from '../ponts-profil.js';
 import * as THREE from 'three';
 import { mergeStaticGroupByMaterial } from '../perf-manager.js';
 import { getParisElevation } from '../paris-data.js';
@@ -1909,8 +1910,7 @@ export function buildTourEiffelMonument(scene) {
   }
 
   function yPontIena(z) {
-    const u = THREE.MathUtils.clamp((z + 248) / 80, -1, 1);
-    return 0.30 + 2.55 * (1 - u * u);
+    return 0.12 + dos(4.5 + THREE.MathUtils.clamp((z + 328) / 162, 0, 1) * 156, 165, sommet(165, -3870, 398));
   }
 
   // Helper statue classique dorée sculptée (remplace les anciens blocs jaunes au Trocadéro & Pont d'Iéna)
@@ -2082,7 +2082,7 @@ export function buildTourEiffelMonument(scene) {
 
   [-314, -282, -248, -214, -180].forEach((pz) => {
     const t = (pz + 328) / 162;
-    const ly = 0.06 + Math.sin(THREE.MathUtils.clamp(t, 0.02, 0.98) * Math.PI) ** 0.30 * 7.1; // tablier OSM du pont
+    const ly = 0.06 + dos(4.5 + THREE.MathUtils.clamp(t, 0, 1) * 156, 165, sommet(165, -3870, 398)); // tablier OSM du pont
     lampPositions.push([-10.5, ly, pz], [12.5, ly, pz]);
   });
   [-540, -508, -476, -444, -412].forEach((tz) => {

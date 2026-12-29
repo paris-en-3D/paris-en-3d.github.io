@@ -40,16 +40,20 @@ import { createCameraController } from './controls.js';
 import { createTourSystem } from './tour.js';
 import { createLivingWorld } from './life.js';
 import { createPerfManager } from './perf-manager.js';
-import { createNightEffects, lampUniforms } from './nuit.js';
-import { createCityLife } from './circulation.js';
+import { createNightEffects, installLampLight, lampUniforms } from './nuit.js';
+import { createCityLife } from './circulation.js?v=20261229n';
 import { createStreetLife } from './facades.js';
 import { createPhotoMode, createScenePicker } from './photo.js';
+import { tablierA } from './ponts-profil.js';
 import { createDiscoveryGame } from './jeu.js';
+import { createPasseport } from './passeport.js?v=20261229n';
+import { createTimeTravel } from './temps.js?v=20261229n';
+import { createBikeMode } from './velo.js?v=20261229n';
 import { createWeather } from './meteo.js';
 import { createCitySounds } from './sons.js';
 import { createAmbiancePanel } from './ambiance.js';
 import { createOpeningFilm } from './film-ouverture.js';
-import { createItineraryPlanner } from './itinerary-planner.js';
+import { createItineraryPlanner } from './itinerary-planner.js?v=20261229n';
 import { createMetroLayer } from './metro-layer.js';
 import { createSeineCruise } from './seine-cruise.js?v=20261229e';
 import { initI18n, setLang, getLang, isEn, onLangChange, t, getMonumentText } from './i18n.js';
@@ -167,6 +171,8 @@ const ui = {
   btnItineraryDrawerVis: document.getElementById('btn-itinerary-drawer-vis'),
   itineraryDrawer: document.getElementById('itinerary-drawer'),
   btnCloseItinerary: document.getElementById('btn-close-itinerary'),
+  tabStay: document.getElementById('tab-itinerary-stay'),
+  panelStay: document.getElementById('panel-itinerary-stay'),
   tabPresets: document.getElementById('tab-itinerary-presets'),
   tabCustom: document.getElementById('tab-itinerary-custom'),
   panelPresets: document.getElementById('panel-itinerary-presets'),
@@ -1213,8 +1219,8 @@ async function initApp() {
     },
   });
 
-  // --- MODE PHOTO ET JEU DE DÉCOUVERTE ---
-  // Les deux masquent l'interface et les repères, puis remettent tout comme avant
+  // --- MODE PHOTO, JEU DE DÉCOUVERTE ET BALADE À VÉLO ---
+  // Tous masquent l'interface et les repères, puis remettent tout comme avant
   const avantPleinEcran = { markers: true, metro: true };
   function enterFullScene() {
     ambiance.setOpen(false);
@@ -1266,6 +1272,41 @@ async function initApp() {
     onEnd: leaveFullScene,
   });
 
+  const velo = createBikeMode({ scene, camera, controller, canvas: ui.canvas, cityLife, lighting, sons, assets: osmAssets, onStart: enterFullScene, onEnd: leaveFullScene });
+
+  const temps = createTimeTravel({ scene, camera, controller, canvas: ui.canvas, lighting, parisWorld, assets: osmAssets, parcs, cityLife, nuit, perf: perfManager, onSyncSunUI: syncSun, onStart: enterFullScene, onEnd: leaveFullScene });
+
+  const passeport = createPasseport({
+    camera,
+    controller,
+    velo,
+    croisiere: seineCruise,
+    occupe: () => temps.state.active || jeu.state.active || photo.state?.active || film.state?.active || itinerary.state.preview.active,
+    onPied(lieu) {
+      if (velo.state.active) velo.stop();
+      if (seineCruise.isActive()) seineCruise.stop({ restoreCamera: false });
+      if (lieu.monument) {
+        selectMonument(lieu.id, { immediate: true });
+        controller.setMode('fps');
+      } else {
+        // Un pont : on se retrouve au milieu du tablier, tourné vers l'aval
+        controller.setActiveMonumentContext({
+          id: null,
+          worldBounds: { minX: lieu.x - 320, maxX: lieu.x + 320, minZ: lieu.z - 320, maxZ: lieu.z + 320 },
+          getFloorHeightAt: (x, z) => tablierA(x, z) ?? getParisElevation(x, z),
+        });
+        controller.enterFpsAt(new THREE.Vector3(lieu.x, 12, lieu.z), new THREE.Vector3(lieu.x - 200, 12, lieu.z));
+      }
+    },
+    async onVelo(lieu) {
+      await velo.start();
+      const d = velo.departs.reduce((a, b) => (Math.hypot(b[1] - lieu.x, b[2] - lieu.z) < Math.hypot(a[1] - lieu.x, a[2] - lieu.z) ? b : a));
+      velo.vaA(d[0]);
+      velo.choisitBut(lieu.x, lieu.z);
+      velo.setAuto(true);
+    },
+  });
+
   // --- BOUCLE D'ANIMATION PRINCIPALE ---
   const clock = new THREE.Clock();
   let lastZoneCheck = 0;
@@ -1292,13 +1333,16 @@ async function initApp() {
     seineCruise.update(dt);
     film.update(dt);
     jeu.update(dt);
+    velo.update(dt);
+    passeport.update(dt);
+    temps.update(dt);
     lighting.syncToCamera(camera.position);
     tour.update(dt);
     metro.update(dt);
     itinerary.update(dt);
 
     // Adaptation dynamique du near-plane selon l'altitude pour maximiser la précision du z-buffer (Seine / reflets)
-    const targetNear = THREE.MathUtils.clamp(0.55 + Math.max(0, camera.position.y - 18) * 0.014, 0.55, 2.8);
+    const targetNear = velo.state.active ? 0.55 : THREE.MathUtils.clamp(0.55 + Math.max(0, camera.position.y - 18) * 0.014, 0.55, 2.8);
     if (Math.abs(camera.near - targetNear) > 0.05) {
       camera.near = targetNear;
       camera.updateProjectionMatrix();
@@ -1310,38 +1354,42 @@ async function initApp() {
     const nf = lighting.state.nightFactor;
     const gg = lighting.state.glassGlow;
     const sunDir = lighting.getSunDirection();
-    if (saintEustache.root?.visible !== false) saintEustache.update(dt, nf, gg, activeMonumentId === 'saint-eustache');
+    // Les projecteurs modernes s'éteignent quand on remonte le temps
+    const nm = nf * temps.eclat;
+    const gm = gg * temps.eclat;
+    if (saintEustache.root?.visible !== false) saintEustache.update(dt, nm, gm, activeMonumentId === 'saint-eustache');
     tourEiffel.update(dt, nf, sunDir);
-    if (arcDeTriomphe.root?.visible !== false) arcDeTriomphe.update(dt, nf);
-    if (palaisGarnier.root?.visible !== false) palaisGarnier.update(dt, nf, activeMonumentId === 'palais-garnier');
-    if (notreDame.root?.visible !== false) notreDame.update(dt, nf, gg, activeMonumentId === 'notre-dame');
-    if (sacreCoeur.root?.visible !== false) sacreCoeur.update(dt, nf, gg, activeMonumentId === 'sacre-coeur');
-    if (pantheon.root?.visible !== false) pantheon.update(dt, nf, gg, activeMonumentId === 'pantheon');
-    if (louvre.root?.visible !== false) louvre.update(dt, nf, gg, activeMonumentId === 'louvre');
-    if (grandPalais.root?.visible !== false) grandPalais.update(dt, nf, gg, activeMonumentId === 'grand-palais');
-    if (pompidou.root?.visible !== false) pompidou.update(dt, nf, gg, activeMonumentId === 'pompidou');
-    if (orsay.root?.visible !== false) orsay.update(dt, nf, gg, activeMonumentId === 'orsay');
-    if (fondationLV.root?.visible !== false) fondationLV.update(dt, nf, gg, activeMonumentId === 'fondation-lv');
-    if (laDefense.root?.visible !== false) laDefense.update(dt, nf, gg, activeMonumentId === 'la-defense');
-    if (saintSulpice.root?.visible !== false) saintSulpice.update(dt, nf);
-    champsElysees.update(dt, nf, camera.position);
-    seineBridges.update(dt, nf);
-    seineArches.update(nf);
-    pontAlexandreIII.update(dt, nf);
-    pontNeufHD.update(dt, nf);
-    pontConcordeHD.update(dt, nf);
-    pontRoyalHD.update(dt, nf);
-    petitPalais.update(dt, nf);
-    hotelDeVille.update(dt, nf, camera.position);
-    grandeMosquee.update(dt, nf, camera.position);
-    parcMonceau.update(dt, nf, camera.position);
-    parcs.update(dt, nf, camera.position);
-    banlieue.update(dt, nf, camera.position);
-    boisReperes.update(dt, nf, camera.position);
-    moulinRougeHD.update(dt, nf);
-    galeriesLafayetteHD.update(dt, nf);
-    seineLandmarks.update(dt, nf);
-    seineAtmosphere.update(dt, nf, seineCruise.getBoatPosition());
+    if (arcDeTriomphe.root?.visible !== false) arcDeTriomphe.update(dt, nm);
+    if (palaisGarnier.root?.visible !== false) palaisGarnier.update(dt, nm, activeMonumentId === 'palais-garnier');
+    if (notreDame.root?.visible !== false && notreDame.regleHD?.(camera, perfManager.getQuality() === 'eco', installLampLight)) renderer.shadowMap.needsUpdate = true;
+    if (notreDame.root?.visible !== false) notreDame.update(dt, nm, gm, activeMonumentId === 'notre-dame');
+    if (sacreCoeur.root?.visible !== false) sacreCoeur.update(dt, nm, gm, activeMonumentId === 'sacre-coeur');
+    if (pantheon.root?.visible !== false) pantheon.update(dt, nm, gm, activeMonumentId === 'pantheon');
+    if (louvre.root?.visible !== false) louvre.update(dt, nm, gm, activeMonumentId === 'louvre');
+    if (grandPalais.root?.visible !== false) grandPalais.update(dt, nm, gm, activeMonumentId === 'grand-palais');
+    if (pompidou.root?.visible !== false) pompidou.update(dt, nm, gm, activeMonumentId === 'pompidou');
+    if (orsay.root?.visible !== false) orsay.update(dt, nm, gm, activeMonumentId === 'orsay');
+    if (fondationLV.root?.visible !== false) fondationLV.update(dt, nm, gm, activeMonumentId === 'fondation-lv');
+    if (laDefense.root?.visible !== false) laDefense.update(dt, nm, gm, activeMonumentId === 'la-defense');
+    if (saintSulpice.root?.visible !== false) saintSulpice.update(dt, nm);
+    champsElysees.update(dt, nm, camera.position);
+    seineBridges.update(dt, nm);
+    seineArches.update(nm);
+    pontAlexandreIII.update(dt, nm);
+    pontNeufHD.update(dt, nm);
+    pontConcordeHD.update(dt, nm);
+    pontRoyalHD.update(dt, nm);
+    petitPalais.update(dt, nm);
+    hotelDeVille.update(dt, nm, camera.position);
+    grandeMosquee.update(dt, nm, camera.position);
+    parcMonceau.update(dt, nm, camera.position);
+    parcs.update(dt, nm, camera.position);
+    banlieue.update(dt, nm, camera.position);
+    boisReperes.update(dt, nm, camera.position);
+    moulinRougeHD.update(dt, nm);
+    galeriesLafayetteHD.update(dt, nm);
+    seineLandmarks.update(dt, nm);
+    seineAtmosphere.update(dt, nm, seineCruise.getBoatPosition());
     updateGrandBeacons(dt, nf);
     parisWorld.update(dt, nf, sunDir, scene.fog.color, scene.fog.density);
     if (livingWorld.root?.visible !== false) livingWorld.update(dt, nf, activeMonumentId);
@@ -1356,7 +1404,7 @@ async function initApp() {
     sons.update(dt);
     facades?.update(nf);
     cityLife.update(dt, nf);
-    reglerLumieres(nf, seineCruise.getBoatPosition(), seineCruise.state.smoothedHeadingYaw || 0);
+    reglerLumieres(nf, seineCruise.getBoatPosition(), seineCruise.state.smoothedHeadingYaw || 0, temps.eclat);
     nuit.beforeRender(dt, nf);
     if (!photo.render(nf)) renderer.render(scene, camera);
     perfManager.afterRender(dt);
@@ -1399,6 +1447,9 @@ async function initApp() {
     film,
     photo,
     jeu,
+    velo,
+    passeport,
+    temps,
     pick,
     selectMonument,
     setLang,

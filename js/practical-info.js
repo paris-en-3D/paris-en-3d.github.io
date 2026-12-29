@@ -43,24 +43,24 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.saint-eustache.org/',
   },
   'tour-eiffel': {
-    hours: { fr: 'Tous les jours 9h30 – 23h45 (été 9h – 0h45)', en: 'Daily 9:30 AM – 11:45 PM (summer 9 AM – 12:45 AM)' },
-    price: { fr: '14,20 € (escalier) à 35,30 € (sommet ascenseur)', en: '€14.20 (stairs) to €35.30 (summit lift)' },
+    hours: { fr: 'Tous les jours dès 9h30, fermeture tardive (minuit pendant les fêtes) • Sommet fermé du 4 janv. au 5 fév. 2027', en: 'Daily from 9:30 AM, closes late (midnight over the holidays) • Summit closed Jan 4 – Feb 5, 2027' },
+    price: { fr: '2e étage : 14,80 € (escalier) ou 23,50 € (ascenseur) • Sommet : 36,70 € • Nouveaux tarifs dès le 11 janv. 2027', en: '2nd floor: €14.80 (stairs) or €23.50 (lift) • Summit: €36.70 • New prices from Jan 11, 2027' },
     isFree: false,
     duration: { fr: '2h – 2h30', en: '2 – 2.5 hrs' },
     metro: { station: 'Bir-Hakeim / Champ de Mars', lines: ['6', 'C'] },
     ticketUrl: 'https://www.toureiffel.paris/',
   },
   'arc-de-triomphe': {
-    hours: { fr: 'Tous les jours 10h – 22h30 (été 23h)', en: 'Daily 10 AM – 10:30 PM (summer 11 PM)' },
-    price: { fr: '16 € • Gratuit < 26 ans UE & 1er dim. (nov–mars)', en: '€16 • Free < 26 EU & 1st Sun (Nov–Mar)' },
+    hours: { fr: 'Tous les jours 10h – 22h30 (avril–sept 23h) • Mardi dès 11h', en: 'Daily 10 AM – 10:30 PM (Apr–Sept 11 PM) • Tue from 11 AM' },
+    price: { fr: '18 € d’octobre à mars, 22 € d’avril à septembre • Gratuit < 26 ans UE', en: '€18 October–March, €22 April–September • Free < 26 EU' },
     isFree: false,
     duration: { fr: '45 min – 1h15', en: '45 min – 1.25 hrs' },
     metro: { station: 'Charles de Gaulle – Étoile', lines: ['1', '2', '6', 'A'] },
     ticketUrl: 'https://www.paris-arc-de-triomphe.fr/',
   },
   'palais-garnier': {
-    hours: { fr: 'Tous les jours 10h – 17h (hors matinées)', en: 'Daily 10 AM – 5 PM (excl. matinees)' },
-    price: { fr: '15 € • Tarif réduit 10 € (< 26 ans)', en: '€15 • Reduced €10 (under 26)' },
+    hours: { fr: 'Tous les jours 10h – 17h (été 18h), sauf fermetures occasionnelles', en: 'Daily 10 AM – 5 PM (summer 6 PM), occasional closures' },
+    price: { fr: '15 € (résidents France et EEE) • 25 € hors EEE • 13–25 ans : 10 € ou 20 €', en: '€15 (France & EEA residents) • €25 outside EEA • Ages 13–25: €10 or €20' },
     isFree: false,
     duration: { fr: '1h15 – 1h30', en: '1.25 – 1.5 hrs' },
     metro: { station: 'Opéra', lines: ['3', '7', '8', 'A'] },
@@ -75,40 +75,40 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.notredamedeparis.fr/',
   },
   'sacre-coeur': {
-    hours: { fr: 'Basilique 6h30 – 22h30 • Dôme 10h – 19h', en: 'Basilica 6:30 AM – 10:30 PM • Dome 10 AM – 7 PM' },
-    price: { fr: 'Basilique gratuite • Accès Dôme 8 €', en: 'Basilica free • Dome climb €8' },
+    hours: { fr: 'Basilique 6h30 – 22h30 • Dôme 10h15 – 17h30, selon la saison et la météo', en: 'Basilica 6:30 AM – 10:30 PM • Dome 10:15 AM – 5:30 PM, varies with season and weather' },
+    price: { fr: 'Basilique gratuite • Dôme 8 €', en: 'Basilica free • Dome €8' },
     isFree: true,
     duration: { fr: '1h – 1h30', en: '1 – 1.5 hrs' },
     metro: { station: 'Anvers / Abbesses', lines: ['2', '12'] },
     ticketUrl: 'https://www.sacre-coeur-montmartre.com/',
   },
   pantheon: {
-    hours: { fr: 'Tous les jours 10h – 18h (été 18h30)', en: 'Daily 10 AM – 6 PM (summer 6:30 PM)' },
-    price: { fr: '13 € • Gratuit < 26 ans UE & 1er dim. (nov–mars)', en: '€13 • Free < 26 EU & 1st Sun (Nov–Mar)' },
+    hours: { fr: 'Tous les jours 10h – 18h (avril–sept 18h30)', en: 'Daily 10 AM – 6 PM (Apr–Sept 6:30 PM)' },
+    price: { fr: '13 € (tarif plus élevé l’été) • Gratuit < 26 ans UE et certains 1ers dimanches', en: '€13 (higher in summer) • Free < 26 EU & some 1st Sundays' },
     isFree: false,
     duration: { fr: '1h – 1h30', en: '1 – 1.5 hrs' },
     metro: { station: 'Cardinal Lemoine / Luxembourg', lines: ['10', 'B'] },
     ticketUrl: 'https://www.paris-pantheon.fr/',
   },
   louvre: {
-    hours: { fr: 'Mer–Lun 9h – 18h (ven 21h) • Fermé mardi', en: 'Wed–Mon 9 AM – 6 PM (Fri 9 PM) • Closed Tue' },
-    price: { fr: '22 € • Gratuit < 26 ans UE & 1er ven. dès 18h', en: '€22 • Free < 26 EU & 1st Fri from 6 PM' },
+    hours: { fr: 'Lun, jeu, sam, dim 9h – 18h • Mer et ven 9h – 21h • Fermé mardi', en: 'Mon, Thu, Sat, Sun 9 AM – 6 PM • Wed & Fri 9 AM – 9 PM • Closed Tue' },
+    price: { fr: '22 € (résidents EEE) • 32 € hors EEE • Gratuit < 18 ans et < 26 ans EEE', en: '€22 (EEA residents) • €32 outside EEA • Free < 18 and < 26 EEA' },
     isFree: false,
     duration: { fr: '3h – 4h', en: '3 – 4 hrs' },
     metro: { station: 'Palais Royal – Musée du Louvre', lines: ['1', '7'] },
-    ticketUrl: 'https://www.ticketlouvre.fr/',
+    ticketUrl: 'https://ticket.louvre.fr/',
   },
   orsay: {
     hours: { fr: 'Mar–Dim 9h30 – 18h (jeu 21h45) • Fermé lundi', en: 'Tue–Sun 9:30 AM – 6 PM (Thu 9:45 PM) • Closed Mon' },
-    price: { fr: '16 € • Gratuit < 26 ans UE & 1er dim. du mois', en: '€16 • Free < 26 EU & 1st Sun of month' },
+    price: { fr: '16 € en ligne, 14 € sur place • Gratuit < 26 ans UE & 1er dim. du mois', en: '€16 online, €14 on site • Free < 26 EU & 1st Sun of month' },
     isFree: false,
     duration: { fr: '2h – 3h', en: '2 – 3 hrs' },
     metro: { station: 'Musée d’Orsay / Solférino', lines: ['12', 'C'] },
     ticketUrl: 'https://www.musee-orsay.fr/',
   },
   'grand-palais': {
-    hours: { fr: 'Mar–Dim 10h – 19h30 (selon expositions) • Fermé lundi', en: 'Tue–Sun 10 AM – 7:30 PM (varies by show) • Closed Mon' },
-    price: { fr: 'Selon exposition (~14–17 €) • Nef selon agenda', en: 'By exhibition (~€14–17) • Nave per program' },
+    hours: { fr: 'Mar–Dim 9h30 – 20h (ven 22h30) • Expos dès 10h • Fermé lundi', en: 'Tue–Sun 9:30 AM – 8 PM (Fri 10:30 PM) • Shows from 10 AM • Closed Mon' },
+    price: { fr: 'Hall, Salon Seine et boutiques en accès libre • Expositions payantes selon le programme', en: 'Hall, Salon Seine and shops free • Exhibitions priced by show' },
     isFree: false,
     duration: { fr: '1h30 – 2h', en: '1.5 – 2 hrs' },
     metro: { station: 'Champs-Élysées – Clemenceau', lines: ['1', '13'] },
@@ -123,8 +123,8 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.centrepompidou.fr/',
   },
   'fondation-lv': {
-    hours: { fr: 'Lun–Dim 10h – 20h (ven 21h) • Fermé mardi', en: 'Mon–Sun 10 AM – 8 PM (Fri 9 PM) • Closed Tue' },
-    price: { fr: '16 € • Réduit 10 € (< 26 ans) • Famille 32 €', en: '€16 • Reduced €10 (under 26) • Family €32' },
+    hours: { fr: 'Horaires variables selon les expositions et les vacances : à vérifier avant d’y aller', en: 'Hours vary with exhibitions and holidays: check before you go' },
+    price: { fr: '18 € • < 26 ans 10 € • < 18 ans 5 € • Famille 36 €', en: '€18 • < 26 €10 • < 18 €5 • Family €36' },
     isFree: false,
     duration: { fr: '2h – 2h30', en: '2 – 2.5 hrs' },
     metro: { station: 'Les Sablons (navette place Étoile)', lines: ['1'] },
@@ -143,24 +143,24 @@ export const PRACTICAL_INFO = {
   // LES 51 LIEUX & MONUMENTS DÉCOUVERTE DE PARIS
   // ==========================================================================
   'sainte-chapelle': {
-    hours: { fr: 'Tous les jours 9h – 17h (avril–sept 19h)', en: 'Daily 9 AM – 5 PM (Apr–Sep 7 PM)' },
-    price: { fr: '13 € • Gratuit < 26 ans UE & 1er dim. (nov–mars)', en: '€13 • Free < 26 EU & 1st Sun (Nov–Mar)' },
+    hours: { fr: 'Tous les jours 9h – 17h (avril–sept 19h)', en: 'Daily 9 AM – 5 PM (Apr–Sept 7 PM)' },
+    price: { fr: '16 € (résidents EEE) • 22 € hors EEE • Gratuit < 26 ans UE', en: '€16 (EEA residents) • €22 outside EEA • Free < 26 EU' },
     isFree: false,
     duration: { fr: '45 min – 1h', en: '45 min – 1 hr' },
     metro: { station: 'Cité / Saint-Michel', lines: ['4', 'B', 'C'] },
     ticketUrl: 'https://www.sainte-chapelle.fr/',
   },
   invalides: {
-    hours: { fr: 'Tous les jours 10h – 18h (mar 21h)', en: 'Daily 10 AM – 6 PM (Tue 9 PM)' },
-    price: { fr: '17 € (Musée de l’Armée + Tombeau) • Gratuit < 26 ans UE', en: '€17 (Army Museum + Tomb) • Free < 26 EU' },
+    hours: { fr: 'Tous les jours 10h – 18h (1er vendredi du mois 22h)', en: 'Daily 10 AM – 6 PM (1st Friday of month 10 PM)' },
+    price: { fr: '17 € (musée de l’Armée et tombeau de Napoléon) • Réduit 12 €', en: '€17 (Army Museum and Napoleon’s tomb) • Reduced €12' },
     isFree: false,
     duration: { fr: '2h – 2h30', en: '2 – 2.5 hrs' },
     metro: { station: 'La Tour-Maubourg / Varenne / Invalides', lines: ['8', '13', 'C'] },
     ticketUrl: 'https://www.musee-armee.fr/',
   },
   'petit-palais': {
-    hours: { fr: 'Mar–Dim 10h – 18h (ven–sam 20h) • Fermé lundi', en: 'Tue–Sun 10 AM – 6 PM (Fri–Sat 8 PM) • Closed Mon' },
-    price: { fr: 'Collections permanentes gratuites • Expos payantes', en: 'Permanent collections free • Special shows paid' },
+    hours: { fr: 'Mar–Dim 10h – 18h • Ven–sam 20h pour les expositions seulement • Fermé lundi', en: 'Tue–Sun 10 AM – 6 PM • Fri–Sat 8 PM, exhibitions only • Closed Mon' },
+    price: { fr: 'Collections permanentes gratuites • Expositions payantes', en: 'Permanent collections free • Paid exhibitions' },
     isFree: true,
     duration: { fr: '1h30 – 2h', en: '1.5 – 2 hrs' },
     metro: { station: 'Champs-Élysées – Clemenceau', lines: ['1', '13'] },
@@ -168,7 +168,7 @@ export const PRACTICAL_INFO = {
   },
   conciergerie: {
     hours: { fr: 'Tous les jours 9h30 – 18h', en: 'Daily 9:30 AM – 6 PM' },
-    price: { fr: '13 € • Gratuit < 26 ans UE & 1er dim. (nov–mars)', en: '€13 • Free < 26 EU & 1st Sun (Nov–Mar)' },
+    price: { fr: '13 € • Billet jumelé avec la Sainte-Chapelle : 23 € (30 € hors EEE)', en: '€13 • Joint ticket with Sainte-Chapelle: €23 (€30 outside EEA)' },
     isFree: false,
     duration: { fr: '1h – 1h15', en: '1 – 1.25 hrs' },
     metro: { station: 'Cité / Châtelet', lines: ['4', '1', '7', '11', '14'] },
@@ -207,8 +207,8 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.domaine-palais-royal.fr/',
   },
   'bourse-commerce': {
-    hours: { fr: 'Mer–Lun 11h – 19h (ven 21h) • Fermé mardi', en: 'Wed–Mon 11 AM – 7 PM (Fri 9 PM) • Closed Tue' },
-    price: { fr: '15 € • Gratuit 1er sam. du mois (17h – 21h)', en: '€15 • Free 1st Sat of month (5 PM – 9 PM)' },
+    hours: { fr: 'Tous les jours 11h – 19h (ven 21h) • Fermé mardi', en: 'Daily 11 AM – 7 PM (Fri 9 PM) • Closed Tue' },
+    price: { fr: '15 € • 18–26 ans 10 € • Gratuit 1er sam. du mois (17h – 21h)', en: '€15 • Ages 18–26 €10 • Free 1st Sat of month (5 – 9 PM)' },
     isFree: false,
     duration: { fr: '1h30 – 2h', en: '1.5 – 2 hrs' },
     metro: { station: 'Louvre – Rivoli / Les Halles', lines: ['1', '4', '14'] },
@@ -255,8 +255,8 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.paris.fr/',
   },
   'tour-saint-jacques': {
-    hours: { fr: 'Square 8h – 20h30 • Montée guidée mai – nov (ven–dim)', en: 'Square 8 AM – 8:30 PM • Guided climb May–Nov (Fri–Sun)' },
-    price: { fr: 'Square gratuit • Montée au sommet 14 €', en: 'Square free • Summit climb €14' },
+    hours: { fr: 'Square en accès libre • Tour fermée aux visites en 2026 (travaux)', en: 'Garden open • Tower closed to visitors in 2026 (works)' },
+    price: { fr: 'Square gratuit', en: 'Garden free' },
     isFree: true,
     duration: { fr: '45 min – 1h', en: '45 min – 1 hr' },
     metro: { station: 'Châtelet', lines: ['1', '4', '7', '11', '14'] },
@@ -279,8 +279,8 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.paris.fr/',
   },
   'colonne-juillet': {
-    hours: { fr: 'Place 24h/24 • Visite guidée de la nécropole le week-end', en: 'Square 24/7 • Guided crypt visit on weekends' },
-    price: { fr: 'Place gratuite • Visite nécropole 13 € (< 26 ans UE gratuit)', en: 'Square free • Crypt visit €13 (free < 26 EU)' },
+    hours: { fr: 'Place 24h/24 • Colonne fermée jusqu’à fin janvier 2027, puis visites guidées sam–dim', en: 'Square 24/7 • Column closed until late January 2027, then guided tours Sat–Sun' },
+    price: { fr: 'Place gratuite • Visite guidée 13 €', en: 'Square free • Guided tour €13' },
     isFree: true,
     duration: { fr: '30 – 45 min', en: '30 – 45 min' },
     metro: { station: 'Bastille', lines: ['1', '5', '8'] },
@@ -311,10 +311,10 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.moulinrouge.fr/',
   },
   'tour-montparnasse': {
-    hours: { fr: 'Tous les jours 9h30 – 22h30 (ven–sam 23h)', en: 'Daily 9:30 AM – 10:30 PM (Fri–Sat 11 PM)' },
-    price: { fr: 'Observatoire 56e étage : 21 € (réduit 16 €)', en: '56th-floor Observatory: €21 (reduced €16)' },
+    hours: { fr: 'Observatoire fermé depuis le 31 mars 2026, pour plusieurs années de travaux', en: 'Observatory closed since March 31, 2026, for several years of works' },
+    price: { fr: 'Visible de l’extérieur seulement', en: 'Exterior view only' },
     isFree: false,
-    duration: { fr: '1h', en: '1 hr' },
+    duration: { fr: '20 min (extérieur)', en: '20 min (exterior)' },
     metro: { station: 'Montparnasse – Bienvenüe', lines: ['4', '6', '12', '13'] },
     ticketUrl: 'https://www.tourmontparnasse56.com/',
   },
@@ -327,8 +327,8 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.garesetconnexions.sncf/fr/gares-services/paris-gare-de-lyon',
   },
   'grande-mosquee': {
-    hours: { fr: 'Sam–Jeu 9h – 18h • Fermé vendredi', en: 'Sat–Thu 9 AM – 6 PM • Closed Friday' },
-    price: { fr: '3 € (jardins & patio) • Salon de thé en accès libre', en: '€3 (gardens & patio) • Tea room open entry' },
+    hours: { fr: 'Sam–Jeu 9h – 18h • Fermé vendredi et fêtes musulmanes', en: 'Sat–Thu 9 AM – 6 PM • Closed Fri and Muslim holidays' },
+    price: { fr: '5 € (réduit 3 €) • Avec le minaret 10 €, en ligne', en: '€5 (reduced €3) • With minaret €10, online' },
     isFree: false,
     duration: { fr: '45 min – 1h', en: '45 min – 1 hr' },
     metro: { station: 'Place Monge / Censier – Daubenton', lines: ['7'] },
@@ -343,8 +343,8 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.paris.fr/',
   },
   'palais-elysee': {
-    hours: { fr: 'Maison Élysée (musée en face) : mar–sam 10h – 20h', en: 'Maison Élysée (museum opposite): Tue–Sat 10 AM – 8 PM' },
-    price: { fr: 'Maison Élysée gratuite • Palais aux Journées du Patrimoine', en: 'Maison Élysée free • Palace on Heritage Days' },
+    hours: { fr: 'Maison Élysée (musée en face) : mar–sam 10h – 19h', en: 'Maison Élysée (museum opposite): Tue–Sat 10 AM – 7 PM' },
+    price: { fr: 'Maison Élysée gratuite • Palais aux Journées du Patrimoine', en: 'Maison Élysée free • Palace on Heritage Days only' },
     isFree: true,
     duration: { fr: '30 – 45 min', en: '30 – 45 min' },
     metro: { station: 'Miromesnil / Champs-Élysées – Clemenceau', lines: ['1', '9', '13'] },
@@ -359,8 +359,8 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.paris.fr/',
   },
   'tuileries-orangerie': {
-    hours: { fr: 'Jardin 7h – 21h • Orangerie mer–lun 9h – 18h (fermé mar)', en: 'Garden 7 AM – 9 PM • Orangerie Wed–Mon 9 AM – 6 PM (closed Tue)' },
-    price: { fr: 'Jardin gratuit • Orangerie 12,50 € (gratuit < 26 ans UE)', en: 'Garden free • Orangerie €12.50 (free < 26 EU)' },
+    hours: { fr: 'Jardin 7h – 21h (plus tôt l’hiver) • Orangerie 9h – 18h, fermée mardi', en: 'Garden 7 AM – 9 PM (earlier in winter) • Orangerie 9 AM – 6 PM, closed Tue' },
+    price: { fr: 'Jardin gratuit • Orangerie 12,50 € en ligne, 11 € sur place', en: 'Garden free • Orangerie €12.50 online, €11 on site' },
     isFree: true,
     duration: { fr: '1h30 – 2h', en: '1.5 – 2 hrs' },
     metro: { station: 'Concorde / Tuileries', lines: ['1', '8', '12'] },
@@ -400,7 +400,7 @@ export const PRACTICAL_INFO = {
   },
   'denfert-catacombes': {
     hours: { fr: 'Catacombes : mar–dim 9h45 – 20h30 • Fermé lundi', en: 'Catacombs: Tue–Sun 9:45 AM – 8:30 PM • Closed Mon' },
-    price: { fr: '29 € (audioguide inclus, réservation obligatoire)', en: '€29 (audioguide included, booking required)' },
+    price: { fr: '31 € (audioguide inclus) • Réduit 25 € • À réserver', en: '€31 (audio guide included) • Reduced €25 • Book ahead' },
     isFree: false,
     duration: { fr: '1h', en: '1 hr' },
     metro: { station: 'Denfert-Rochereau', lines: ['4', '6', 'B'] },
@@ -423,8 +423,8 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.paris.fr/lieux/cimetiere-du-pere-lachaise-4080',
   },
   'jardin-des-plantes': {
-    hours: { fr: 'Jardin 7h30 – 20h • Grande Galerie mer–lun 10h – 18h', en: 'Garden 7:30 AM – 8 PM • Gallery Wed–Mon 10 AM – 6 PM' },
-    price: { fr: 'Jardin gratuit • Grande Galerie 13 € (< 26 ans UE gratuit)', en: 'Garden free • Gallery €13 (free < 26 EU)' },
+    hours: { fr: 'Jardin tous les jours • Grande Galerie 10h – 18h, fermée mardi', en: 'Garden daily • Grande Galerie 10 AM – 6 PM, closed Tue' },
+    price: { fr: 'Jardin gratuit • Grande Galerie 13 €, 16 € avec exposition', en: 'Garden free • Grande Galerie €13, €16 with exhibition' },
     isFree: true,
     duration: { fr: '2h – 3h', en: '2 – 3 hrs' },
     metro: { station: 'Jussieu / Gare d’Austerlitz', lines: ['5', '7', '10', 'C'] },
@@ -455,8 +455,8 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.paris.fr/',
   },
   'chateau-de-vincennes': {
-    hours: { fr: 'Horaires selon la saison, voir le site officiel', en: 'Hours vary by season, see the official website' },
-    price: { fr: 'Cour en accès libre • Donjon et Sainte-Chapelle payants', en: 'Courtyard free • Keep and Sainte-Chapelle ticketed' },
+    hours: { fr: 'Tous les jours 10h – 17h (21 mai – 21 sept 18h)', en: 'Daily 10 AM – 5 PM (May 21 – Sept 21 6 PM)' },
+    price: { fr: '13 € (donjon et Sainte-Chapelle)', en: '€13 (keep and Sainte-Chapelle)' },
     isFree: false,
     duration: { fr: '1h30 – 2h', en: '1.5 – 2 hrs' },
     metro: { station: 'Château de Vincennes', lines: ['1'] },
@@ -495,8 +495,8 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.bnf.fr/',
   },
   'opera-bastille': {
-    hours: { fr: 'Visites guidées selon calendrier des répétitions', en: 'Guided tours according to rehearsal schedule' },
-    price: { fr: 'Place gratuite • Visite guidée 18 €', en: 'Plaza free • Guided tour €18' },
+    hours: { fr: 'Visites guidées de 1h30, créneaux à choisir en ligne', en: '1.5-hour guided tours in French, slots chosen online' },
+    price: { fr: 'Place gratuite • Visite guidée 20 €, 15 € de 12 à 25 ans', en: 'Square free • Guided tour €20, €15 ages 12–25' },
     isFree: false,
     duration: { fr: '1h30 (visite)', en: '1.5 hrs (tour)' },
     metro: { station: 'Bastille', lines: ['1', '5', '8'] },
@@ -504,7 +504,7 @@ export const PRACTICAL_INFO = {
   },
   'institut-monde-arabe': {
     hours: { fr: 'Mar–Ven 10h – 18h • Sam–Dim 10h – 19h • Fermé lundi', en: 'Tue–Fri 10 AM – 6 PM • Sat–Sun 10 AM – 7 PM • Closed Mon' },
-    price: { fr: 'Terrasse panoramique gratuite • Musée 10 € (< 26 ans UE gratuit)', en: 'Panoramic rooftop free • Museum €10 (free < 26 EU)' },
+    price: { fr: 'Terrasse panoramique gratuite • Musée 10 €, gratuit < 26 ans', en: 'Panoramic terrace free • Museum €10, free < 26' },
     isFree: true,
     duration: { fr: '1h – 1h30', en: '1 – 1.5 hrs' },
     metro: { station: 'Jussieu / Cardinal Lemoine', lines: ['7', '10'] },
@@ -527,8 +527,8 @@ export const PRACTICAL_INFO = {
     ticketUrl: 'https://www.maisondelaradioetdelamusique.fr/',
   },
   'geode-villette': {
-    hours: { fr: 'Parc 24h/24 • Cité des Sciences & Philharmonie mar–dim 10h – 18h', en: 'Park 24/7 • Science Museum & Philharmonie Tue–Sun 10 AM – 6 PM' },
-    price: { fr: 'Parc gratuit • Cité des Sciences 13 € • Musée Musique 10 €', en: 'Park free • Science Museum €13 • Music Museum €10' },
+    hours: { fr: 'Parc 24h/24 • Cité des sciences mar–sam 9h15 – 18h, dim 19h • Fermée lundi', en: 'Park 24/7 • Cité des Sciences Tue–Sat 9:15 AM – 6 PM, Sun 7 PM • Closed Mon' },
+    price: { fr: 'Parc gratuit • Cité des sciences 15 €', en: 'Park free • Cité des Sciences €15' },
     isFree: true,
     duration: { fr: '2h – 3h', en: '2 – 3 hrs' },
     metro: { station: 'Porte de la Villette / Porte de Pantin', lines: ['7', '5'] },
@@ -581,6 +581,17 @@ export const PRACTICAL_INFO = {
  * @param {string} id
  * @param {'fr'|'en'} [lang='fr']
  */
+/** Horaires et tarifs relus sur le site officiel du lieu à cette date (la tour Saint-Jacques : dans la presse). */
+export const RELU_LE = '2026-12-29';
+export const RELUS = new Set([
+  'tour-eiffel', 'arc-de-triomphe', 'palais-garnier', 'pantheon', 'louvre',
+  'orsay', 'grand-palais', 'fondation-lv', 'sainte-chapelle', 'invalides',
+  'conciergerie', 'petit-palais', 'bourse-commerce', 'sacre-coeur', 'tour-saint-jacques',
+  'colonne-juillet', 'tour-montparnasse', 'grande-mosquee', 'palais-elysee', 'tuileries-orangerie',
+  'denfert-catacombes', 'jardin-des-plantes', 'chateau-de-vincennes', 'opera-bastille', 'institut-monde-arabe',
+  'geode-villette', 'pompidou',
+]);
+
 export function getPracticalInfo(id, lang = 'fr') {
   const entry = PRACTICAL_INFO[id];
   if (!entry) return null;
@@ -603,6 +614,7 @@ export function getPracticalInfo(id, lang = 'fr') {
       lines: [...entry.metro.lines],
     },
     ticketUrl: entry.ticketUrl,
+    relu: RELUS.has(id) ? RELU_LE : null,
     ticketLabel: entry.ticketLabel ? entry.ticketLabel[l] || defaultTicketLabel : defaultTicketLabel,
   };
 }

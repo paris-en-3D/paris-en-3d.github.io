@@ -1577,7 +1577,7 @@ body.cinema-preview-active .itinerary-active-pill {
   border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: clip;
   user-select: none;
 }
 
@@ -4116,14 +4116,16 @@ body.cinema-preview-active .acces-rapide {
 }
 
 body.photo-actif > *:not(#viewport):not(#photo-mode),
-body.jeu-actif > *:not(#viewport):not(#jeu-panneau) {
+body.jeu-actif > *:not(#viewport):not(#jeu-panneau),
+body.velo-actif > *:not(#viewport):not(#velo-hud) {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
 }
 
 body.photo-actif .poi-tooltip,
-body.jeu-actif .poi-tooltip {
+body.jeu-actif .poi-tooltip,
+body.velo-actif .poi-tooltip {
   display: none;
 }
 
@@ -4499,3 +4501,360 @@ body.jeu-actif .poi-tooltip {
   cursor: not-allowed;
   opacity: 0.45;
 }
+
+/* Balade à vélo */
+.velo-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 14px 14px;
+  pointer-events: none;
+}
+
+.velo-hud[hidden],
+.velo-hud [hidden] {
+  display: none;
+}
+
+.velo-haut,
+.velo-bas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+}
+
+/* Dans l'angle, pour laisser voir le guidon et la rue */
+.velo-bas {
+  align-self: flex-start;
+  align-items: stretch;
+}
+
+/* Comme une plaque de rue parisienne */
+.velo-plaque {
+  padding: 4px;
+  border-radius: 4px;
+  background: #1d3f7c;
+  box-shadow: 0 0 0 3px #2c6b49, 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.velo-plaque span {
+  display: block;
+  padding: 5px 16px;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.velo-lieu {
+  width: min(400px, 100%);
+  padding: 10px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg-strong);
+  text-align: center;
+}
+
+.velo-lieu strong {
+  color: var(--gold-bright);
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+}
+
+.velo-lieu p,
+.velo-message {
+  margin: 3px 0 0;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.velo-message {
+  width: fit-content;
+  max-width: min(560px, 100%);
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg-strong);
+  text-align: center;
+}
+
+.velo-barre {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.velo-barre .chip-btn {
+  justify-content: space-between;
+}
+
+.velo-barre,
+.velo-suite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 22px;
+  background: var(--glass-bg-strong);
+  pointer-events: auto;
+}
+
+.velo-suite {
+  align-items: center;
+  max-width: 190px;
+}
+
+#velo-depart {
+  max-width: 15rem;
+  appearance: auto;
+  color: inherit;
+}
+
+#velo-depart option {
+  color: #1c2130;
+  background: #fff;
+}
+
+.velo-suite span {
+  flex-basis: 100%;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.velo-compteur {
+  min-width: 74px;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.velo-compteur b {
+  color: var(--gold-bright);
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.velo-hud kbd {
+  padding: 1px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 0.7rem;
+}
+
+.velo-hud .chip-btn[aria-pressed='true'] {
+  border-color: rgba(229, 185, 108, 0.5);
+  background: var(--gold-soft);
+  color: var(--gold-bright);
+}
+
+canvas.velo-souris {
+  cursor: crosshair;
+}
+
+@media (max-width: 720px), (max-height: 480px) {
+  .velo-barre {
+    flex-direction: row;
+  }
+
+  .velo-hud kbd {
+    display: none;
+  }
+}
+
+/* Mini-carte du vélo */
+.velo-carte-cadre {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--glass-bg-strong);
+  pointer-events: auto;
+}
+
+#velo-carte {
+  display: block;
+  border-radius: 13px;
+  cursor: crosshair;
+}
+
+.velo-carte-outils {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.velo-carte-outils .chip-btn {
+  flex: 1;
+  justify-content: center;
+  padding: 5px 0;
+  font-size: 0.95rem;
+}
+
+/* Laisse la place à la carte */
+.velo-haut {
+  max-width: calc(100% - 540px);
+  min-width: min(300px, calc(100% - 270px));
+}
+
+@media (max-width: 860px) {
+  .velo-haut {
+    align-self: flex-start;
+    max-width: calc(58% - 34px);
+    min-width: 0;
+  }
+}
+
+/* Mon séjour à Paris */
+.itinerary-drawer[data-onglet='stay'] #itinerary-suggestions-box { display: none; }
+.practical-relu { margin: 6px 0 0; font-size: 0.7rem; line-height: 1.4; color: var(--text-secondary); }
+.sejour { user-select: text; }
+.sejour-reglages { display: grid; gap: 11px; padding: 12px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.04); }
+.sejour-ligne { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sejour-bloc { display: grid; gap: 7px; }
+.sejour-ligne > span, .sejour-bloc > span { flex: none; font-size: 0.78rem; font-weight: 600; color: var(--text-primary); }
+.sejour-puces { display: flex; flex-wrap: wrap; gap: 5px; }
+.sejour-ligne .sejour-puces { justify-content: flex-end; }
+.sejour-puce { min-width: 32px; min-height: 32px; padding: 4px 9px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 16px; background: transparent; color: var(--text-secondary); font: 600 0.76rem var(--font-sans); cursor: pointer; }
+.sejour-puce:hover { color: var(--text-primary); border-color: rgba(244, 208, 140, 0.5); }
+.sejour-puce.active { background: rgba(229, 185, 108, 0.22); border-color: var(--gold-bright); color: var(--gold-bright); }
+.sejour-date, .sejour-actions, .sejour-ajout { min-height: 34px; padding: 4px 8px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 8px; background: #1a2130; color: var(--text-primary); font: 0.78rem var(--font-sans); color-scheme: dark; }
+.sejour-composer { justify-content: center; }
+.sejour-resume { display: flex; align-items: center; justify-content: space-between; margin: 0 0 4px; color: var(--text-primary); font-size: 0.86rem; }
+.sejour-jour { padding: 12px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.04); }
+.sejour-jour.vu { border-color: rgba(244, 208, 140, 0.72); }
+.sejour-jour header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.sejour-jour h3 { display: grid; margin: 0; font: 600 1.02rem var(--font-serif); color: var(--gold-bright); }
+.sejour-jour h3 span { font: 0.74rem var(--font-sans); color: var(--text-secondary); }
+.sejour-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.sejour-etape { display: grid; grid-template-columns: 44px 1fr auto; gap: 6px; align-items: start; padding: 5px 0; }
+.sejour-heure { padding-top: 2px; font-size: 0.78rem; font-weight: 700; color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+.sejour-lieu { display: grid; gap: 1px; min-width: 0; }
+.sejour-nom { padding: 0; border: 0; background: none; color: var(--text-primary); font: 600 0.86rem var(--font-sans); text-align: left; cursor: pointer; }
+.sejour-nom:hover { color: var(--gold-bright); text-decoration: underline; }
+.sejour-lieu small { font-size: 0.72rem; color: var(--text-secondary); }
+.sejour .sejour-alerte { margin: 0; font-size: 0.74rem; line-height: 1.4; color: #ffb37a; }
+.sejour-actions { width: auto; }
+.sejour-etape .sejour-actions { width: 40px; padding: 4px 2px; text-align: center; }
+.sejour-trajet, .sejour-midi { margin-left: 50px; font-size: 0.72rem; line-height: 1.4; color: var(--text-secondary); }
+.sejour-midi { padding: 5px 8px; border-radius: 8px; background: rgba(229, 185, 108, 0.12); color: var(--text-primary); }
+.sejour-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.sejour-ajout { flex: 1 1 150px; min-width: 0; }
+.sejour-lien { padding: 4px 0; border: 0; background: none; color: var(--gold-bright); font: 600 0.76rem var(--font-sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sejour-soir { margin: 9px 0 0; font-size: 0.75rem; line-height: 1.45; color: var(--text-secondary); }
+.sejour-emporter { display: flex; flex-wrap: wrap; gap: 7px; }
+.sejour-emporter .nav-btn { flex: 1 1 auto; justify-content: center; }
+.sejour-telephone { display: grid; gap: 9px; justify-items: center; margin-top: 10px; padding: 12px; border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.05); }
+.sejour-telephone canvas { width: min(240px, 100%); height: auto; border-radius: 8px; image-rendering: pixelated; }
+.sejour-telephone p { margin: 0; font-size: 0.78rem; line-height: 1.45; color: var(--text-primary); }
+
+/* Passeport parisien */
+#btn-passeport[data-compte]:not([data-compte=''])::after { content: attr(data-compte); min-width: 18px; padding: 1px 5px; border-radius: 10px; background: var(--gold-bright); color: #1a1408; font-size: 0.68rem; font-weight: 700; text-align: center; }
+.passeport { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid rgba(154, 107, 31, 0.6); border-radius: 16px; background: #f6eedd; color: #2a2316; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55); overflow: hidden; }
+.passeport[open] { display: flex; flex-direction: column; }
+.passeport::backdrop { background: rgba(5, 8, 14, 0.6); }
+.passeport > header { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; background: #4a1622; color: #f1d79c; }
+.passeport h2 { margin: 0; font: 600 1.25rem var(--font-serif); }
+.passeport .close-btn { color: #f1d79c; font-size: 1.2rem; }
+.passeport-corps { display: grid; gap: 10px; padding: 16px 18px 20px; overflow-y: auto; font: 0.86rem/1.5 var(--font-sans); }
+.passeport-corps p { margin: 0; }
+.passeport-rang strong { font: 600 1.15rem var(--font-serif); color: #4a1622; }
+.passeport-corps progress { width: 100%; }
+.passeport-series { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 6px; }
+.passeport-serie { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 38px; padding: 6px 10px; border: 1px solid #cdbb95; border-radius: 9px; background: transparent; color: #2a2316; font: 600 0.78rem var(--font-sans); text-align: left; cursor: pointer; }
+.passeport-serie:hover { background: #ede0c4; }
+.passeport-serie.active { background: #4a1622; border-color: #4a1622; color: #f8ecd0; }
+.passeport-serie.complete small { color: #2d7a3c; font-weight: 700; }
+.passeport-serie.complete.active small { color: #a9e2b4; }
+.passeport-serie small { flex: none; font-variant-numeric: tabular-nums; }
+.passeport-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px 8px; padding-top: 6px; }
+.passeport-tampon { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 4px; border: 0; border-radius: 10px; background: none; color: #5d5340; font: 600 0.74rem/1.3 var(--font-sans); cursor: pointer; }
+.passeport-tampon .rond { display: grid; place-content: center; justify-items: center; width: 82px; height: 82px; border: 2px dashed #bfae89; border-radius: 50%; }
+.passeport-tampon i { font-style: normal; font-size: 1.7rem; line-height: 1; opacity: 0.5; }
+.passeport-tampon.acquis { color: #2a2316; }
+.passeport-tampon.acquis .rond { border: 3px double var(--sceau); outline: 2px solid var(--sceau); outline-offset: 2px; color: var(--sceau); background: color-mix(in srgb, var(--sceau) 13%, transparent); transform: rotate(var(--angle)); }
+.passeport-tampon.acquis i { opacity: 1; }
+.passeport-tampon em { margin-top: 4px; font-style: normal; font-size: 0.6rem; font-weight: 700; white-space: nowrap; }
+.passeport-tampon.choisi { background: #e9dabb; }
+.passeport button:focus-visible { outline: 3px solid #1f5fae; outline-offset: 2px; }
+.passeport-fiche { display: grid; gap: 4px; padding: 12px 14px; border-radius: 10px; background: #fffaf0; border: 1px solid #d8c79f; }
+.passeport-fiche strong { font: 600 1.05rem var(--font-serif); }
+.passeport-fiche small { color: #6b5f48; }
+.passeport-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.passeport-actions .nav-btn { color: #4a1622; border-color: #4a1622; }
+.passeport-actions .nav-btn.primary { background: #4a1622; color: #f8ecd0; }
+.passeport .sejour-lien { justify-self: start; color: #7a3a1c; }
+.passeport-toast { position: fixed; top: 92px; right: 16px; z-index: 70; display: flex; gap: 12px; align-items: flex-start; width: min(350px, calc(100vw - 32px)); padding: 12px 14px; border: 1px solid #d8c79f; border-radius: 14px; background: #f8f0de; color: #2a2316; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.4); font: 0.82rem/1.45 var(--font-sans); pointer-events: none; }
+.passeport-toast[hidden], body.cruise-cinema-mode .passeport-toast, body.film-actif .passeport-toast { display: none; }
+.passeport-toast.court { width: auto; max-width: min(320px, calc(100vw - 32px)); }
+.passeport-toast small { display: block; font-size: 0.7rem; color: #6b5f48; }
+.passeport-toast strong { font: 600 1.02rem var(--font-serif); }
+.passeport-toast p { margin: 3px 0 0; }
+.passeport-sceau { flex: none; display: grid; place-content: center; width: 46px; height: 46px; border: 3px double var(--sceau); border-radius: 50%; font-size: 1.3rem; transform: rotate(-9deg); }
+body.velo-actif > #passeport-toast#passeport-toast#passeport-toast { top: 306px; bottom: auto; opacity: 1 !important; visibility: visible !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .passeport-toast:not([hidden]) { animation: passeport-arrive 0.35s ease-out; }
+  .passeport-toast:not([hidden]) .passeport-sceau { animation: passeport-frappe 0.4s 0.15s ease-out backwards; }
+}
+@keyframes passeport-arrive { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes passeport-frappe { from { opacity: 0; transform: rotate(-9deg) scale(2.2); } }
+@media (max-width: 640px) {
+  .passeport-toast { top: auto; bottom: 150px; right: 16px; }
+  .passeport-toast p { font-size: 0.78rem; }
+}
+@media (max-width: 640px) {
+  /* Quatre accès rapides : les icônes seules, le nom reste lu par les lecteurs d'écran */
+  .acces-rapide .chip-btn > span[data-i18n] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .acces-rapide .chip-btn { min-width: 44px; min-height: 40px; justify-content: center; }
+}
+
+/* ==========================================================================
+   VOYAGE DANS LE TEMPS
+   ========================================================================== */
+body.temps-actif > *:not(#viewport):not(#temps-hud) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+.temps-hud { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.temps-hud[hidden] { display: none; }
+.temps-panneau { position: absolute; left: 16px; bottom: 16px; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; display: grid; gap: 10px; padding: 14px 16px 12px; border: 1px solid rgba(201, 162, 74, 0.55); border-radius: 16px; background: rgba(26, 20, 13, 0.93); color: #f3e8d0; box-shadow: 0 14px 44px rgba(0, 0, 0, 0.45); font: 0.86rem/1.5 var(--font-sans); pointer-events: auto; }
+.temps-panneau header { display: flex; align-items: flex-start; gap: 6px; }
+.temps-panneau header > div { flex: 1; min-width: 0; }
+.temps-panneau h2 { margin: 0; font: 600 1.3rem/1.2 var(--font-serif); color: #f6d58c; }
+.temps-panneau small { color: #cdbd9b; }
+.temps-panneau p { margin: 0; }
+.temps-panneau .temps-note { font-size: 0.7rem; line-height: 1.4; color: #b7a784; }
+.temps-panneau .icon-btn { flex: none; color: #f3e8d0; font-size: 1.1rem; }
+.temps-outils { display: flex; flex-wrap: wrap; gap: 6px; }
+.temps-outils .nav-btn { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; width: auto; min-height: 36px; padding: 6px 12px; border-color: rgba(246, 213, 140, 0.45); color: #f3e8d0; font-size: 0.8rem; }
+.temps-outils .nav-btn.primary { background: #d8a942; border-color: #d8a942; color: #22180a; }
+.temps-lieux { display: flex; flex-wrap: wrap; gap: 6px; }
+.temps-lieu { min-height: 32px; padding: 4px 10px; border: 1px solid rgba(246, 213, 140, 0.3); border-radius: 16px; background: transparent; color: #f3e8d0; font: 600 0.76rem var(--font-sans); cursor: pointer; }
+.temps-lieu:hover { background: rgba(246, 213, 140, 0.14); }
+.temps-lieu.actif { background: #f3e2b8; border-color: #f3e2b8; color: #2a1d0c; }
+.temps-ligne { position: relative; display: flex; justify-content: space-between; padding: 6px 2px 0; }
+.temps-ligne::before { content: ''; position: absolute; left: 12%; right: 12%; top: 17px; height: 2px; background: linear-gradient(90deg, #8a5a2b, #d8a942, #9fc3dc); }
+.temps-arret { position: relative; display: grid; justify-items: center; gap: 4px; flex: 1; min-height: 44px; padding: 2px; border: 0; background: none; color: #cdbd9b; font: 600 0.8rem var(--font-sans); cursor: pointer; }
+.temps-arret i { width: 20px; height: 20px; border: 3px solid #1a140d; border-radius: 50%; background: #a58a55; box-shadow: 0 0 0 2px #a58a55; transition: transform 0.2s; }
+.temps-arret:hover i { transform: scale(1.12); }
+.temps-arret.actif { color: #f6d58c; }
+.temps-arret.actif i { background: #ffd978; box-shadow: 0 0 0 2px #ffd978, 0 0 18px rgba(255, 217, 120, 0.7); transform: scale(1.12); }
+.temps-hud button:focus-visible { outline: 3px solid #9fd0ff; outline-offset: 2px; }
+.temps-etiquettes { position: absolute; inset: 0; overflow: hidden; }
+.temps-etiquette { position: absolute; left: 0; top: 0; padding: 4px 10px; border: 1px solid rgba(201, 162, 74, 0.7); border-radius: 12px; background: rgba(26, 20, 13, 0.82); color: #f6e6c2; font: 600 0.74rem var(--font-sans); white-space: nowrap; pointer-events: auto; cursor: pointer; }
+.temps-etiquette[hidden] { display: none; }
+.temps-etiquette.actif { background: #f3e2b8; color: #2a1d0c; }
+.temps-voile { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; background: radial-gradient(circle, #5b4526, #120c06); color: #f6d58c; opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0.35s; pointer-events: none; }
+.temps-voile.la { opacity: 1; visibility: visible; pointer-events: auto; transition-duration: 0.12s; }
+.temps-voile strong { font: 600 clamp(3.4rem, 14vw, 7rem)/1 var(--font-serif); font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  .temps-panneau { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 58dvh; padding: 10px 12px; }
+  .temps-lieux { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .temps-lieu { flex: none; }
+  .temps-panneau h2 { font-size: 1.1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .temps-voile, .temps-arret i { transition: none; } }

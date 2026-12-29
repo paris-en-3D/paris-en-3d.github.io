@@ -1,3 +1,4 @@
+import { tablierA } from './ponts-profil.js';
 import * as THREE from 'three';
 import { getParisElevation, SEINE_POINTS, distanceToPolyline } from './paris-data.js';
 import { seineUniforms, SEINE_PARS, SEINE_EMISSION, mettreEnLumiere } from './lumieres-seine.js';
@@ -29,7 +30,7 @@ const TILE = 2400;
 const POLE_DIST = 190;
 const POLE_MAX = 900;
 const RIVER_Y = 0.022;
-const PONT_Y = 8.5;
+const hautPont = (x, z) => (tablierA(x, z) ?? 5.5) + 1.4; // réverbère de pont, au-dessus du tablier
 
 export const lampUniforms = {
   uLampMap: { value: null },
@@ -242,9 +243,9 @@ function buildLampPoints(L) {
     const lamp = new Uint8Array(ids.length * 2);
     const sol = new Float32Array(ids.length);
     ids.forEach((i, k) => {
-      pos.set([L.x[i], L.y[i] + (L.h[i] || PONT_Y), L.z[i]], k * 3);
+      pos.set([L.x[i], L.y[i] + (L.h[i] || hautPont(L.x[i], L.z[i])), L.z[i]], k * 3);
       lamp.set([L.warm[i] * 255, L.power[i] * 255], k * 2);
-      sol[k] = L.h[i] ? L.y[i] : L.y[i] + PONT_Y;
+      sol[k] = L.h[i] ? L.y[i] : L.y[i] + hautPont(L.x[i], L.z[i]);
     });
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -308,7 +309,7 @@ function buildLampPoints(L) {
     if (distanceToPolyline(L.x[i], L.z[i], SEINE_POINTS) < (cite ? 420 : 118)) pres.push(i);
   }
   const eauGeo = new THREE.BufferGeometry();
-  eauGeo.setAttribute('position', new THREE.Float32BufferAttribute(pres.flatMap((i) => [L.x[i], L.y[i] + (L.h[i] || PONT_Y), L.z[i]]), 3));
+  eauGeo.setAttribute('position', new THREE.Float32BufferAttribute(pres.flatMap((i) => [L.x[i], L.y[i] + (L.h[i] || hautPont(L.x[i], L.z[i])), L.z[i]]), 3));
   eauGeo.setAttribute('aLamp', new THREE.Uint8BufferAttribute(pres.flatMap((i) => [L.warm[i] * 255, L.power[i] * 255]), 2, true));
   const eau = new THREE.Points(eauGeo, eauMat);
   eau.name = 'ReverberesRefletsSeine';
@@ -620,8 +621,11 @@ export function createNightEffects({ renderer, scene, camera, perf, lampesBuf })
     }
   }
 
+  // Voyage dans le temps : 1 aujourd'hui, moins pour le gaz, 0 avant les réverbères
+  let lampes = 1;
+
   function beforeRender(dt, nightFactor) {
-    const on = THREE.MathUtils.smoothstep(nightFactor, 0.3, 0.75);
+    const on = THREE.MathUtils.smoothstep(nightFactor, 0.3, 0.75) * lampes;
     lampUniforms.uLampOn.value = lampMat.points ? on * 0.78 : 0;
     renderer.getDrawingBufferSize(size);
     if (lampMat.points) {
@@ -668,5 +672,10 @@ export function createNightEffects({ renderer, scene, camera, perf, lampesBuf })
     if (LEVELS[level].glow && force > 0.01) glow.render(force);
   }
 
-  return { beforeRender, afterRender, getStats: () => ({ level, reflTriangles }) };
+  function setLampes(v) {
+    lampes = v;
+    if (lampMat.poles) lampMat.poles.group.visible = v > 0;
+  }
+
+  return { beforeRender, afterRender, setLampes, getStats: () => ({ level, reflTriangles }) };
 }

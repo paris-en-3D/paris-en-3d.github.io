@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeStaticGroupByMaterial } from '../perf-manager.js';
+import { creeNotreDameHD } from './notre-dame-hd.js';
 
 /**
  * ============================================================================
@@ -1933,8 +1934,10 @@ export function buildNotreDameMonument(scene) {
   addBox(envGroup, 122.0, 0.14, 38.0, matParvisStone, 4.0, -0.03, 47.0, 0, 0, 0, false, true);
   // La rue du Cloître, la rue d'Arcole et la rue qui traverse le parvis viennent de la carte réelle (paris-voirie.bin)
   // Sacristie (Viollet-le-Duc), contre le flanc sud du chœur
-  addBox(envGroup, 30.0, 12.5, 18.0, matStoneExt, 28.5, 6.25, 36.5);
-  addMesh(envGroup, new THREE.ConeGeometry(12.5, 6.5, 4), matLeadRoof, 28.5, 15.7, 36.5, 0, Math.PI * 0.25, 0);
+  const annexe = new THREE.Group(); // remplacé par la version Blender
+  exteriorGroup.add(annexe);
+  addBox(annexe, 30.0, 12.5, 18.0, matStoneExt, 28.5, 6.25, 36.5);
+  addMesh(annexe, new THREE.ConeGeometry(12.5, 6.5, 4), matLeadRoof, 28.5, 15.7, 36.5, 0, Math.PI * 0.25, 0);
   // Tracés archéologiques au sol (ancienne Rue Neuve-Notre-Dame & Sainte-Geneviève-des-Ardents)
   addBox(envGroup, 54.0, 0.04, 1.1, matStoneDark, -121.0, 0.08, -8.0, 0, 0, 0, false, true);
   addBox(envGroup, 54.0, 0.04, 1.1, matStoneDark, -121.0, 0.08, 14.0, 0, 0, 0, false, true);
@@ -2218,6 +2221,19 @@ export function buildNotreDameMonument(scene) {
   let currentLod = 0;
   let currentCamDist = 110;
 
+  // Extérieur modélisé dans Blender, chargé à l'approche
+  let hd = null;
+  function regleHD(camera, eco, eclaire) {
+    hd ??= creeNotreDameHD({ exterieur: exteriorGroup, root, eclaire });
+    const { x, y, z } = camera.position;
+    const p = worldToNotreDameLocal(x, z);
+    const dedans = p.lx > -57 && p.lx < 60 && Math.abs(p.lz) < 19.5 && y < 34;
+    const change = hd.regle(Math.hypot(x - NOTRE_DAME_WORLD_POS.x, y - 30, z - NOTRE_DAME_WORLD_POS.z), dedans, eco);
+    // L'intérieur ne doit pas dépasser des murs : on ne le garde que pour la vue par le portail ouvert
+    if (hd.etat.montre !== 'ancien') interiorGroup.visible = interiorGroup.visible && p.lx < -57 && Math.abs(p.lz) < 26;
+    return change;
+  }
+
   function setLodLevel(level, camDist = 110) {
     currentLod = level;
     currentCamDist = camDist;
@@ -2267,6 +2283,7 @@ export function buildNotreDameMonument(scene) {
     matWindowExt.emissiveIntensity = 0.04 + glow * 0.95;
     matLampGlow.emissiveIntensity = 0.45 + glow * 1.75;
 
+    hd?.update(glow);
     void dt;
   }
 
@@ -2286,6 +2303,8 @@ export function buildNotreDameMonument(scene) {
     fpsSpawnTarget: notreDameLocalToWorld(-56, 18.0, 0),
     getFloorHeightAt,
     setLodLevel,
+    regleHD,
+    get hd() { return hd; },
     introChapter,
     pois,
     update,

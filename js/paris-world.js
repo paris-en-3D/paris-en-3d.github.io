@@ -2862,64 +2862,73 @@ export function buildParisWorld(scene, osmAssets = null) {
   const vosgesPos = gpsToMeters(48.8556, 2.3655);
   cityPlaces.push({ x: vosgesPos.x, z: vosgesPos.z, r: 86 });
   {
+    // Axes et façades relevés sur les rues et les immeubles OpenStreetMap : 140 m de façade à façade,
+    // la chaussée passe devant les arcades. Neuf pavillons au nord et au sud, huit à l'est et à l'ouest,
+    // où la rue des Francs-Bourgeois et la rue du Pas-de-la-Mule entrent sur la place.
+    const vg = new THREE.Group();
+    vg.position.set(1504, 0, 863);
+    vg.rotation.y = -0.23;
+    const PROF = 13.5;
+    const HAUT = 14.8;
+    const pavillon = (parent, x, large, haut, passage) => {
+      if (passage) {
+        // Pavillons du Roi et de la Reine : passage ouvert sous l'étage
+        [-1, 1].forEach((c) => {
+          const pile = new THREE.Mesh(createTiledBoxGeo(4.6, haut, PROF, 5), matVosgesFacade);
+          pile.position.set(x + c * (large / 2 - 2.3), haut / 2, PROF / 2);
+          parent.add(pile);
+        });
+        const etage = new THREE.Mesh(createTiledBoxGeo(large, haut - 5.2, PROF, 15), matVosgesFacade);
+        etage.geometry.attributes.uv.array.forEach((v, i, t) => { if (i % 2) t[i] = 0.31 + v * 0.69; });
+        etage.position.set(x, 5.2 + (haut - 5.2) / 2, PROF / 2);
+        parent.add(etage);
+      } else {
+        const corps = new THREE.Mesh(createTiledBoxGeo(large, haut, PROF, 15), matVosgesFacade);
+        corps.position.set(x, haut / 2, PROF / 2);
+        parent.add(corps);
+      }
+      const corniche = new THREE.Mesh(new THREE.BoxGeometry(large, 0.5, PROF + 0.7), matParisWhite);
+      corniche.position.set(x, haut + 0.1, PROF / 2);
+      // Haut toit d'ardoise propre à chaque pavillon
+      const toit = new THREE.Mesh(new THREE.CylinderGeometry(0.2, Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4), matVosgesSlate);
+      toit.scale.set(large, 7.6, PROF + 0.5);
+      toit.position.set(x, haut + 0.3 + 3.8, PROF / 2);
+      parent.add(corniche, toit);
+      [-1, 1].forEach((c) => {
+        const lucarne = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.6, 2.4), matParisWhite);
+        lucarne.position.set(x + c * large * 0.17, haut + 1.6, 1.7);
+        const fronton = new THREE.Mesh(new THREE.ConeGeometry(1.35, 0.9, 4).rotateY(Math.PI / 4), matVosgesSlate);
+        fronton.position.set(x + c * large * 0.17, haut + 3.3, 1.7);
+        parent.add(lucarne, fronton);
+      });
+      const souche = new THREE.Mesh(new THREE.BoxGeometry(1.1, 6.4, 2.6), matVosgesFacade);
+      souche.geometry.attributes.uv.array.fill(0.02);
+      souche.position.set(x + large / 2, haut + 3.2, PROF * 0.55);
+      parent.add(souche);
+    };
+    // Chaque côté se construit façade en z = 0, bâti vers +z ; [rotation, distance au centre, début, fin, nombre, pavillon central]
+    [
+      [0, 72.6, -72, 71, 9, true],
+      [Math.PI, 67.4, -71, 72, 9, true],
+      [Math.PI / 2, 69, -73, 55, 8, false],
+      [-Math.PI / 2, 71, -55, 73, 8, false],
+    ].forEach(([rot, dist, debut, fin, nombre, central]) => {
+      const cote = new THREE.Group();
+      cote.rotation.y = rot;
+      cote.position.set(Math.sin(rot) * dist, 0, Math.cos(rot) * dist);
+      const large = (fin - debut) / nombre;
+      for (let k = 0; k < nombre; k++) {
+        const milieu = central && k === (nombre - 1) / 2;
+        pavillon(cote, debut + large * (k + 0.5), large, milieu ? HAUT + 3.4 : HAUT, milieu);
+      }
+      vg.add(cote);
+    });
+    staticCityLandmarks.add(vg);
+  }
+  {
     const vg = new THREE.Group();
     vg.position.set(vosgesPos.x, 0, vosgesPos.z);
-    vg.rotation.y = -0.23; // Alignement exact sur la trame OSM du Marais (Rue de Birague / Francs-Bourgeois) !
-
-    // Chaussée & promenade sablée périphérique (y_top = 0,03 m) + Square Louis-XIII verdoyant à allées en croix
-    const vPlaza = new THREE.Mesh(new THREE.BoxGeometry(132, 0.04, 132), matParkPath);
-    vPlaza.position.y = 0.01;
-    vPlaza.receiveShadow = true;
-    vg.add(vPlaza);
-
-    // 4 ailes de pavillons Louis XIII (brique douce + pierre blonde + arcades + fenêtres 1:1) avec passages ouverts !
-    // Ailes Ouest & Est (continuées entre les angles, interrompues doucement aux rues d'angle)
-    [-58, 58].forEach((ox) => {
-      const wing = new THREE.Mesh(createTiledBoxGeo(13.5, 14.8, 108, 18), matVosgesFacade);
-      wing.position.set(ox, 7.4, 0);
-      vg.add(wing);
-      addMonumentGableRoof(vg, 13.8, 4.6, 108, ox, 14.8, 0, matVosgesSlate, 'z');
-      // Lucarnes en pierre blanche & cheminées rythmant les toits d'ardoise
-      for (let kz = -44; kz <= 44; kz += 14.6) {
-        const dorm = new THREE.Mesh(new THREE.BoxGeometry(11.6, 2.5, 2.2), matParisWhite);
-        dorm.position.set(ox, 16.4, kz);
-        const chim = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 2.6), matParisWhite);
-        chim.position.set(ox, 19.8, kz + 5);
-        vg.add(dorm, chim);
-      }
-    });
-    // Ailes Nord & Sud : divisées de part et d'autre des Pavillons de la Reine (Nord) & du Roi (Sud) à grandes arches ouvertes !
-    [-58, 58].forEach((oz) => {
-      [-35, 35].forEach((sx) => {
-        const wing = new THREE.Mesh(createTiledBoxGeo(48, 14.8, 13.5, 18), matVosgesFacade);
-        wing.position.set(sx, 7.4, oz);
-        vg.add(wing);
-        addMonumentGableRoof(vg, 48, 4.6, 13.8, sx, 14.8, oz, matVosgesSlate, 'x');
-        for (let kx = -18; kx <= 18; kx += 12) {
-          const dorm = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.5, 11.6), matParisWhite);
-          dorm.position.set(sx + kx, 16.4, oz);
-          const chim = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 1.6), matParisWhite);
-          chim.position.set(sx + kx + 4, 19.8, oz);
-          vg.add(dorm, chim);
-        }
-      });
-      // Pavillon du Roi (Sud) & Pavillon de la Reine (Nord) : 2 piles latérales + passage central ouvert en arche !
-      [-7.8, 7.8].forEach((px) => {
-        const pier = new THREE.Mesh(createTiledBoxGeo(6.4, 17.5, 15.6, 12), matVosgesFacade);
-        pier.position.set(px, 8.75, oz);
-        vg.add(pier);
-      });
-      const pavUpper = new THREE.Mesh(createTiledBoxGeo(22, 11.2, 15.6, 14), matVosgesFacade);
-      pavUpper.position.set(0, 12.6, oz);
-      const pavCornice = new THREE.Mesh(new THREE.BoxGeometry(23.2, 1.2, 16.6), matParisWhite);
-      pavCornice.position.set(0, 18.4, oz);
-      const pavRoof = new THREE.Mesh(new THREE.CylinderGeometry(6.2, 13.4, 7.8, 4), matVosgesSlate);
-      pavRoof.rotation.y = Math.PI * 0.25;
-      pavRoof.position.set(0, 22.8, oz);
-      const pavCrest = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.7, 0.8), matGold);
-      pavCrest.position.set(0, 26.9, oz);
-      vg.add(pavUpper, pavCornice, pavRoof, pavCrest);
-    });
+    vg.rotation.y = -0.23;
 
     // Pelouses, fontaines et tilleuls du square : monuments/parcs.js. Ici, la statue équestre de Louis XIII
     addEquestrianMonument(vg, 0, 0.08, 0, 0, matParisWhite, matParisWhite, 1.05);

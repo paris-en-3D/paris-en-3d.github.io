@@ -830,6 +830,7 @@ export function createTourSystem({
         <span class="practical-ico" aria-hidden="true">🚇</span>
         <span class="practical-val practical-metro-wrap"><strong>${escapePracticalHtml(t('practicalMetro'))} :</strong><span>${escapePracticalHtml(info.metro?.station || '')}</span>${badges}</span>
       </div>
+      ${info.relu ? `<p class="practical-relu">${escapePracticalHtml(t('practicalChecked', { d: new Date(`${info.relu}T12:00`).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) }))}</p>` : ''}
       ${ctaHtml}
     `;
   }

@@ -1139,10 +1139,87 @@ export function parseRoutingBinary(buf) {
     };
   }
 
+  // Rues nommées autour d'un point, regroupées en cases de 60 m et refaites quand on s'éloigne
+  const nameGrid = { x: Infinity, z: 0, cells: new Map() };
+  function rebuildNameGrid(x, z) {
+    Object.assign(nameGrid, { x, z, cells: new Map() });
+    for (let e = 0; e < nEdges; e++) {
+      if (!names[edgeNameIdx[e]]) continue;
+      const u = edgeU[e];
+      const ux = nodesXY[u * 2] * 0.5;
+      const uz = nodesXY[u * 2 + 1] * 0.5;
+      if (Math.abs(ux - x) > 700 || Math.abs(uz - z) > 700) continue;
+      const v = edgeV[e];
+      const pts = [ux, uz];
+      for (let k = 0; k < edgeShapeCnt[e]; k++) pts.push(shapePts[(edgeShapeStart[e] + k) * 2] * 0.5, shapePts[(edgeShapeStart[e] + k) * 2 + 1] * 0.5);
+      pts.push(nodesXY[v * 2] * 0.5, nodesXY[v * 2 + 1] * 0.5);
+      for (let k = 2; k < pts.length; k += 2) {
+        const seg = [pts[k - 2], pts[k - 1], pts[k], pts[k + 1], e];
+        const steps = Math.ceil(Math.hypot(seg[2] - seg[0], seg[3] - seg[1]) / 40) || 1;
+        const seen = new Set();
+        for (let i = 0; i <= steps; i++) {
+          const key = `${Math.floor((seg[0] + ((seg[2] - seg[0]) * i) / steps) / 60)},${Math.floor((seg[1] + ((seg[3] - seg[1]) * i) / steps) / 60)}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (!nameGrid.cells.has(key)) nameGrid.cells.set(key, []);
+          nameGrid.cells.get(key).push(seg);
+        }
+      }
+    }
+  }
+  /** Nom de la rue sous (x, z), en préférant celle qui va dans la direction yaw = atan2(dx, dz). */
+  function nearestStreetName(x, z, yaw) {
+    if (Math.hypot(x - nameGrid.x, z - nameGrid.z) > 500) rebuildNameGrid(x, z);
+    let best = 30;
+    let name = '';
+    for (let a = -1; a <= 1; a++) {
+      for (let b = -1; b <= 1; b++) {
+        for (const [ax, az, bx, bz, e] of nameGrid.cells.get(`${Math.floor(x / 60) + a},${Math.floor(z / 60) + b}`) || []) {
+          const dx = bx - ax;
+          const dz = bz - az;
+          const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+          const score = Math.hypot(x - ax - dx * t, z - az - dz * t) + 12 * Math.abs(Math.sin(Math.atan2(dx, dz) - yaw));
+          if (score < best) {
+            best = score;
+            name = names[edgeNameIdx[e]];
+          }
+        }
+      }
+    }
+    return name;
+  }
+
+  /** Noms à écrire sur la mini-carte : un par rue et par tranche de 260 m, au milieu du plus long tronçon droit. */
+  function namedStreetsAround(x, z, r) {
+    if (Math.hypot(x - nameGrid.x, z - nameGrid.z) > 500) rebuildNameGrid(x, z);
+    const best = new Map();
+    const seen = new Set();
+    for (let a = Math.floor((x - r) / 60); a <= Math.floor((x + r) / 60); a++) {
+      for (let b = Math.floor((z - r) / 60); b <= Math.floor((z + r) / 60); b++) {
+        for (const seg of nameGrid.cells.get(`${a},${b}`) || []) {
+          if (seen.has(seg)) continue;
+          seen.add(seg);
+          const [ax, az, bx, bz, e] = seg;
+          const len = Math.hypot(bx - ax, bz - az);
+          const mx = (ax + bx) / 2;
+          const mz = (az + bz) / 2;
+          const key = `${edgeNameIdx[e]}|${Math.round(mx / 260)}|${Math.round(mz / 260)}`;
+          const old = best.get(key);
+          const long = (old ? old.long : 0) + len;
+          if (!old || len > old.len) best.set(key, { name: names[edgeNameIdx[e]], x: mx, z: mz, angle: Math.atan2(bz - az, bx - ax), len, long });
+          else old.long = long;
+        }
+      }
+    }
+    return [...best.values()].sort((p, q) => q.long - p.long);
+  }
+
   return {
     nNodes,
     nEdges,
     nNames: names.length,
+    nearestStreetName,
+    namedStreetsAround,
     findNearestNode,
     routeBetweenPoints,
     optimizeStopOrder,

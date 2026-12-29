@@ -793,6 +793,7 @@ export function createCameraController({
     state,
     orbit,
     pointerLock,
+    context,
     setActiveMonumentContext,
     setMode,
     toggleMode,

@@ -88,11 +88,11 @@ export function mettreEnLumiere(scene) {
 }
 
 /** Chaque image : `bateau` = position du bateau de croisière, ou null */
-export function reglerLumieres(nf, bateau, cap) {
-  const nuit = THREE.MathUtils.smoothstep(nf, 0.62, 0.96);
+export function reglerLumieres(nf, bateau, cap, eclat = 1) {
+  const nuit = THREE.MathUtils.smoothstep(nf, 0.62, 0.96) * eclat;
   seineUniforms.uMonuments.value = nuit;
   seineUniforms.uLune.value.w = THREE.MathUtils.smoothstep(nf, 0.86, 1.0);
-  if (bateau) {
+  if (bateau && eclat === 1) {
     seineUniforms.uBateau.value.set(bateau.x, bateau.y + 3.2, bateau.z, nuit);
     seineUniforms.uBateauCap.value.set(Math.sin(cap), Math.cos(cap));
   } else {

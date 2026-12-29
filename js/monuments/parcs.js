@@ -633,6 +633,8 @@ export function buildParcs(scene, { base = 'data/parcs/', version = '', qualite 
     charge--;
   }
 
+  let permis = null; // voyage dans le temps : seuls ces jardins existent
+
   function update(dt = 0, nightFactor = 0, cam = null) {
     const nf = Math.min(Math.max(nightFactor || 0, 0), 1);
     const lampes = THREE.MathUtils.smoothstep(nf, 0.3, 0.75);
@@ -654,6 +656,10 @@ export function buildParcs(scene, { base = 'data/parcs/', version = '', qualite 
     const bois = PORTEE_BOIS[qualite()] ?? PORTEE_BOIS.balanced;
     const vue = (CHARGE_BOIS[qualite()] ?? CHARGE_BOIS.balanced) * 1.15;
     faits.forEach((p) => {
+      if (permis && !permis(p.fiche)) {
+        p.group.visible = false;
+        return;
+      }
       if (p.fiche.bois) {
         // Très loin, on rend la main à la version légère
         const l = lointains.get(p.fiche.id);
@@ -674,6 +680,10 @@ export function buildParcs(scene, { base = 'data/parcs/', version = '', qualite 
   return {
     group,
     update,
+    setEpoque(f) {
+      permis = f;
+      horloge = 1;
+    },
     /** Tout est chargé (photos, contrôles). */
     get pret() { return !attente.some((p) => aCharger(p)) && !charge; },
     async toutCharger(cam) { while (attente.some((p) => aCharger(p, cam)) || charge) { suivant(cam); await new Promise((r) => { setTimeout(r, 20); }); } horloge = 1; },

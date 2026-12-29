@@ -1,7 +1,7 @@
 {
   "voiceName": "Laurent",
   "voiceId": "k2OV0aefDPCq8foI",
-  "generatedAt": "2026-12-01T17:53:16+00:00",
+  "generatedAt": "2026-12-29T04:54:45+00:00",
   "tracks": {
     "saint-eustache/intro": {
       "file": "audio/laurent/saint-eustache/intro.mp3",
@@ -587,6 +587,51 @@
       "file": "audio/laurent/la-defense/finale.mp3",
       "duration": 10.36,
       "sha1": "48955e3765dfa1e4f6355f73a5cb2ab50a18b8ea"
+    },
+    "saint-sulpice/intro": {
+      "file": "audio/laurent/saint-sulpice/intro.mp3",
+      "duration": 21.97,
+      "sha1": "d7d060fb4d39a4adeabcc0a4fbbc42b591902b4c"
+    },
+    "saint-sulpice/saint-sulpice-facade": {
+      "file": "audio/laurent/saint-sulpice/saint-sulpice-facade.mp3",
+      "duration": 27.26,
+      "sha1": "b2160ceb38191489cd7fbefa19d924705148e652"
+    },
+    "saint-sulpice/saint-sulpice-fontaine": {
+      "file": "audio/laurent/saint-sulpice/saint-sulpice-fontaine.mp3",
+      "duration": 21.59,
+      "sha1": "21b1d158a43e2a6f3e409e6691daa847f4a2de01"
+    },
+    "saint-sulpice/saint-sulpice-nef": {
+      "file": "audio/laurent/saint-sulpice/saint-sulpice-nef.mp3",
+      "duration": 26.29,
+      "sha1": "8e6d10438a8663a3f3a2f71e5cd88ff79a0d5e83"
+    },
+    "saint-sulpice/saint-sulpice-orgue": {
+      "file": "audio/laurent/saint-sulpice/saint-sulpice-orgue.mp3",
+      "duration": 22.45,
+      "sha1": "34d740eb4d2c22f4f12c4cc70565da86f61e0e41"
+    },
+    "saint-sulpice/saint-sulpice-delacroix": {
+      "file": "audio/laurent/saint-sulpice/saint-sulpice-delacroix.mp3",
+      "duration": 24.89,
+      "sha1": "062197fb82f99ade36bf51e7085e90b37dae9058"
+    },
+    "saint-sulpice/saint-sulpice-gnomon": {
+      "file": "audio/laurent/saint-sulpice/saint-sulpice-gnomon.mp3",
+      "duration": 25.36,
+      "sha1": "76775550b3fc707610fca077276123799785841e"
+    },
+    "saint-sulpice/saint-sulpice-vierge": {
+      "file": "audio/laurent/saint-sulpice/saint-sulpice-vierge.mp3",
+      "duration": 19.28,
+      "sha1": "fbf360e1d7142ab9c4ce4130f9b20a984bacbf6d"
+    },
+    "saint-sulpice/finale": {
+      "file": "audio/laurent/saint-sulpice/finale.mp3",
+      "duration": 9.48,
+      "sha1": "ccfd66379ee247f1c0de70ae2a46faf89d7c445a"
     }
   }
 }

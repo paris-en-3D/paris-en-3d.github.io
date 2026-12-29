@@ -1,3 +1,4 @@
+import { adoucis, dos } from '../ponts-profil.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mergeStaticGroupByMaterial } from '../perf-manager.js';
@@ -62,6 +63,17 @@ function getDeckY(t) {
   const base = THREE.MathUtils.lerp(5.05, 0.08, THREE.MathUtils.smoothstep(u, 0.0, 1.0));
   const hump = Math.pow(Math.sin(u * Math.PI), 0.30) * 6.15;
   return Math.max(base, 0.08 + hump + (1.0 - u) * 2.45);
+}
+
+/** Montée douce depuis chaque quai, dos au milieu de chaque bras, et place du Pont-Neuf à 1,2 m, presque au niveau de l'île. */
+const PLACE = 1.2;
+function profilDoux(s) {
+  const sud = PN_LEN * 0.44;
+  const nord = PN_LEN * 0.5;
+  const bras = (d, l, h) => (d < l / 2 ? dos(d, l, h) : PLACE + dos(l - d, l, h - PLACE));
+  if (s < sud) return 0.08 + bras(s, sud, 5.2);
+  if (s <= nord) return 0.08 + PLACE;
+  return 0.08 + bras(PN_LEN - s, nord, 5.7);
 }
 
 function addBox(parent, w, h, d, x, y, z, mat, rx = 0, ry = 0, rz = 0) {
@@ -266,7 +278,7 @@ export function buildPontNeufHD(scene) {
     const pierMidY = (dy - 2.8) * 0.5;
 
     // Corps de pile ancré profondément dans le lit de la Seine
-    addBox(staticGroup, HALF_W * 2 + 1.4, pierH, 3.8, 0, pierMidY, pz, mats.stoneMid);
+    addBox(staticGroup, HALF_W * 2 + 1.4, pierH, 3.8, 0, pierMidY, pz, mats.stoneMid).userData.socle = true;
 
     for (const xSign of [-1, 1]) {
       const cutX = xSign * (HALF_W + 1.45);
@@ -350,7 +362,7 @@ export function buildPontNeufHD(scene) {
       const yArch = Math.max(0.85, springY) + archSin * Math.max(0.8, crownY - Math.max(0.85, springY));
       const h = yTop - yArch;
       if (h > 0.35) {
-        addBox(staticGroup, HALF_W * 2 - 0.4, h, 2.2, 0, yArch + h * 0.5, tToZ(t), mats.stoneMid);
+        addBox(staticGroup, HALF_W * 2 - 0.4, h, 2.2, 0, yArch + h * 0.5, tToZ(t), mats.stoneMid).userData.socle = true;
       }
     }
   }
@@ -465,8 +477,11 @@ export function buildPontNeufHD(scene) {
   }
 
   // Fusion statique par matériau (9 draw calls max)
-  mergeStaticGroupByMaterial(staticGroup);
+  const douceur = { L: PN_LEN, ancien: (s) => getDeckY(s / PN_LEN), neuf: profilDoux, n: segs, large: HALF_W, garde: (x) => Math.abs(x) > 33 };
   group.add(staticGroup);
+  adoucis(group, douceur);
+  mergeStaticGroupByMaterial(staticGroup);
+  staticGroup.userData.fixe = true;
 
   // ---- 5. FRISE DES MASCARONS / MODILLONS SCULPTÉS (~140 pièces, 1 InstancedMesh) ----
   const mascConsole = new THREE.BoxGeometry(0.46, 0.54, 0.36);
@@ -578,6 +593,8 @@ export function buildPontNeufHD(scene) {
   vgCrowns.instanceMatrix.needsUpdate = true;
   if (vgCrowns.instanceColor) vgCrowns.instanceColor.needsUpdate = true;
   group.add(vgTrunks, vgCrowns);
+
+  adoucis(group, douceur);
 
   if (scene) {
     scene.add(group);

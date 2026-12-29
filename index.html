@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101522'/%3E%3Cpath d='M32 10 L37.5 26.5 L54 32 L37.5 37.5 L32 54 L26.5 37.5 L10 32 L26.5 26.5 Z' fill='%23e5b357'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=20261229e" />
+  <link rel="stylesheet" href="style.css?v=20261229n" />
 
   <script type="importmap">
     {
@@ -238,11 +238,17 @@
     </div>
   </section>
 
-  <!-- Photo et jeu -->
+  <!-- Vélo, photo et jeu -->
   <div class="acces-rapide">
+    <button type="button" id="btn-velo" class="chip-btn"><span aria-hidden="true">🚲</span><span data-i18n="bikeShort">À vélo</span></button>
+    <button type="button" id="btn-temps" class="chip-btn"><span aria-hidden="true">⏳</span><span data-i18n="timeShort">Époques</span></button>
     <button type="button" id="btn-jeu" class="chip-btn"><span aria-hidden="true">🎯</span><span data-i18n="gameShort">Jeu</span></button>
+    <button type="button" id="btn-passeport" class="chip-btn"><span aria-hidden="true">📖</span><span data-i18n="passportShort">Passeport</span></button>
     <button type="button" id="btn-photo" class="chip-btn"><span aria-hidden="true">📷</span><span data-i18n="photoShort">Photo</span></button>
   </div>
+
+  <!-- Voyage dans le temps -->
+  <div id="temps-hud" class="temps-hud" hidden></div>
 
   <!-- Mode photo -->
   <section id="photo-mode" class="photo-mode" hidden aria-label="Mode photo">
@@ -274,6 +280,44 @@
           <button type="button" class="chip-btn" data-filtre="nb" aria-pressed="false" data-i18n="photoMono">Noir et blanc</button>
           <button type="button" id="photo-fermer" class="chip-btn photo-fermer" data-i18n="photoClose">Quitter</button>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Balade à vélo -->
+  <section id="velo-hud" class="velo-hud" hidden aria-label="Balade à vélo">
+    <div class="velo-haut">
+      <div class="velo-plaque"><span id="velo-rue"></span></div>
+      <div id="velo-lieu" class="velo-lieu glass-panel" hidden>
+        <strong id="velo-lieu-nom"></strong>
+        <p id="velo-lieu-texte"></p>
+      </div>
+      <p id="velo-message" class="velo-message glass-panel" role="status" aria-live="polite" hidden></p>
+    </div>
+    <div id="velo-carte-cadre" class="velo-carte-cadre glass-panel">
+      <canvas id="velo-carte" role="img" aria-label="Mini-carte. Cliquez pour choisir une destination."></canvas>
+      <div class="velo-carte-outils">
+        <button type="button" id="velo-carte-moins" class="chip-btn" aria-label="Dézoomer la carte" title="Dézoomer (touche −)">−</button>
+        <button type="button" id="velo-carte-plus" class="chip-btn" aria-label="Zoomer la carte" title="Zoomer (touche +)">+</button>
+        <button type="button" id="velo-carte-nord" class="chip-btn" aria-pressed="false" aria-label="Garder le nord en haut" title="Garder le nord en haut">N</button>
+        <button type="button" id="velo-carte-taille" class="chip-btn" aria-pressed="false" aria-label="Agrandir la carte" title="Agrandir la carte (touche M)">⤢</button>
+      </div>
+    </div>
+    <div class="velo-bas">
+      <div id="velo-suite" class="velo-suite glass-panel" role="group" aria-label="Prochain carrefour" hidden>
+        <span data-i18n="bikeNext">Prochain carrefour</span>
+        <button type="button" class="chip-btn" data-sens="gauche" aria-pressed="false" aria-label="À gauche" title="À gauche">←</button>
+        <button type="button" class="chip-btn" data-sens="droit" aria-pressed="false" aria-label="Tout droit" title="Tout droit">↑</button>
+        <button type="button" class="chip-btn" data-sens="droite" aria-pressed="false" aria-label="À droite" title="À droite">→</button>
+      </div>
+      <div class="velo-barre glass-panel">
+        <span class="velo-compteur"><b id="velo-vitesse">0</b> km/h</span>
+        <button type="button" id="velo-auto" class="chip-btn" aria-pressed="false"><span data-i18n="bikeAuto">Balade tranquille</span><kbd>T</kbd></button>
+        <button type="button" id="velo-sonnette" class="chip-btn"><span aria-hidden="true">🔔</span><span data-i18n="bikeBell">Sonnette</span><kbd data-i18n="bikeSpace">Espace</kbd></button>
+        <button type="button" id="velo-souris" class="chip-btn" aria-pressed="false" data-i18n="bikeMouse">Diriger à la souris</button>
+        <button type="button" id="velo-replacer" class="chip-btn"><span data-i18n="bikeReset">Me remettre sur la rue</span><kbd>R</kbd></button>
+        <select id="velo-depart" class="chip-btn" aria-label="Partir d’un autre quartier"></select>
+        <button type="button" id="velo-quitter" class="chip-btn" data-i18n="photoClose">Quitter</button>
       </div>
     </div>
   </section>
@@ -448,6 +492,10 @@
     </div>
   </dialog>
 
+  <!-- Passeport parisien : tampons, anecdotes et séries (js/passeport.js) -->
+  <dialog id="passeport" class="passeport" aria-labelledby="passeport-titre"></dialog>
+  <div id="passeport-toast" class="passeport-toast" role="status" hidden></div>
+
   <!-- Panneau Planificateur d'Itinéraires Touristiques 3D (vraies rues OSM) -->
   <section id="itinerary-drawer" class="itinerary-drawer glass-panel" hidden aria-label="Planificateur d’itinéraires touristiques dans Paris">
     <div class="itinerary-header">
@@ -466,17 +514,25 @@
 
     <!-- Onglets accessibles (Parcours clés en main / Sur mesure) -->
     <div class="itinerary-tablist" role="tablist" aria-label="Type de parcours">
-      <button type="button" role="tab" id="tab-itinerary-presets" class="itinerary-tab" aria-selected="true" tabindex="0" data-i18n="itinTabPresets">
-        Parcours clés en main
+      <button type="button" role="tab" id="tab-itinerary-stay" class="itinerary-tab" aria-selected="true" aria-controls="panel-itinerary-stay" tabindex="0" data-i18n="itinTabStay">
+        Mon séjour
+      </button>
+      <button type="button" role="tab" id="tab-itinerary-presets" class="itinerary-tab" aria-selected="false" tabindex="-1" data-i18n="itinTabPresets">
+        Parcours prêts
       </button>
       <button type="button" role="tab" id="tab-itinerary-custom" class="itinerary-tab" aria-selected="false" tabindex="-1" data-i18n="itinTabCustom">
-        Sur mesure (2–6 lieux)
+        Sur mesure
       </button>
     </div>
 
     <div class="itinerary-scroll">
+      <!-- Mon séjour : programme jour par jour (js/sejour.js) -->
+      <div id="panel-itinerary-stay" role="tabpanel" aria-labelledby="tab-itinerary-stay">
+        <div id="sejour" class="itinerary-panel-inner sejour"></div>
+      </div>
+
       <!-- Onglet 1 : Parcours clés en main -->
-      <div id="panel-itinerary-presets" role="tabpanel" aria-labelledby="tab-itinerary-presets">
+      <div id="panel-itinerary-presets" role="tabpanel" aria-labelledby="tab-itinerary-presets" hidden>
         <div class="itinerary-panel-inner">
           <div id="itinerary-favorites-box" class="itinerary-favorites-box" hidden>
             <p class="eyebrow" data-i18n="itinFavoritesEyebrow">★ Mes parcours favoris</p>
@@ -769,6 +825,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/main.js?v=20261229e"></script>
+  <script type="module" src="js/main.js?v=20261229n"></script>
 </body>
 </html>

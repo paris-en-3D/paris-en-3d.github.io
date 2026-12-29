@@ -1,3 +1,4 @@
+import { adoucis, dos } from '../ponts-profil.js';
 import * as THREE from 'three';
 import { mergeStaticGroupByMaterial } from '../perf-manager.js';
 
@@ -240,6 +241,7 @@ export function buildPontConcordeHD(scene) {
     // Corps de pile massif traversant sous le tablier
     const body = new THREE.Mesh(new THREE.BoxGeometry(width - 0.4, pierH, 4.4), matStonePlinth);
     body.position.set(0, pierH * 0.5 - 1.8, pz);
+    body.userData.socle = true;
     body.castShadow = true;
     body.receiveShadow = true;
     staticGroup.add(body);
@@ -295,11 +297,13 @@ export function buildPontConcordeHD(scene) {
     const eY = deckYAt(ez);
     const abut = new THREE.Mesh(new THREE.BoxGeometry(width + 1.4, eY + 2.2, 5.2), matStonePlinth);
     abut.position.set(0, (eY - 2.2) * 0.5, ez);
+    abut.userData.socle = true;
     staticGroup.add(abut);
 
     for (const side of [-1, 1]) {
       const endDie = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.45, 2.6), matLimestone);
       endDie.position.set(side * (halfW - 0.35), eY + 0.90, ez);
+      endDie.userData.pose = eY;
       staticGroup.add(endDie);
     }
   }
@@ -359,7 +363,10 @@ export function buildPontConcordeHD(scene) {
     }
   }
 
+  const douceur = { L: span, ancien: (s) => deckYAt(s - halfSpan), neuf: (s) => 0.1 + dos(s, span, 6.0), n: DECK_SEGS, large: halfW };
+  adoucis(group, douceur);
   mergeStaticGroupByMaterial(staticGroup);
+  staticGroup.userData.fixe = true;
 
   // 4. Balustres classiques en pierre (1 seul InstancedMesh pour ~200 balustres !)
   const balusterPositions = [];
@@ -425,6 +432,7 @@ export function buildPontConcordeHD(scene) {
   lampGlobes.instanceMatrix.needsUpdate = true;
   group.add(lampPoles, lampGlobes);
 
+  adoucis(group, douceur);
   if (scene) scene.add(group);
 
   function update(_dt, nightFactor = 0) {
