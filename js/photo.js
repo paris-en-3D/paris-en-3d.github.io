@@ -329,7 +329,7 @@ export function createPhotoMode({ renderer, scene, camera, controller, lighting,
     renderer.render(quad, ortho);
   }
 
-  function capture(nf) {
+  function capture(nf, dire = message) {
     const reglage = SORTIE[perf.getQuality()] || SORTIE.balanced;
     const max = Math.min(reglage.cote, renderer.capabilities.maxTextureSize);
     const k = max / Math.max(rect.w, rect.h);
@@ -346,7 +346,7 @@ export function createPhotoMode({ renderer, scene, camera, controller, lighting,
     const perdu = renderer.getContext().isContextLost();
     renderer.domElement.toBlob((blob) => {
       if (!blob || perdu) {
-        message(t('photoError'));
+        dire(t('photoError'));
         return;
       }
       const d = new Date();
@@ -357,7 +357,7 @@ export function createPhotoMode({ renderer, scene, camera, controller, lighting,
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 20000);
       state.derniere = { nom: a.download, largeur: w, hauteur: h, octets: blob.size };
-      message(t('photoSaved', { w, h }));
+      dire(t('photoSaved', { w, h }));
     }, 'image/jpeg', 0.94);
     camera.clearViewOffset();
     renderer.setPixelRatio(dpr);
@@ -368,8 +368,26 @@ export function createPhotoMode({ renderer, scene, camera, controller, lighting,
     calque.classList.add('eclair');
   }
 
+  /** Photo de l'écran entier depuis un autre mode (drone), sans flou ni filtre. */
+  let rapide = null;
+  function instantane(dire) {
+    if (!state.active) rapide = dire;
+  }
+  function captureRapide(nf) {
+    const dire = rapide;
+    rapide = null;
+    const garde = { flou: state.flou, filtre: state.filtre };
+    const cadrage = { ...rect };
+    Object.assign(state, { flou: 0, filtre: 'naturel' });
+    Object.assign(rect, { x: 0, y: 0, w: innerWidth, h: innerHeight });
+    capture(nf, dire);
+    Object.assign(state, garde);
+    Object.assign(rect, cadrage);
+  }
+
   /** Remplace le rendu habituel ; renvoie false quand le mode photo est fermé. */
   function render(nf) {
+    if (rapide) captureRapide(nf);
     if (!state.active) return false;
     if (declenche) {
       declenche = false;
@@ -419,5 +437,5 @@ export function createPhotoMode({ renderer, scene, camera, controller, lighting,
   onLangChange(sync);
   sync();
 
-  return { state, start, stop, beforeFrame, render, afterFrame, viser, shoot: () => { declenche = true; } };
+  return { instantane, state, start, stop, beforeFrame, render, afterFrame, viser, shoot: () => { declenche = true; } };
 }

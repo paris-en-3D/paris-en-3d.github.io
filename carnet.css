@@ -18,6 +18,10 @@ p { margin: 4px 0; }
 .corps img { float: right; width: 132px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; margin: 0 0 8px 12px; }
 .corps .bouton { margin-top: 6px; font-size: 0.88rem; }
 .savoir { padding: 8px 10px; background: #f6edda; border-radius: 8px; clear: both; margin-top: 8px; }
+.conseils { margin-top: 8px; clear: both; }
+.conseils summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #7a5313; font-weight: 600; }
+.conseils summary::before { content: "▸"; margin-right: 8px; }
+.conseils[open] summary::before { content: "▾"; }
 .trajet { margin: 8px 0 8px 64px; color: #5c6473; font-size: 0.9rem; }
 .midi { color: var(--encre); font-weight: 600; }
 .alerte { color: #a03a12; font-weight: 600; }
@@ -39,4 +43,11 @@ footer { margin-top: 32px; }
   .corps img { width: 96px; }
   .soir { background: none; color: var(--encre); border: 1px solid #999; break-inside: avoid; }
   .trajet { break-after: avoid; }
+}
+
+@media print {
+  .conseils { margin-top: 4px; font-size: 0.86em; line-height: 1.3; }
+  .conseils summary { min-height: 0; padding: 2px 0; }
+  .conseils summary::before, .conseils[open] summary::before { content: none; }
+  .conseils p { margin: 2px 0; }
 }

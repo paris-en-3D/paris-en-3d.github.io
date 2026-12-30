@@ -10,6 +10,7 @@ import {
   getTourFinaleText,
 } from './i18n.js';
 import { getPracticalInfo, METRO_LINE_COLORS } from './practical-info.js';
+import { getConseils, tc } from './conseils.js?v=20261230i';
 
 /**
  * ============================================================================
@@ -47,7 +48,13 @@ export function createTourSystem({
   monuments = [],
   onSelectDiscoveryMonument = null,
   onGuidedTourActivity = null,
+  onVoirVue = null,
 }) {
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-vue-photo]');
+    if (b) onVoirVue?.(b.dataset.vuePhoto);
+  });
+
   const markersGroup = new THREE.Group();
   markersGroup.name = 'TourPOIMarkers';
   scene.add(markersGroup);
@@ -791,6 +798,27 @@ export function createTourSystem({
       .replace(/"/g, '&quot;');
   }
 
+  function renderConseilsHtml(monumentId) {
+    const c = getConseils(monumentId);
+    if (!c) return '';
+    const e = escapePracticalHtml;
+    const ligne = (ico, cle, texte, avant = '') => `
+      <div class="practical-row">
+        <span class="practical-ico" aria-hidden="true">${ico}</span>
+        <span class="practical-val"><strong>${e(tc(cle))}${isEn() ? ':' : ' :'}</strong>${avant}${e(texte)}</span>
+      </div>`;
+    return `
+      <section class="conseils">
+        <h4 class="practical-box-heading">${e(tc('titre'))}</h4>
+        ${ligne('🌅', 'm', c.moment)}
+        ${ligne('📷', 'f', c.photo)}
+        ${c.vue && onVoirVue ? `<button type="button" class="practical-cta-link" data-vue-photo="${e(monumentId)}">${e(tc('voir'))}</button>` : ''}
+        ${ligne('☔', 'p', c.pluie)}
+        ${ligne('♿', 'x', c.acces, `<span class="acces-niveau n${c.niveau}">${e(c.niveauTexte)}</span>`)}
+        <p class="practical-relu">${e(c.source)} ${e(tc('metro'))}</p>
+      </section>`;
+  }
+
   function renderPracticalInfoHtml(monumentId, { includeHeading = false } = {}) {
     const info = getPracticalInfo(monumentId, getLang());
     if (!info) return '';
@@ -832,6 +860,7 @@ export function createTourSystem({
       </div>
       ${info.relu ? `<p class="practical-relu">${escapePracticalHtml(t('practicalChecked', { d: new Date(`${info.relu}T12:00`).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) }))}</p>` : ''}
       ${ctaHtml}
+      ${renderConseilsHtml(monumentId)}
     `;
   }
 

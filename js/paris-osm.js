@@ -1,6 +1,7 @@
 import { declarePont, dos, sommet } from './ponts-profil.js';
 import * as THREE from 'three';
 import { getParisElevation } from './paris-data.js';
+import { retoucheImmeubles } from './retouches-immeubles.js';
 import { balconyFloor, createFacadeMaterials, hasMansard, KIND, ROOF_LAYER, roofColor, SIDE, wallColor, wallGrid } from './facades.js';
 
 /**
@@ -1315,7 +1316,7 @@ export async function fetchParisOsmAssets() {
     fetch('./data/paris-osm-streets.bin'),
     fetch('./data/paris-osm-water.bin').catch(() => null),
     fetch('./data/paris-voirie.bin?v=20261229g').catch(() => null),
-    fetch('./data/paris-lampes.bin?v=20261229n').catch(() => null),
+    fetch('./data/paris-lampes.bin?v=20261230i').catch(() => null),
     fetch('./data/paris-facades.bin').catch(() => null),
   ]);
   if (!bldgRes.ok || !stRes.ok) {
@@ -1329,5 +1330,5 @@ export async function fetchParisOsmAssets() {
     lampesRes && lampesRes.ok ? lampesRes.arrayBuffer() : Promise.resolve(null),
     facadesRes && facadesRes.ok ? facadesRes.arrayBuffer() : Promise.resolve(null),
   ]);
-  return { buildingsBuf, streetsBuf, waterBuf, voirieBuf, lampesBuf, facadesBuf };
+  return { buildingsBuf: retoucheImmeubles(buildingsBuf), streetsBuf, waterBuf, voirieBuf, lampesBuf, facadesBuf };
 }

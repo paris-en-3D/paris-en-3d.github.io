@@ -29,4 +29,7 @@ export const PARCS = [
   { id: 'eole', x: 1556, z: -2684, r: 257, nom: "Jardins d'Éole" },
   { id: 'saintlambert', x: -3519, z: 2354, r: 119, nom: "Square Saint-Lambert" },
   { id: 'tinorossi', x: 1158, z: 1772, r: 307, nom: "Jardin Tino-Rossi" },
+  { id: 'saintjacques', x: 275, z: 611, r: 66, nom: "Square de la Tour Saint-Jacques" },
+  { id: 'arsenal', x: 1684, z: 1500, r: 270, nom: "Jardin du port de l'Arsenal" },
+  { id: 'saintgermain', x: -774, z: 1048, r: 62, nom: "Squares de Saint-Germain-des-Prés" },
 ];

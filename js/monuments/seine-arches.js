@@ -34,6 +34,41 @@ const PONTS = [
 const NAISSANCE = 0.9; // hauteur de départ des voûtes au-dessus de l'eau
 const PILE = 3.4;
 
+/**
+ * Les rives a et b sont relevées à la main : on les fait glisser le long du quai pour que l'axe des arches
+ * suive exactement celui du tablier dessiné (sinon les piles dépassent de travers sous la chaussée).
+ */
+function recale(p, frames) {
+  const dx = p.b[0] - p.a[0];
+  const dz = p.b[1] - p.a[1];
+  const len = Math.hypot(dx, dz);
+  const ux = dx / len;
+  const uz = dz / len;
+  const voies = [];
+  let n = 0;
+  let st = 0;
+  let sl = 0;
+  let stt = 0;
+  let stl = 0;
+  frames.forEach((voie) => {
+    const V = voie.map((f) => {
+      const rx = f.x - p.a[0];
+      const rz = f.z - p.a[1];
+      return [rx * ux + rz * uz, rz * ux - rx * uz];
+    }).filter(([t, l]) => Math.abs(l) < 17 && t > -8 && t < len + 8);
+    if (V.length < 3) return;
+    const T = V.map((v) => v[0]);
+    if (Math.max(...T) - Math.min(...T) < len * 0.7) return; // voie du quai ou bretelle
+    voies.push(voie);
+    V.forEach(([t, l]) => { n++; st += t; sl += l; stt += t * t; stl += t * l; });
+  });
+  if (!voies.length) return { p, voies: frames };
+  const m = (n * stl - st * sl) / (n * stt - st * st);
+  const c = (sl - m * st) / n;
+  const glisse = ([x, z], l) => [x - uz * l, z + ux * l];
+  return { p: { ...p, a: glisse(p.a, c), b: glisse(p.b, c + m * len) }, voies };
+}
+
 export function buildSeineArches(scene, frames) {
   const pos = [];
   const nor = [];
@@ -56,7 +91,8 @@ export function buildSeineArches(scene, frames) {
     idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
   }
 
-  PONTS.forEach((p) => {
+  PONTS.forEach((pont) => {
+    const { p, voies } = recale(pont, frames);
     const dx = p.b[0] - p.a[0];
     const dz = p.b[1] - p.a[1];
     const len = Math.hypot(dx, dz);
@@ -68,7 +104,7 @@ export function buildSeineArches(scene, frames) {
     const pts = [];
     let w0 = 0;
     let w1 = 0;
-    frames.forEach((voie) => voie.forEach((f) => {
+    voies.forEach((voie) => voie.forEach((f) => {
       const rx = f.x - p.a[0];
       const rz = f.z - p.a[1];
       const t = rx * ux + rz * uz;

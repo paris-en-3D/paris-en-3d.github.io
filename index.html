@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101522'/%3E%3Cpath d='M32 10 L37.5 26.5 L54 32 L37.5 37.5 L32 54 L26.5 37.5 L10 32 L26.5 26.5 Z' fill='%23e5b357'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=20261229n" />
+  <link rel="stylesheet" href="style.css?v=20261230i" />
 
   <script type="importmap">
     {
@@ -151,7 +151,7 @@
             <ellipse cx="12" cy="12" rx="9" ry="3.5" />
             <line x1="12" y1="3" x2="12" y2="21" />
           </svg>
-          <span data-i18n="modeDrone">Drone</span>
+          <span data-i18n="modeDrone">Ciel</span>
         </button>
         <button type="button" id="btn-mode-fps" class="seg-btn" aria-pressed="false" title="Mode visiteur au sol (Touche C)">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
@@ -241,6 +241,7 @@
   <!-- Vélo, photo et jeu -->
   <div class="acces-rapide">
     <button type="button" id="btn-velo" class="chip-btn"><span aria-hidden="true">🚲</span><span data-i18n="bikeShort">À vélo</span></button>
+    <button type="button" id="btn-drone" class="chip-btn"><span aria-hidden="true">🚁</span><span data-i18n="droneShort">Drone</span></button>
     <button type="button" id="btn-temps" class="chip-btn"><span aria-hidden="true">⏳</span><span data-i18n="timeShort">Époques</span></button>
     <button type="button" id="btn-jeu" class="chip-btn"><span aria-hidden="true">🎯</span><span data-i18n="gameShort">Jeu</span></button>
     <button type="button" id="btn-passeport" class="chip-btn"><span aria-hidden="true">📖</span><span data-i18n="passportShort">Passeport</span></button>
@@ -318,6 +319,54 @@
         <button type="button" id="velo-replacer" class="chip-btn"><span data-i18n="bikeReset">Me remettre sur la rue</span><kbd>R</kbd></button>
         <select id="velo-depart" class="chip-btn" aria-label="Partir d’un autre quartier"></select>
         <button type="button" id="velo-quitter" class="chip-btn" data-i18n="photoClose">Quitter</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mode drone -->
+  <section id="drone-hud" class="velo-hud drone-hud" hidden aria-label="Mode drone">
+    <div class="velo-haut">
+      <div class="drone-mesures glass-panel">
+        <span><b id="drone-alt">0</b> m <small data-i18n="droneAlt">de haut</small></span>
+        <span><b id="drone-vitesse">0</b> km/h</span>
+        <span><b id="drone-distance">0 m</b> <small data-i18n="droneFrom">du départ</small></span>
+      </div>
+      <p id="drone-alerte" class="drone-alerte" role="status" hidden></p>
+      <div id="drone-lieu" class="velo-lieu glass-panel" hidden>
+        <strong id="drone-lieu-nom"></strong>
+        <p id="drone-lieu-texte"></p>
+      </div>
+      <p id="drone-message" class="velo-message glass-panel" role="status" aria-live="polite" hidden></p>
+    </div>
+    <div id="drone-carte-cadre" class="velo-carte-cadre glass-panel">
+      <canvas id="drone-carte" role="img" aria-label="Mini-carte. Cliquez pour choisir une destination."></canvas>
+      <div class="velo-carte-outils">
+        <button type="button" id="drone-carte-moins" class="chip-btn" aria-label="Dézoomer la carte" title="Dézoomer (touche −)">−</button>
+        <button type="button" id="drone-carte-plus" class="chip-btn" aria-label="Zoomer la carte" title="Zoomer (touche +)">+</button>
+        <button type="button" id="drone-carte-nord" class="chip-btn" aria-pressed="false" aria-label="Garder le nord en haut" title="Garder le nord en haut">N</button>
+        <button type="button" id="drone-carte-taille" class="chip-btn" aria-pressed="false" aria-label="Agrandir la carte" title="Agrandir la carte (touche M)">⤢</button>
+      </div>
+    </div>
+    <div class="drone-manche gauche" data-manche="g" aria-hidden="true"><i></i></div>
+    <div class="drone-manche droite" data-manche="d" aria-hidden="true"><i></i></div>
+    <div class="velo-bas">
+      <div class="velo-barre glass-panel">
+        <div class="drone-modes" role="group" aria-label="Mode de vol">
+          <button type="button" class="chip-btn" data-drone-mode="cine" aria-pressed="false"><span data-i18n="droneCine">Ciné</span><kbd>1</kbd></button>
+          <button type="button" class="chip-btn" data-drone-mode="normal" aria-pressed="true"><span data-i18n="droneNormal">Normal</span><kbd>2</kbd></button>
+          <button type="button" class="chip-btn" data-drone-mode="sport" aria-pressed="false"><span data-i18n="droneSport">Sport</span><kbd>3</kbd></button>
+          <button type="button" class="chip-btn" data-drone-mode="course" aria-pressed="false"><span data-i18n="droneRace">Course</span><kbd>4</kbd></button>
+        </div>
+        <button type="button" id="drone-tour" class="chip-btn" aria-pressed="false"><span data-i18n="droneOrbit">Tourner autour</span><kbd>O</kbd></button>
+        <button type="button" id="drone-retour" class="chip-btn" aria-pressed="false"><span data-i18n="droneReturn">Retour au départ</span><kbd>R</kbd></button>
+        <button type="button" id="drone-vue" class="chip-btn" aria-pressed="false"><span data-i18n="droneView">Voir le drone</span><kbd>V</kbd></button>
+        <button type="button" id="drone-photo" class="chip-btn"><span aria-hidden="true">📷</span><span data-i18n="dronePhoto">Prendre une photo</span><kbd>P</kbd></button>
+        <div class="drone-heure">
+          <button type="button" id="drone-soleil" class="chip-btn" aria-pressed="false">▶</button>
+          <label><span><span data-i18n="droneHour">Heure</span> <b id="drone-heure-val"></b><kbd>N</kbd></span><input type="range" id="drone-heure" min="6" max="22" step="0.05" /></label>
+        </div>
+        <select id="drone-depart" class="chip-btn"></select>
+        <button type="button" id="drone-quitter" class="chip-btn" data-i18n="photoClose">Quitter</button>
       </div>
     </div>
   </section>
@@ -422,7 +471,7 @@
     <!-- Bloc Infos Pratiques escamotable pour les 13 Grands Monuments -->
     <details id="sidebar-practical-details" class="practical-details" hidden>
       <summary class="practical-summary">
-        <span class="practical-summary-label">ℹ️ <span data-i18n="practicalTitle">Infos pratiques</span></span>
+        <span class="practical-summary-label">ℹ️ <span data-i18n="practicalTitle">Infos pratiques et conseils</span></span>
         <span id="sidebar-practical-pill" class="practical-free-pill" hidden>Gratuit</span>
       </summary>
       <div id="sidebar-practical-body" class="practical-info-box"></div>
@@ -825,6 +874,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/main.js?v=20261229n"></script>
+  <script type="module" src="js/main.js?v=20261230i"></script>
 </body>
 </html>

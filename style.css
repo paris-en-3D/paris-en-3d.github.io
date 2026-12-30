@@ -4117,7 +4117,8 @@ body.cinema-preview-active .acces-rapide {
 
 body.photo-actif > *:not(#viewport):not(#photo-mode),
 body.jeu-actif > *:not(#viewport):not(#jeu-panneau),
-body.velo-actif > *:not(#viewport):not(#velo-hud) {
+body.velo-actif > *:not(#viewport):not(#velo-hud),
+body.drone-actif > *:not(#viewport):not(#drone-hud) {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -4125,7 +4126,8 @@ body.velo-actif > *:not(#viewport):not(#velo-hud) {
 
 body.photo-actif .poi-tooltip,
 body.jeu-actif .poi-tooltip,
-body.velo-actif .poi-tooltip {
+body.velo-actif .poi-tooltip,
+body.drone-actif .poi-tooltip {
   display: none;
 }
 
@@ -4609,13 +4611,15 @@ body.velo-actif .poi-tooltip {
   max-width: 190px;
 }
 
-#velo-depart {
+#velo-depart,
+#drone-depart {
   max-width: 15rem;
   appearance: auto;
   color: inherit;
 }
 
-#velo-depart option {
+#velo-depart option,
+#drone-depart option {
   color: #1c2130;
   background: #fff;
 }
@@ -4679,7 +4683,8 @@ canvas.velo-souris {
   pointer-events: auto;
 }
 
-#velo-carte {
+#velo-carte,
+#drone-carte {
   display: block;
   border-radius: 13px;
   cursor: crosshair;
@@ -4712,8 +4717,177 @@ canvas.velo-souris {
   }
 }
 
+/* Mode drone */
+.drone-mesures {
+  display: flex;
+  gap: 18px;
+  padding: 7px 18px;
+  border-radius: 22px;
+  background: var(--glass-bg-strong);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+
+.drone-mesures b {
+  color: var(--gold-bright);
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.drone-mesures small {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.drone-alerte {
+  margin: 0;
+  padding: 5px 14px;
+  border-radius: 14px;
+  background: rgba(122, 74, 8, 0.88);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.drone-alerte.proche {
+  background: rgba(168, 32, 24, 0.92);
+}
+
+.drone-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.drone-heure {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drone-heure > .chip-btn {
+  justify-content: center;
+  width: 34px;
+  padding: 6px 0;
+}
+
+.drone-heure label {
+  flex: 1;
+  min-width: 110px;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+}
+
+.drone-heure label > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.drone-heure b {
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.drone-heure kbd { margin-left: auto; }
+
+.drone-heure input {
+  width: 100%;
+  accent-color: var(--gold-bright);
+}
+
+.drone-hud::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.drone-hud.eclair::after {
+  animation: drone-eclair 0.35s ease-out;
+}
+
+@keyframes drone-eclair {
+  from { opacity: 0.75; }
+  to { opacity: 0; }
+}
+
+.drone-manche {
+  position: absolute;
+  bottom: 22px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 132px;
+  height: 132px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  background: rgba(16, 20, 30, 0.35);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.drone-manche i {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.drone-manche.gauche { left: 20px; }
+.drone-manche.droite { right: 20px; }
+
+/* Au doigt : les manches dans les coins, les boutons entre les deux */
+@media (pointer: coarse) {
+  .drone-manche { display: flex; }
+  .drone-hud .velo-bas { align-self: center; max-width: calc(100% - 330px); }
+  .drone-hud .velo-barre { flex-direction: row; justify-content: center; gap: 5px; padding: 6px 8px; }
+  .drone-modes { display: flex; }
+  .drone-hud kbd { display: none; }
+  .drone-hud .velo-barre .chip-btn { padding: 5px 9px; font-size: 0.74rem; }
+  .drone-hud #drone-depart { max-width: 9.5rem; }
+  .drone-hud .velo-lieu p { display: none; }
+  .drone-hud .velo-message { font-size: 0.78rem; padding: 6px 12px; }
+}
+
+@media (pointer: coarse) and (max-height: 480px) {
+  .drone-hud .velo-bas { max-width: calc(100% - 280px); }
+  .drone-heure label { min-width: 90px; font-size: 0.72rem; }
+  .drone-hud .velo-lieu { display: none; }
+  .drone-manche { width: 112px; height: 112px; bottom: 12px; }
+  .drone-hud .velo-carte-outils { display: none; }
+}
+
+@media (pointer: coarse) and (max-width: 640px) {
+  .drone-hud .velo-bas { max-width: 100%; margin-bottom: 150px; }
+}
+
+@media (max-width: 860px) {
+  .drone-mesures { flex-wrap: wrap; gap: 2px 12px; }
+  .drone-mesures small { display: none; }
+}
+
 /* Mon séjour à Paris */
 .itinerary-drawer[data-onglet='stay'] #itinerary-suggestions-box { display: none; }
+/* Infos dépliées : tout le panneau défile, sinon les conseils sortent de l'écran */
+.tour-sidebar:has(.practical-details[open]) { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(229, 185, 108, 0.5) transparent; }
+.tour-sidebar:has(.practical-details[open]) > * { flex-shrink: 0; }
+.tour-sidebar:has(.practical-details[open]) .poi-list { flex: none; max-height: none; overflow: visible; }
+.conseils { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(229, 185, 108, 0.24); }
+.conseils .practical-box-heading { margin: 0; }
+.conseils .practical-relu { margin: 0; }
+.conseils button.practical-cta-link { align-self: flex-start; min-height: 36px; margin: 0 0 2px 23px; font-family: inherit; cursor: pointer; }
+.acces-niveau { display: inline-block; margin-right: 6px; padding: 0 7px; border: 1px solid; border-radius: 999px; font-size: 0.67rem; font-weight: 700; }
+.acces-niveau.n3 { color: #7bf0ae; }
+.acces-niveau.n2 { color: #ffd479; }
+.acces-niveau.n1 { color: #ffa08c; }
+.vue-photo { position: fixed; left: 50%; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(620px, calc(100vw - 24px)); padding: 10px 14px; border-radius: 14px; transform: translateX(-50%); }
+.vue-photo[hidden] { display: none; }
+.vue-photo p { margin: 0; font-size: 0.84rem; line-height: 1.4; color: var(--text-primary); }
+.vue-photo button { flex-shrink: 0; min-height: 44px; margin: 0; font-family: inherit; cursor: pointer; }
 .practical-relu { margin: 6px 0 0; font-size: 0.7rem; line-height: 1.4; color: var(--text-secondary); }
 .sejour { user-select: text; }
 .sejour-reglages { display: grid; gap: 11px; padding: 12px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.04); }

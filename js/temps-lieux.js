@@ -1,5 +1,5 @@
 import { getParisElevation } from './paris-data.js';
-import { Atelier, matieres } from './temps-atelier.js?v=20261229n';
+import { Atelier, matieres } from './temps-atelier.js?v=20261230i';
 
 /**
  * ============================================================================
@@ -346,7 +346,7 @@ export function paris1420(lot) {
     eglise(a, -60, 1800, 2.7, { L: 52, w: 18, h: 13, clocher: 20, fleche: 20 });
     eglise(a, -330, 1370, 2.7, { L: 70, w: 18, h: 14, clocher: 18, fleche: 16 });
     eglise(a, 730, -165, 2.7, { L: 52, w: 18, h: 14, clocher: 30, fleche: 14 });
-    enceinte(a, [[-930, 965], [-770, 950], [-745, 1100], [-900, 1130], [-930, 965]], { h: 6, pas: 40, rt: 2.8, ht: 11, toits: 6 });
+    enceinte(a, [[-880, 965], [-705, 950], [-690, 1105], [-862, 1130], [-880, 965]], { h: 6, pas: 40, rt: 2.8, ht: 11, toits: 6 });
   });
   lot('Moulins', (a) => {
     [[-560, -2560, 0.4], [-470, -2620, 0.4], [-700, -2520, 0.3], [-330, -2640, 0.5], [-840, -2440, 0.3], [-230, -340, 0.4], [2700, -1500, 0.4], [2860, -1380, 0.4], [860, 3100, 0.4], [-700, 3300, 0.4], [-560, 3420, 0.3], [2500, -1200, 0.4]].forEach(([x, z, y]) => (Math.hypot(x + 230, z + 340) < 5 ? null : moulin(a, x, z, y)));

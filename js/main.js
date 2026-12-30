@@ -7,6 +7,14 @@ import { buildTourEiffelMonument } from './monuments/tour-eiffel.js';
 import { buildArcDeTriompheMonument } from './monuments/arc-de-triomphe.js';
 import { buildPalaisGarnierMonument } from './monuments/palais-garnier.js';
 import { buildNotreDameMonument } from './monuments/notre-dame.js';
+import { buildSainteChapelle } from './monuments/sainte-chapelle.js';
+import { buildInvalides } from './monuments/invalides.js';
+import { buildPalaisRoyal } from './monuments/palais-royal.js';
+import { buildPlaceVosges } from './monuments/place-vosges.js';
+import { buildPortArsenal } from './monuments/port-arsenal.js';
+import { buildGares } from './gares.js';
+import { buildTourSaintJacques } from './monuments/tour-saint-jacques.js';
+import { buildSaintGermain } from './monuments/saint-germain-des-pres.js';
 import { buildSacreCoeurMonument } from './monuments/sacre-coeur.js';
 import { buildPantheonMonument } from './monuments/pantheon.js';
 import { buildLouvreMonument } from './monuments/louvre.js';
@@ -19,7 +27,7 @@ import { buildSaintSulpiceMonument } from './monuments/saint-sulpice.js';
 import { buildChampsElyseesAxe } from './monuments/champs-elysees.js';
 import { buildSeineBridgesAndQuays } from './monuments/seine-bridges.js';
 import { reglerLumieres } from './lumieres-seine.js';
-import { buildSeineArches } from './monuments/seine-arches.js';
+import { buildSeineArches } from './monuments/seine-arches.js?v=20261230i';
 import { buildPontAlexandreIII } from './monuments/pont-alexandre-iii.js';
 import { buildPontNeufHD } from './monuments/pont-neuf-hd.js';
 import { buildPontConcordeHD } from './monuments/pont-concorde-hd.js';
@@ -37,23 +45,25 @@ import { buildSeineLandmarks } from './monuments/seine-landmarks.js';
 import { buildSeineAtmosphere } from './monuments/seine-atmosphere.js';
 import { createLightingSystem } from './lighting.js';
 import { createCameraController } from './controls.js';
-import { createTourSystem } from './tour.js';
+import { createTourSystem } from './tour.js?v=20261230i';
+import { createPhotoViewpoint } from './vue-photo.js?v=20261230i';
 import { createLivingWorld } from './life.js';
 import { createPerfManager } from './perf-manager.js';
 import { createNightEffects, installLampLight, lampUniforms } from './nuit.js';
-import { createCityLife } from './circulation.js?v=20261229n';
+import { createCityLife } from './circulation.js?v=20261230i';
 import { createStreetLife } from './facades.js';
-import { createPhotoMode, createScenePicker } from './photo.js';
+import { createPhotoMode, createScenePicker } from './photo.js?v=20261230i';
 import { tablierA } from './ponts-profil.js';
 import { createDiscoveryGame } from './jeu.js';
-import { createPasseport } from './passeport.js?v=20261229n';
-import { createTimeTravel } from './temps.js?v=20261229n';
-import { createBikeMode } from './velo.js?v=20261229n';
+import { createPasseport } from './passeport.js?v=20261230i';
+import { createTimeTravel } from './temps.js?v=20261230i';
+import { createBikeMode } from './velo.js?v=20261230i';
+import { createDroneMode } from './drone.js?v=20261230i';
 import { createWeather } from './meteo.js';
 import { createCitySounds } from './sons.js';
 import { createAmbiancePanel } from './ambiance.js';
 import { createOpeningFilm } from './film-ouverture.js';
-import { createItineraryPlanner } from './itinerary-planner.js?v=20261229n';
+import { createItineraryPlanner } from './itinerary-planner.js?v=20261230i';
 import { createMetroLayer } from './metro-layer.js';
 import { createSeineCruise } from './seine-cruise.js?v=20261229e';
 import { initI18n, setLang, getLang, isEn, onLangChange, t, getMonumentText } from './i18n.js';
@@ -387,6 +397,13 @@ async function initApp() {
   const petitPalais = buildPetitPalais(scene);
   const hotelDeVille = buildHotelDeVille(scene);
   const grandeMosquee = buildGrandeMosquee(scene);
+  const sainteChapelle = buildSainteChapelle(scene);
+  const invalides = buildInvalides(scene);
+  const saintJacques = buildTourSaintJacques(scene);
+  const saintGermain = buildSaintGermain(scene);
+  const palaisRoyal = buildPalaisRoyal(scene);
+  const placeVosges = buildPlaceVosges(scene);
+  const portArsenal = buildPortArsenal(scene);
   const parcMonceau = buildParcMonceau(scene);
   let qualiteParcs = () => 'balanced';
   const parcs = buildParcs(scene, { qualite: () => qualiteParcs() });
@@ -471,6 +488,7 @@ async function initApp() {
   }
 
   // 6. Visite guidée dynamique + audio-guide 360° + 32 monuments Découverte cliquables en 3D
+  let vuePhoto = null;
   const tour = createTourSystem({
     scene,
     camera,
@@ -483,6 +501,7 @@ async function initApp() {
       selectMonument(monumentId, { from3DClick: true });
     },
     onGuidedTourActivity: clearActiveItineraryForTour,
+    onVoirVue: (id) => vuePhoto?.montre(id),
   });
 
   // 7. Vie parisienne (Halles + Tour Eiffel / Champ-de-Mars) & Calque 3D Métro (265 stations)
@@ -868,6 +887,7 @@ async function initApp() {
   }
 
   function selectMonument(id, { immediate = false, from3DClick = false, keepItinerary = false } = {}) {
+    vuePhoto?.quitte();
     // Arrête systématiquement la croisière Seine avant toute navigation vers un monument
     if (seineCruise?.isActive?.()) {
       seineCruise.stop({ restoreCamera: false });
@@ -1161,6 +1181,7 @@ async function initApp() {
   const facades = parisWorld.facades ? createStreetLife({ scene, camera, perf: perfManager, ...parisWorld.facades }) : null;
 
   // 11. Nuit : vrais réverbères, reflets dans la Seine et halos
+  const gares = await buildGares(scene, { eco: perfManager.getQuality() === 'eco' }).catch((e) => { console.warn('Gares indisponibles', e); return null; });
   const nuit = createNightEffects({ renderer, scene, camera, perf: perfManager, lampesBuf: osmAssets?.lampesBuf });
 
   // 11b. Météo : beau temps, pluie, brume, neige
@@ -1223,6 +1244,7 @@ async function initApp() {
   // Tous masquent l'interface et les repères, puis remettent tout comme avant
   const avantPleinEcran = { markers: true, metro: true };
   function enterFullScene() {
+    vuePhoto?.quitte();
     ambiance.setOpen(false);
     if (seineCruise?.isActive?.()) seineCruise.stop({ restoreCamera: false });
     if (itinerary?.state?.preview?.active) itinerary.stopDayPreview({ restoreDrawer: false });
@@ -1244,6 +1266,12 @@ async function initApp() {
     syncSunSliderUI(lighting);
     updatePlayButtonUI();
   };
+  vuePhoto = createPhotoViewpoint({
+    controller, lighting, tour, metro, ui,
+    onSyncSunUI: syncSun,
+    onRetour: (id) => selectMonument(id),
+    occupe: () => seineCruise?.isActive?.() || itinerary?.state?.preview?.active || itinerary?.state?.isOpen || tour.state.isAutoTour,
+  });
   const pick = createScenePicker({ renderer, scene, camera });
   const photo = createPhotoMode({
     renderer,
@@ -1274,6 +1302,8 @@ async function initApp() {
 
   const velo = createBikeMode({ scene, camera, controller, canvas: ui.canvas, cityLife, lighting, sons, assets: osmAssets, onStart: enterFullScene, onEnd: leaveFullScene });
 
+  const drone = createDroneMode({ scene, camera, controller, canvas: ui.canvas, cityLife, lighting, meteo, sons, photo, onSyncSunUI: syncSun, prendTerrain: velo.prendTerrain, onStart: enterFullScene, onEnd: leaveFullScene });
+
   const temps = createTimeTravel({ scene, camera, controller, canvas: ui.canvas, lighting, parisWorld, assets: osmAssets, parcs, cityLife, nuit, perf: perfManager, onSyncSunUI: syncSun, onStart: enterFullScene, onEnd: leaveFullScene });
 
   const passeport = createPasseport({
@@ -1281,7 +1311,7 @@ async function initApp() {
     controller,
     velo,
     croisiere: seineCruise,
-    occupe: () => temps.state.active || jeu.state.active || photo.state?.active || film.state?.active || itinerary.state.preview.active,
+    occupe: () => drone.state.active || temps.state.active || jeu.state.active || photo.state?.active || film.state?.active || itinerary.state.preview.active,
     onPied(lieu) {
       if (velo.state.active) velo.stop();
       if (seineCruise.isActive()) seineCruise.stop({ restoreCamera: false });
@@ -1334,6 +1364,7 @@ async function initApp() {
     film.update(dt);
     jeu.update(dt);
     velo.update(dt);
+    drone.update(dt);
     passeport.update(dt);
     temps.update(dt);
     lighting.syncToCamera(camera.position);
@@ -1342,7 +1373,7 @@ async function initApp() {
     itinerary.update(dt);
 
     // Adaptation dynamique du near-plane selon l'altitude pour maximiser la précision du z-buffer (Seine / reflets)
-    const targetNear = velo.state.active ? 0.55 : THREE.MathUtils.clamp(0.55 + Math.max(0, camera.position.y - 18) * 0.014, 0.55, 2.8);
+    const targetNear = velo.state.active ? 0.55 : drone.state.active ? THREE.MathUtils.clamp(0.4 + camera.position.y * 0.006, 0.4, 0.9) : THREE.MathUtils.clamp(0.55 + Math.max(0, camera.position.y - 18) * 0.014, 0.55, 2.8);
     if (Math.abs(camera.near - targetNear) > 0.05) {
       camera.near = targetNear;
       camera.updateProjectionMatrix();
@@ -1362,6 +1393,11 @@ async function initApp() {
     if (arcDeTriomphe.root?.visible !== false) arcDeTriomphe.update(dt, nm);
     if (palaisGarnier.root?.visible !== false) palaisGarnier.update(dt, nm, activeMonumentId === 'palais-garnier');
     if (notreDame.root?.visible !== false && notreDame.regleHD?.(camera, perfManager.getQuality() === 'eco', installLampLight)) renderer.shadowMap.needsUpdate = true;
+    if (sainteChapelle.update(camera, nm, perfManager.getQuality() === 'eco', installLampLight)) renderer.shadowMap.needsUpdate = true;
+    if (invalides.update(camera, nm, perfManager.getQuality() === 'eco', installLampLight)) renderer.shadowMap.needsUpdate = true;
+    portArsenal.update(camera, nm, perfManager.getQuality() === 'eco', dt);
+    gares?.update(camera, nm, perfManager.getQuality() === 'eco', dt);
+    for (const m of [saintJacques, saintGermain, palaisRoyal, placeVosges]) if (m.update(camera, nm, perfManager.getQuality() === 'eco', installLampLight)) renderer.shadowMap.needsUpdate = true;
     if (notreDame.root?.visible !== false) notreDame.update(dt, nm, gm, activeMonumentId === 'notre-dame');
     if (sacreCoeur.root?.visible !== false) sacreCoeur.update(dt, nm, gm, activeMonumentId === 'sacre-coeur');
     if (pantheon.root?.visible !== false) pantheon.update(dt, nm, gm, activeMonumentId === 'pantheon');
@@ -1448,6 +1484,7 @@ async function initApp() {
     photo,
     jeu,
     velo,
+    drone,
     passeport,
     temps,
     pick,

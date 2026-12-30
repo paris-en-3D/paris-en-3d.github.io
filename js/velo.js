@@ -4,8 +4,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MONUMENTS, getParisElevation } from './paris-data.js';
 import { loadParisRoutingGraph } from './paris-routing.js';
 import { installLampLight } from './nuit.js';
-import { createTerrain } from './velo-terrain.js?v=20261229n';
-import { createMiniCarte } from './velo-carte.js?v=20261229n';
+import { createTerrain } from './velo-terrain.js?v=20261230i';
+import { createMiniCarte } from './velo-carte.js?v=20261230i';
 import { t, isEn, onLangChange, getMonumentText } from './i18n.js';
 
 /**
@@ -30,7 +30,7 @@ const MARCHE = 2.2; // du sol, un tablier plus bas que cela fait mur ; plus haut
 const RAMPE = 0.1; // pente des tabliers à l'entrée des ponts (paris-osm.js)
 
 // Points de départ : [clé, x, z, cap, nom, name]. Le vélo se pose sur la rue la plus proche.
-const DEPARTS = [
+export const DEPARTS = [
   ['marais', 1400, 766, 1.57, 'Le Marais, vers la place des Vosges', 'Le Marais, towards Place des Vosges'],
   ['halles', -10, 60, 1.57, 'Les Halles, église Saint-Eustache', 'Les Halles, Saint-Eustache church'],
   ['rivoli', -768, 106, -1.2, 'Rue de Rivoli, le long du Louvre', 'Rue de Rivoli, along the Louvre'],
@@ -75,7 +75,7 @@ const LIEUX = [
 ];
 
 /** Tous les lieux signalés : ceux du Marais, puis les monuments de la visite. */
-const TOUS_LIEUX = [
+export const TOUS_LIEUX = [
   ...LIEUX,
   ...MONUMENTS.filter((m) => m.id !== 'place-des-vosges').map((m) => {
     const l = [(m.lon - 2.345) * 73150, -(m.lat - 48.8634) * 111195, Math.max(60, Math.min(150, (m.shadowRadius || 100) * 0.8))];
@@ -1205,6 +1205,12 @@ export function createBikeMode({ scene, camera, controller, canvas, cityLife, li
 
   // --- Entrée et sortie ---
 
+  /** Contours de la ville, partagés avec le drone. */
+  function prendTerrain() {
+    terrain ||= createTerrain(assets);
+    return terrain;
+  }
+
   async function start() {
     if (state.active) return;
     if (!cityLife.getNetwork()) {
@@ -1223,8 +1229,8 @@ export function createBikeMode({ scene, camera, controller, canvas, cityLife, li
       scene.add(velo.root);
     }
     ancre.x = Infinity;
-    if (!terrain) {
-      terrain = createTerrain(assets);
+    if (!carte) {
+      prendTerrain();
       carte = createMiniCarte({ canvas: $('velo-carte'), terrain, network: cityLife.getNetwork(), lieux: TOUS_LIEUX, onChoix: choisitBut });
     }
     Object.assign(state, { active: true, auto: false, souris: false, penche: 0, derape: 0 });
@@ -1397,5 +1403,5 @@ export function createBikeMode({ scene, camera, controller, canvas, cityLife, li
   onLangChange(syncLang);
   syncLang();
 
-  return { state, start, stop, update, setAuto, setSouris, sonne, vaA, departs: DEPARTS, tablier: () => tablier, touches, chaussee, regard, replace, choisitBut, trajet: () => trajet, but: () => but, carte: () => carte, terrain: () => terrain };
+  return { state, start, stop, update, prendTerrain, setAuto, setSouris, sonne, vaA, departs: DEPARTS, tablier: () => tablier, touches, chaussee, regard, replace, choisitBut, trajet: () => trajet, but: () => but, carte: () => carte, terrain: () => terrain };
 }

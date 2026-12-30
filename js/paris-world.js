@@ -1150,100 +1150,6 @@ export function buildParisWorld(scene, osmAssets = null) {
   });
   emissiveNightMaterials.push(matGothicStainedGlass, matMoulinNeonRed);
 
-  function createPlaceDesVosgesFacadeTexture() {
-    const w = 512;
-    const h = 512;
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext('2d');
-    // Brique rosée / terre cuite douce Louis XIII (lumineuse & chaleureuse, jamais rouge sombre !)
-    ctx.fillStyle = '#c8866e';
-    ctx.fillRect(0, 0, w, h);
-    // Assises subtiles de briques
-    ctx.strokeStyle = 'rgba(240, 224, 206, 0.22)';
-    ctx.lineWidth = 1;
-    for (let y = 32; y < h * 0.72; y += 12) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
-    // Corniche supérieure en pierre blonde + bandeaux d'étage
-    ctx.fillStyle = '#f2e8d5';
-    ctx.fillRect(0, 0, w, 28);
-    ctx.fillStyle = '#cbbba0';
-    ctx.fillRect(0, 28, w, 6);
-    ctx.fillStyle = '#ede3cf';
-    ctx.fillRect(0, 192, w, 14);
-    ctx.fillRect(0, 356, w, 16);
-    // Rez-de-chaussée : galerie complète en pierre blonde à arcades voûtées ouvertes !
-    ctx.fillStyle = '#ebe1cc';
-    ctx.fillRect(0, 368, w, h - 368);
-    const bays = 4;
-    const bw = w / bays;
-    for (let i = 0; i < bays; i++) {
-      const bx = i * bw;
-      const cx = bx + bw * 0.5;
-      // Chaînage vertical en pierre de taille (harpages Louis XIII aux angles de chaque travée)
-      ctx.fillStyle = '#efe5d2';
-      for (let qy = 36; qy < 356; qy += 28) {
-        const qw = (qy / 28) % 2 === 0 ? 18 : 12;
-        ctx.fillRect(bx, qy, qw, 24);
-        ctx.fillRect(bx + bw - qw, qy, qw, 24);
-      }
-      // 2 étages nobles : hautes fenêtres françaises lumineuses à petits carreaux blancs & encadrement pierre
-      [54, 218].forEach((fy) => {
-        const fw = 52;
-        const fh = 122;
-        ctx.fillStyle = '#efe5d2';
-        ctx.fillRect(cx - fw * 0.5 - 7, fy - 6, fw + 14, fh + 12);
-        // Vitrage gris-bleu lumineux (reflet du ciel parisien)
-        const wg = ctx.createLinearGradient(0, fy, 0, fy + fh);
-        wg.addColorStop(0, '#5a6f85');
-        wg.addColorStop(1, '#3b4b5e');
-        ctx.fillStyle = wg;
-        ctx.fillRect(cx - fw * 0.5, fy, fw, fh);
-        // Meneaux blancs fins (petits carreaux Louis XIII)
-        ctx.strokeStyle = '#f5efe2';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(cx, fy);
-        ctx.lineTo(cx, fy + fh);
-        ctx.moveTo(cx - fw * 0.5, fy + fh * 0.34);
-        ctx.lineTo(cx + fw * 0.5, fy + fh * 0.34);
-        ctx.moveTo(cx - fw * 0.5, fy + fh * 0.67);
-        ctx.lineTo(cx + fw * 0.5, fy + fh * 0.67);
-        ctx.stroke();
-      });
-      // Grande arcade voûtée en plein cintre au rez-de-chaussée
-      const aw = 78;
-      ctx.fillStyle = '#383430';
-      ctx.fillRect(cx - aw * 0.5, 422, aw, h - 422);
-      ctx.beginPath();
-      ctx.arc(cx, 424, aw * 0.5, Math.PI, 0);
-      ctx.fill();
-      // Clef de voûte & voussoirs en pierre claire
-      ctx.strokeStyle = '#d5c7ae';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(cx, 424, aw * 0.5 + 3, Math.PI, 0);
-      ctx.stroke();
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    return tex;
-  }
-
-  const texVosgesFacade = createPlaceDesVosgesFacadeTexture();
-  const matVosgesFacade = new THREE.MeshStandardMaterial({
-    map: texVosgesFacade,
-    roughness: 0.78,
-    metalness: 0.04,
-  });
   const matVosgesSlate = new THREE.MeshStandardMaterial({
     color: 0x5c6e84,
     roughness: 0.62,
@@ -2663,135 +2569,11 @@ export function buildParisWorld(scene, osmAssets = null) {
   addParisPark({ lat: 48.8222, lon: 2.3382, rx: 185, rz: 150 }); // Parc Montsouris
   addParisPark({ lat: 48.8415, lon: 2.2750, rx: 165, rz: 128 }); // Parc André-Citroën
 
-  // 4 Grandes Gares Parisiennes (façades Beaux-Arts 1:1, doubles halles verrières à arcs alignés, quais & trains, Beffroi Gare de Lyon)
-  function addParisTrainStation({ lat, lon, w, d, rotY = 0, hasClockTower = false }) {
+  // Gares : façades, halles, voies et trains dans gares.js ; ici on réserve seulement leur place.
+  [[48.8809, 2.3553, 96], [48.8768, 2.3592, 90], [48.8760, 2.3252, 84], [48.8448, 2.3735, 94]].forEach(([lat, lon, r]) => {
     const pos = gpsToMeters(lat, lon);
-    const py = getParisElevation(pos.x, pos.z);
-    cityParks.push({ x: pos.x, z: pos.z, rx: Math.max(w, d) * 0.62, rz: Math.max(w, d) * 0.62 });
-    const g = new THREE.Group();
-    g.position.set(pos.x, py, pos.z);
-    g.rotation.y = rotY;
-    // Socle parvis fin (y_top = 0,030 m -> laisse 100 % des rues OSM périphériques visibles sans aucun recouvrement !)
-    const parvis = new THREE.Mesh(new THREE.BoxGeometry(w + 18, 0.04, d + 14), matParkPath);
-    parvis.position.y = 0.01;
-    parvis.receiveShadow = true;
-    g.add(parvis);
-
-    const headZ = d * 0.5 - 12;
-    const shedLen = d - 26;
-    const shedCenterZ = -13;
-    const hallR = w * 0.235;
-
-    // 1. Bâtiment voyageurs Beaux-Arts fenestré (côté parvis +Z) + toit pentu d'ardoise bleutée
-    const head = new THREE.Mesh(createTiledBoxGeo(w, 22, 24, 22), matMonumentFacade);
-    head.position.set(0, 11, headZ);
-    g.add(head);
-    addMonumentGableRoof(g, w + 1, 6.0, 23, 0, 22, headZ, matVosgesSlate, 'x');
-    // Avant-corps central monumental fenestré, corniche, fronton classique triangulaire & grande horloge dorée
-    const cent = new THREE.Mesh(createTiledBoxGeo(w * 0.34, 25.5, 27, 20), matMonumentFacade);
-    cent.position.set(0, 12.75, headZ + 0.5);
-    const centCornice = new THREE.Mesh(new THREE.BoxGeometry(w * 0.36, 1.8, 28.4), matParisWhite);
-    centCornice.position.set(0, 25.6, headZ + 0.5);
-    g.add(cent, centCornice);
-    addMonumentGableRoof(g, w * 0.36, 6.8, 5.2, 0, 26.5, d * 0.5 + 1.0, matParisWhite, 'z');
-    // Grande horloge de fronton (cercle doré + cadran blanc lumineux)
-    const frontClkRim = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 0.7, 16), matGold);
-    frontClkRim.rotation.x = Math.PI * 0.5;
-    frontClkRim.position.set(0, 29.2, d * 0.5 + 3.6);
-    const frontClkFace = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.85, 16), matParisWhite);
-    frontClkFace.rotation.x = Math.PI * 0.5;
-    frontClkFace.position.set(0, 29.2, d * 0.5 + 3.65);
-    g.add(frontClkRim, frontClkFace);
-    // 3 grandes verrières d'entrée cintrées sur la façade principale
-    [-w * 0.28, 0, w * 0.28].forEach((ax) => {
-      const archGlass = new THREE.Mesh(new THREE.BoxGeometry(w * 0.14, 13.5, 1.2), matGlassLOD);
-      archGlass.position.set(ax, 8.2, d * 0.5 + 0.6);
-      g.add(archGlass);
-    });
-
-    // 2. Murs latéraux Beaux-Arts (Est & Ouest) + colonnade centrale supportant les 2 grandes halles ferroviaires !
-    [-w * 0.485, w * 0.485].forEach((sx) => {
-      const sideWall = new THREE.Mesh(createTiledBoxGeo(4.2, 12.5, shedLen, 22), matMonumentFacade);
-      sideWall.position.set(sx, 6.25, shedCenterZ);
-      const sideCap = new THREE.Mesh(new THREE.BoxGeometry(5.0, 1.2, shedLen + 1), matParisWhite);
-      sideCap.position.set(sx, 12.7, shedCenterZ);
-      g.add(sideWall, sideCap);
-    });
-    for (let pz = -d * 0.46; pz <= d * 0.28; pz += 22) {
-      const midCol = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.78, 12.5, 8), matSlate);
-      midCol.position.set(0, 6.25, pz);
-      g.add(midCol);
-    }
-
-    // 3. Double grande halle verrière courbée (ExtrudeGeometry plein-cintre orientée +Y le long de Z -> 100 % collée aux arcs !)
-    const vaultGeo = createArchVaultGeo(hallR, shedLen, 16);
-    [-w * 0.24, w * 0.24].forEach((hx) => {
-      const hall = new THREE.Mesh(vaultGeo, matGlassLOD);
-      hall.position.set(hx, 12.2, shedCenterZ);
-      g.add(hall);
-      for (let rz = -d * 0.48; rz <= d * 0.28; rz += 20) {
-        const rib = new THREE.Mesh(new THREE.TorusGeometry(hallR + 0.35, 0.55, 6, 18, Math.PI), matSlate);
-        rib.position.set(hx, 12.2, rz);
-        g.add(rib);
-      }
-      // Poutre faîtière vitrée courant au sommet de chaque nef
-      const ridge = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, shedLen + 0.8), matParisWhite);
-      ridge.position.set(hx, 12.2 + hallR + 0.4, shedCenterZ);
-      g.add(ridge);
-    });
-
-    // 4. Quais voyageurs surélevés, voies ferrées sombres & 3 rames de trains stylisées sous les halles !
-    const railBed = new THREE.Mesh(new THREE.BoxGeometry(w - 10, 0.14, shedLen), matSlate);
-    railBed.position.set(0, 0.12, shedCenterZ);
-    g.add(railBed);
-    [-w * 0.34, -w * 0.11, w * 0.11, w * 0.34].forEach((qx, qi) => {
-      const plat = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.15, shedLen - 8), matParisWhite);
-      plat.position.set(qx, 0.65, shedCenterZ + 2);
-      g.add(plat);
-      if (qi < 3) {
-        const trainX = qx + w * 0.115;
-        const trainBody = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.6, shedLen * 0.62), matParisWhite);
-        trainBody.position.set(trainX, 2.0, shedCenterZ + 6 - (qi % 2) * 14);
-        const trainStripe = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.9, shedLen * 0.62), matVosgesSlate);
-        trainStripe.position.set(trainX, 2.7, shedCenterZ + 6 - (qi % 2) * 14);
-        g.add(trainBody, trainStripe);
-      }
-    });
-
-    if (hasClockTower) {
-      // Beffroi / Tour de l'Horloge de la Gare de Lyon (67 m) avec ses 4 grands cadrans blancs cerclés d'or & coupole ardoise !
-      const tx = -w * 0.43;
-      const tz = d * 0.5 - 6;
-      const tower = new THREE.Mesh(createTiledBoxGeo(11.4, 54, 11.4, 14), matMonumentFacade);
-      tower.position.set(tx, 27, tz);
-      const tBalc = new THREE.Mesh(new THREE.BoxGeometry(13.6, 2.0, 13.6), matParisWhite);
-      tBalc.position.set(tx, 53.5, tz);
-      const tTop = new THREE.Mesh(new THREE.BoxGeometry(9.6, 5.5, 9.6), matParisWhite);
-      tTop.position.set(tx, 57.0, tz);
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(6.8, 10.5, 4), matVosgesSlate);
-      spire.position.set(tx, 65.0, tz);
-      spire.rotation.y = Math.PI * 0.25;
-      const tFin = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.8, 3.8, 8), matGold);
-      tFin.position.set(tx, 71.5, tz);
-      g.add(tower, tBalc, tTop, spire, tFin);
-      // 4 grands cadrans lumineux blancs à cerclage doré (Nord, Sud, Est, Ouest)
-      [[0, 5.85, Math.PI * 0.5, 0], [0, -5.85, Math.PI * 0.5, 0], [5.85, 0, 0, Math.PI * 0.5], [-5.85, 0, 0, Math.PI * 0.5]].forEach(([dx, dz, rx, rz]) => {
-        const rim = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.45, 16), matGold);
-        rim.rotation.set(rx, 0, rz);
-        rim.position.set(tx + dx, 44.5, tz + dz);
-        const face = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 2.75, 0.62, 16), matParisWhite);
-        face.rotation.set(rx, 0, rz);
-        face.position.set(tx + dx, 44.5, tz + dz);
-        g.add(rim, face);
-      });
-    }
-    staticCityLandmarks.add(g);
-  }
-
-  addParisTrainStation({ lat: 48.8809, lon: 2.3553, w: 118, d: 155, rotY: 0.14 });                      // Gare du Nord
-  addParisTrainStation({ lat: 48.8768, lon: 2.3592, w: 108, d: 145, rotY: 0.08 });                      // Gare de l'Est
-  addParisTrainStation({ lat: 48.8760, lon: 2.3252, w: 122, d: 135, rotY: -0.22 });                     // Gare Saint-Lazare
-  addParisTrainStation({ lat: 48.8448, lon: 2.3735, w: 112, d: 152, rotY: -0.68, hasClockTower: true }); // Gare de Lyon (Beffroi 67 m)
+    cityParks.push({ x: pos.x, z: pos.z, rx: r, rz: r });
+  });
 
   // Tour Montparnasse (210 m — mur-rideau verre bronze & aluminium brossé, socle Maine-Montparnasse & terrasse panoramique)
   const matMontparnasse = new THREE.MeshStandardMaterial({
@@ -2861,70 +2643,7 @@ export function buildParisWorld(scene, osmAssets = null) {
   // arcades ouvertes, fenêtres à meneaux, toits ardoise bleutée à lucarnes, Pavillons du Roi & de la Reine ajourés & Square Louis-XIII)
   const vosgesPos = gpsToMeters(48.8556, 2.3655);
   cityPlaces.push({ x: vosgesPos.x, z: vosgesPos.z, r: 86 });
-  {
-    // Axes et façades relevés sur les rues et les immeubles OpenStreetMap : 140 m de façade à façade,
-    // la chaussée passe devant les arcades. Neuf pavillons au nord et au sud, huit à l'est et à l'ouest,
-    // où la rue des Francs-Bourgeois et la rue du Pas-de-la-Mule entrent sur la place.
-    const vg = new THREE.Group();
-    vg.position.set(1504, 0, 863);
-    vg.rotation.y = -0.23;
-    const PROF = 13.5;
-    const HAUT = 14.8;
-    const pavillon = (parent, x, large, haut, passage) => {
-      if (passage) {
-        // Pavillons du Roi et de la Reine : passage ouvert sous l'étage
-        [-1, 1].forEach((c) => {
-          const pile = new THREE.Mesh(createTiledBoxGeo(4.6, haut, PROF, 5), matVosgesFacade);
-          pile.position.set(x + c * (large / 2 - 2.3), haut / 2, PROF / 2);
-          parent.add(pile);
-        });
-        const etage = new THREE.Mesh(createTiledBoxGeo(large, haut - 5.2, PROF, 15), matVosgesFacade);
-        etage.geometry.attributes.uv.array.forEach((v, i, t) => { if (i % 2) t[i] = 0.31 + v * 0.69; });
-        etage.position.set(x, 5.2 + (haut - 5.2) / 2, PROF / 2);
-        parent.add(etage);
-      } else {
-        const corps = new THREE.Mesh(createTiledBoxGeo(large, haut, PROF, 15), matVosgesFacade);
-        corps.position.set(x, haut / 2, PROF / 2);
-        parent.add(corps);
-      }
-      const corniche = new THREE.Mesh(new THREE.BoxGeometry(large, 0.5, PROF + 0.7), matParisWhite);
-      corniche.position.set(x, haut + 0.1, PROF / 2);
-      // Haut toit d'ardoise propre à chaque pavillon
-      const toit = new THREE.Mesh(new THREE.CylinderGeometry(0.2, Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4), matVosgesSlate);
-      toit.scale.set(large, 7.6, PROF + 0.5);
-      toit.position.set(x, haut + 0.3 + 3.8, PROF / 2);
-      parent.add(corniche, toit);
-      [-1, 1].forEach((c) => {
-        const lucarne = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.6, 2.4), matParisWhite);
-        lucarne.position.set(x + c * large * 0.17, haut + 1.6, 1.7);
-        const fronton = new THREE.Mesh(new THREE.ConeGeometry(1.35, 0.9, 4).rotateY(Math.PI / 4), matVosgesSlate);
-        fronton.position.set(x + c * large * 0.17, haut + 3.3, 1.7);
-        parent.add(lucarne, fronton);
-      });
-      const souche = new THREE.Mesh(new THREE.BoxGeometry(1.1, 6.4, 2.6), matVosgesFacade);
-      souche.geometry.attributes.uv.array.fill(0.02);
-      souche.position.set(x + large / 2, haut + 3.2, PROF * 0.55);
-      parent.add(souche);
-    };
-    // Chaque côté se construit façade en z = 0, bâti vers +z ; [rotation, distance au centre, début, fin, nombre, pavillon central]
-    [
-      [0, 72.6, -72, 71, 9, true],
-      [Math.PI, 67.4, -71, 72, 9, true],
-      [Math.PI / 2, 69, -73, 55, 8, false],
-      [-Math.PI / 2, 71, -55, 73, 8, false],
-    ].forEach(([rot, dist, debut, fin, nombre, central]) => {
-      const cote = new THREE.Group();
-      cote.rotation.y = rot;
-      cote.position.set(Math.sin(rot) * dist, 0, Math.cos(rot) * dist);
-      const large = (fin - debut) / nombre;
-      for (let k = 0; k < nombre; k++) {
-        const milieu = central && k === (nombre - 1) / 2;
-        pavillon(cote, debut + large * (k + 0.5), large, milieu ? HAUT + 3.4 : HAUT, milieu);
-      }
-      vg.add(cote);
-    });
-    staticCityLandmarks.add(vg);
-  }
+  // Pavillons et galeries : monuments/place-vosges.js
   {
     const vg = new THREE.Group();
     vg.position.set(vosgesPos.x, 0, vosgesPos.z);
@@ -3123,7 +2842,6 @@ export function buildParisWorld(scene, osmAssets = null) {
   // Esplanade des Invalides & Hôtel National des Invalides (Dôme doré 107 m dans l'axe du Pont Alexandre-III)
   const invEsplanadeN = gpsToMeters(48.8622, 2.3134);
   const invEsplanadeS = gpsToMeters(48.8572, 2.3128);
-  const invPos = gpsToMeters(48.8550, 2.3125);
   const invMidX = (invEsplanadeN.x + invEsplanadeS.x) * 0.5;
   const invMidZ = (invEsplanadeN.z + invEsplanadeS.z) * 0.5;
   const invLen = Math.hypot(invEsplanadeS.x - invEsplanadeN.x, invEsplanadeS.z - invEsplanadeN.z);
@@ -3131,114 +2849,7 @@ export function buildParisWorld(scene, osmAssets = null) {
   if (!useOsmCity) {
     addFlatZone(32, invLen + 40, invMidX, invMidZ, matAvenueAsphalt, invRot, 0.03);
   }
-  const invGroup = new THREE.Group();
-  invGroup.position.set(invPos.x, 0, invPos.z);
-  invGroup.rotation.y = invRot;
-  const invCour = new THREE.Mesh(new THREE.BoxGeometry(220, 0.25, 210), matParkPath);
-  invCour.position.y = 0.08;
-  invCour.receiveShadow = true;
-  invGroup.add(invCour);
-  // Grande façade Nord classique de Libéral Bruant (196 m, avant-corps central à fronton cintré & lucarnes)
-  const invFacade = new THREE.Mesh(createTiledBoxGeo(196, 22, 24, 22), matMonumentFacade);
-  invFacade.position.set(0, 11, -78);
-  invFacade.castShadow = true;
-  invFacade.receiveShadow = true;
-  invGroup.add(invFacade);
-  addMonumentGableRoof(invGroup, 194, 6.2, 22, 0, 22, -78, matSlate, 'x');
-  // Avant-corps central triomphal (Louis XIV à cheval dans son tympan cintré face Nord -Z) & 2 pavillons d'angle Nord
-  const invEntry = new THREE.Mesh(new THREE.BoxGeometry(28, 25, 28), matParisWhite);
-  invEntry.position.set(0, 12.5, -79);
-  const invPortal = new THREE.Mesh(new THREE.BoxGeometry(9.5, 11.5, 1.4), matSlate);
-  invPortal.position.set(0, 5.75, -93.1);
-  const invArcShape = new THREE.Shape();
-  invArcShape.absarc(0, 0, 12.0, 0, Math.PI, false);
-  invArcShape.closePath();
-  const invEntryArc = new THREE.Mesh(new THREE.ExtrudeGeometry(invArcShape, { depth: 4.5, bevelEnabled: false }), matParisWhite);
-  invEntryArc.position.set(0, 24.5, -93.2);
-  const invRelief = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.8, 16), matGold);
-  invRelief.rotation.x = Math.PI * 0.5;
-  invRelief.position.set(0, 28.5, -93.4);
-  invGroup.add(invEntry, invPortal, invEntryArc, invRelief);
-  [-92, 92].forEach((px) => {
-    const pav = new THREE.Mesh(createTiledBoxGeo(22, 24, 28, 22), matMonumentFacade);
-    pav.position.set(px, 12, -78);
-    const pavR = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 15.5, 7.5, 4), matSlate);
-    pavR.rotation.y = Math.PI * 0.25;
-    pavR.position.set(px, 27.6, -78);
-    invGroup.add(pav, pavR);
-  });
-  [[-66, -18], [66, -18], [0, 32]].forEach(([ox, oz]) => {
-    const w = oz > 0 ? 148 : 22;
-    const d = oz > 0 ? 28 : 112;
-    const block = new THREE.Mesh(createTiledBoxGeo(w, 22, d, 22), matMonumentFacade);
-    block.position.set(ox, 11, oz);
-    invGroup.add(block);
-    addMonumentGableRoof(invGroup, w - 2, 5.5, d - 2, ox, 22, oz, matSlate, oz > 0 ? 'x' : 'z');
-  });
-  // Église du Dôme des Invalides (Jules Hardouin-Mansart, 107 m) : péristyle 2 étages, tambour à 24 colonnes & coupole à 12 côtes d'or !
-  const domeBase = new THREE.Mesh(createTiledBoxGeo(54, 28, 54, 22), matMonumentFacade);
-  domeBase.position.set(0, 14, 62);
-  const domeCornice = new THREE.Mesh(new THREE.BoxGeometry(56.5, 1.8, 56.5), matParisWhite);
-  domeCornice.position.set(0, 28.4, 62);
-  invGroup.add(domeBase, domeCornice);
-  // Péristyle classique Sud (+Z) à double rangée de colonnes & fronton triangulaire
-  for (let cx = -16; cx <= 16; cx += 4.0) {
-    const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 13, 8), matParisWhite);
-    c1.position.set(cx, 6.8, 90.5);
-    const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 12, 8), matParisWhite);
-    c2.position.set(cx, 20.5, 90.0);
-    invGroup.add(c1, c2);
-  }
-  addMonumentGableRoof(invGroup, 34, 6.2, 4.5, 0, 27.5, 89.5, matParisWhite, 'z');
-  // Tambour cylindrique majestueux entouré de 20 colonnes jumelées
-  const domeDrum = new THREE.Mesh(new THREE.CylinderGeometry(18.2, 19.6, 26, 24), matParisWhite);
-  domeDrum.position.set(0, 41, 62);
-  const drumAttic = new THREE.Mesh(new THREE.CylinderGeometry(17.4, 18.2, 7.0, 24), matParisWhite);
-  drumAttic.position.set(0, 56.5, 62);
-  invGroup.add(domeDrum, drumAttic);
-  for (let k = 0; k < 20; k++) {
-    const a = (k / 20) * Math.PI * 2;
-    const dc = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.68, 22, 7), matParisWhite);
-    dc.position.set(Math.cos(a) * 20.6, 40.5, 62 + Math.sin(a) * 20.6);
-    invGroup.add(dc);
-  }
-  // Coupole dorée à 12 côtes sculptées + lanternon à colonnettes + haute flèche obélisque & croix (107 m !)
-  const domeCupola = new THREE.Mesh(
-    new THREE.SphereGeometry(18.0, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
-    matGold
-  );
-  domeCupola.scale.set(1, 1.38, 1);
-  domeCupola.position.set(0, 59, 62);
-  invGroup.add(domeCupola);
-  for (let r = 0; r < 12; r++) {
-    const a = (r / 12) * Math.PI * 2;
-    const rib = new THREE.Mesh(new THREE.TorusGeometry(18.2, 0.48, 6, 16, Math.PI * 0.52), matGold);
-    rib.position.set(0, 59, 62);
-    rib.rotation.y = a;
-    rib.scale.set(1, 1.38, 1);
-    invGroup.add(rib);
-  }
-  const lantern = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.4, 10.5, 12), matGold);
-  lantern.position.set(0, 86.5, 62);
-  const domeSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 2.4, 17, 8), matGold);
-  domeSpire.position.set(0, 99.0, 62);
-  const crossH = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.45, 0.45), matGold);
-  crossH.position.set(0, 106.5, 62);
-  invGroup.add(lantern, domeSpire, crossH);
-  // Mise en lumière de nuit : pierre éclairée et dôme d'or, comme sur place
-  const matInvalidesOr = matGold.clone();
-  matInvalidesOr.emissive = new THREE.Color(0xffb648);
-  const invClones = new Map([[matGold, matInvalidesOr]]);
-  invGroup.traverse((o) => {
-    if (!o.isMesh) return;
-    if (!invClones.has(o.material) && (o.material === matParisWhite || o.material === matMonumentFacade)) {
-      const m = o.material.clone();
-      m.defines = { ...m.defines, EN_LUMIERE: '0.42' };
-      invClones.set(o.material, m);
-    }
-    o.material = invClones.get(o.material) || o.material;
-  });
-  staticCityLandmarks.add(invGroup);
+  // L'Hôtel et le Dôme : js/monuments/invalides.js (modèle Blender)
 
   /**
    * ==========================================================================
@@ -3711,52 +3322,7 @@ export function buildParisWorld(scene, osmAssets = null) {
   if (useOsmWater) {
     // En mode 100 % OSM, 100 % des îlots réels de l'Île de la Cité & de l'Île Saint-Louis (Palais de Justice,
     // Conciergerie, Tribunal de Commerce, Préfecture, Hôtel-Dieu, Place Dauphine, Île Saint-Louis) viennent d'OSM !
-    // On place uniquement la silhouette sculptée emblématique de la Sainte-Chapelle à sa position exacte OSM (REL 3344870) !
-    const scGroup = new THREE.Group();
-    scGroup.position.set(1.7, 0.04, 890.9);
-    // La Sainte-Chapelle haute fidélité (joyau gothique rayonnant : vitraux lumineux, 12 contreforts à pinacles, rose & flèche 75 m !)
-    scGroup.rotation.y = -0.5122;
-    const scBase = new THREE.Mesh(new THREE.BoxGeometry(36, 9, 13.0), matParisWhite);
-    scBase.position.y = 4.5;
-    const scGlass = new THREE.Mesh(createTiledBoxGeo(34.5, 22, 12.2, 16), matGothicStainedGlass);
-    scGlass.position.y = 19.5;
-    const scApse = new THREE.Mesh(new THREE.CylinderGeometry(6.0, 6.2, 30, 7), matGothicStainedGlass);
-    scApse.position.set(17.5, 15.0, 0);
-    const scApseCap = new THREE.Mesh(new THREE.ConeGeometry(6.6, 11.5, 7), matSlate);
-    scApseCap.position.set(17.5, 36.2, 0);
-    // 12 contreforts gothiques extérieurs coiffés de pinacles élancés
-    for (let bx = -14; bx <= 14; bx += 5.6) {
-      [-6.5, 6.5].forEach((bz) => {
-        const but = new THREE.Mesh(new THREE.BoxGeometry(1.1, 31.5, 1.6), matParisWhite);
-        but.position.set(bx, 15.75, bz);
-        const pin = new THREE.Mesh(new THREE.ConeGeometry(0.65, 5.2, 4), matParisWhite);
-        pin.position.set(bx, 34.0, bz);
-        scGroup.add(but, pin);
-      });
-    }
-    // Façade Ouest avec grande rose rayonnante & 2 tourelles d'escalier
-    const scWest = new THREE.Mesh(new THREE.BoxGeometry(2.6, 32, 13.6), matParisWhite);
-    scWest.position.set(-17.8, 16, 0);
-    const scRose = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.5, 16), matGothicStainedGlass);
-    scRose.rotation.z = Math.PI * 0.5;
-    scRose.position.set(-19.2, 23.5, 0);
-    [-6.8, 6.8].forEach((tz) => {
-      const tur = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 36, 8), matParisWhite);
-      tur.position.set(-18.2, 18, tz);
-      const tCap = new THREE.Mesh(new THREE.ConeGeometry(1.3, 6.2, 8), matSlate);
-      tCap.position.set(-18.2, 39, tz);
-      scGroup.add(tur, tCap);
-    });
-    // Haute toiture d'ardoise à pignon aigu + crête faîtière dorée + flèche gothique 75 m (plomb & or)
-    addMonumentGableRoof(scGroup, 36.5, 12.2, 13.4, 0, 30.5, 0, matSlate, 'x');
-    const scRidge = new THREE.Mesh(new THREE.BoxGeometry(36.0, 1.1, 0.45), matGold);
-    scRidge.position.set(0, 43.0, 0);
-    const scSpireBase = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.7, 9.5, 8), matSlate);
-    scSpireBase.position.set(4.0, 46.5, 0);
-    const scSpire = new THREE.Mesh(new THREE.ConeGeometry(2.0, 26.5, 8), matGold);
-    scSpire.position.set(4.0, 64.5, 0);
-    scGroup.add(scBase, scGlass, scApse, scApseCap, scWest, scRose, scRidge, scSpireBase, scSpire);
-    staticCityLandmarks.add(scGroup);
+    // La Sainte-Chapelle est modélisée à part : js/monuments/sainte-chapelle.js
 
     // La Conciergerie : les 4 célèbres tours médiévales le long du vrai Quai de l'Horloge OSM (Tour de l'Horloge + César + Argent + Bonbec !)
     [
@@ -4476,7 +4042,11 @@ export function buildParisWorld(scene, osmAssets = null) {
     if (isInsideLouvre(tx, tz, 4) || isInsideOrsay(tx, tz, 4)) return false;
     if (distanceToPolyline(tx, tz, SEINE_POINTS) < 82) return false;
     if (isNearBoulevard(tx, tz, -0.8)) return false;
-    if (Math.hypot(tx - invPos.x, tz - invPos.z) < 92) return false;
+    { // Emprise de l'Hôtel des Invalides, dans son axe
+      const [ix, iz] = [tx + 2375.3, tz - 931.6];
+      const v = -ix * 0.073 + iz * 0.9973;
+      if (Math.abs(ix * 0.9973 + iz * 0.073) < 141 && v > -236 && v < 36) return false;
+    }
     for (let i = 0; i < MONUMENTS.length; i++) {
       const m = MONUMENTS[i];
       if (m.status === 'detailed' || !m.exclusionRadius) continue;
@@ -4828,22 +4398,9 @@ export function buildParisWorld(scene, osmAssets = null) {
         break;
       }
 
-      case 'palais-royal': {
-        // Galeries : vrais bâtiments de la carte. Jardin : monuments/parcs.js. Ici, les Colonnes de Buren dans la cour d'Honneur
-        const buren = new THREE.Group();
-        buren.position.set(-580 + 549, 0, -22 + 156);
-        buren.rotation.y = -0.35;
-        for (let bx = -26; bx <= 26; bx += 5.8) {
-          for (let bz = -17; bz <= 17; bz += 5.7) {
-            const rings = 1 + ((Math.abs(Math.round(bx * 3 + bz * 5)) * 3) % 4);
-            for (let r = 0; r < rings; r++) {
-              addLODCyl(buren, 0.62, 0.62, 0.72, 8, bx, 0.5 + r * 0.72, bz, r % 2 === 0 ? matSlate : matParisWhite);
-            }
-          }
-        }
-        g.add(buren);
+      case 'palais-royal':
+        // Palais, colonnes de Buren et fontaines : monuments/palais-royal.js. Jardin : monuments/parcs.js
         break;
-      }
 
       case 'hotel-de-ville': {
         // Bâtiment modélisé en détail dans js/monuments/hotel-de-ville.js ; ici, les deux fontaines du parvis
@@ -4861,39 +4418,9 @@ export function buildParisWorld(scene, osmAssets = null) {
         break;
       }
 
-      case 'tour-saint-jacques': {
-        // Tour Saint-Jacques : square arboré + clocher gothique flamboyant (54 m) à hautes baies vitrées gothiques,
-        // contreforts étagés à pinacles & statue dorée de Saint-Jacques au sommet !
-        const sqLawn = new THREE.Mesh(new THREE.BoxGeometry(64, 0.22, 64), matParkLawn);
-        sqLawn.position.y = 0.11;
-        sqLawn.receiveShadow = true;
-        g.add(sqLawn);
-        const sqPath = new THREE.Mesh(new THREE.BoxGeometry(28, 0.28, 28), matParkPath);
-        sqPath.position.y = 0.16;
-        sqPath.receiveShadow = true;
-        g.add(sqPath);
-        // Fût carré principal gothique + cordons de pierre horizontaux aux 3 niveaux
-        addLODBox(g, 11.2, 52, 11.2, 0, 26, 0, matLimestone);
-        [14, 28, 41, 51.5].forEach((cy) => {
-          addLODBox(g, 12.6, 1.4, 12.6, 0, cy, 0, matParisWhite);
-        });
-        // Hautes lancettes gothiques vitrées lumineuses sur les 4 faces (2 registres superposés !)
-        [21, 35.5].forEach((ly) => {
-          addLODBox(g, 6.2, 10.5, 11.6, 0, ly, 0, matGothicStainedGlass);
-          addLODBox(g, 11.6, 10.5, 6.2, 0, ly, 0, matGothicStainedGlass);
-        });
-        // 4 contreforts d'angle gothiques étagés + pinacles ciselés
-        [[-5.6, -5.6], [5.6, -5.6], [-5.6, 5.6], [5.6, 5.6]].forEach(([bx, bz]) => {
-          addLODBox(g, 2.8, 53.5, 2.8, bx, 26.75, bz, matParisWhite);
-          addLODBox(g, 3.6, 18, 3.6, bx * 1.06, 9, bz * 1.06, matParisWhite);
-          addLODCyl(g, 0.2, 1.25, 5.6, 6, bx, 56.3, bz, matParisWhite);
-        });
-        // Couronnement ajouré flamboyant + tourelle d'angle NO (58 m) & statue dorée de Saint-Jacques
-        addLODBox(g, 12.8, 2.6, 12.8, 0, 53.2, 0, matParisWhite);
-        addLODCyl(g, 1.7, 2.2, 9.5, 8, -4.5, 55.8, -4.5, matParisWhite);
-        addLODCyl(g, 0.45, 0.65, 3.6, 8, -4.5, 62.2, -4.5, matGold);
+      case 'tour-saint-jacques':
+        // Tour : monuments/tour-saint-jacques.js. Square : monuments/parcs.js
         break;
-      }
 
       case 'institut-de-france': {
         // Institut de France (Le Vau, Quai de Conti face au Pont des Arts) : demi-lune baroque fenestrée,
@@ -5336,40 +4863,9 @@ export function buildParisWorld(scene, osmAssets = null) {
         break;
       }
 
-      case 'saint-germain-des-pres': {
-        // Abbaye de Saint-Germain-des-Prés : clocher-porche roman XIe s. + haute flèche ardoise (55 m)
-        // + nef gothique à vitraux lumineux & contreforts !
-        g.rotation.y = 0.14;
-        const sgParvis = new THREE.Mesh(new THREE.BoxGeometry(74, 0.3, 46), matParkPath);
-        sgParvis.position.set(2, 0.12, 0);
-        sgParvis.receiveShadow = true;
-        g.add(sgParvis);
-        // Nef principale, vitraux gothiques latéraux, contreforts & toit à double pente
-        addLODBox(g, 52, 21, 21, 6, 10.5, 0, matMonumentFacade);
-        addLODBox(g, 42, 8.5, 21.5, 6, 13.5, 0, matGothicStainedGlass);
-        for (let bx = -14; bx <= 26; bx += 8) {
-          addLODBox(g, 1.8, 19.5, 24.4, bx, 9.75, 0, matParisWhite);
-        }
-        addMonumentGableRoof(g, 52.4, 8.8, 21.6, 6, 21, 0, matSlate, 'x');
-        // Transept & abside orientale
-        addLODBox(g, 14, 22, 34, 8, 11, 0, matMonumentFacade);
-        addMonumentGableRoof(g, 14.4, 7.5, 34.4, 8, 22, 0, matSlate, 'z');
-        addLODCyl(g, 9.5, 9.8, 20, 12, 32, 10, 0, matMonumentFacade);
-        const sgApseCap = new THREE.Mesh(new THREE.ConeGeometry(9.8, 7.5, 12), matSlate);
-        sgApseCap.position.set(32, 23.8, 0);
-        g.add(sgApseCap);
-        // Puissant clocher-porche carré roman (Ouest) avec baies géminées + haute flèche octogonale ardoise culminant à 55 m !
-        addLODBox(g, 11.5, 34, 11.5, -24, 17, 0, matParisWhite);
-        addLODBox(g, 12.4, 1.6, 12.4, -24, 22.0, 0, matLimestone);
-        addLODBox(g, 12.6, 2.2, 12.6, -24, 34.2, 0, matLimestone);
-        addLODBox(g, 5.2, 6.0, 11.9, -24, 28.0, 0, matSlate);
-        addLODBox(g, 11.9, 6.0, 5.2, -24, 28.0, 0, matSlate);
-        const sgSpire = new THREE.Mesh(new THREE.ConeGeometry(5.2, 20.5, 8), matSlate);
-        sgSpire.position.set(-24, 45.2, 0);
-        g.add(sgSpire);
-        addLODCyl(g, 0.16, 0.35, 3.2, 6, -24, 56.5, 0, matGold);
+      case 'saint-germain-des-pres':
+        // Église : monuments/saint-germain-des-pres.js. Squares : monuments/parcs.js
         break;
-      }
 
       case 'bnf-mitterrand': {
         // BnF François-Mitterrand (Dominique Perrault) : esplanade de bois, jardin-forêt encaissé & 4 Tours-Livres (79 m)
@@ -6675,7 +6171,6 @@ export function buildParisWorld(scene, osmAssets = null) {
     waterMat.uniforms.uSkyHorizon.value.copy(dayHoriz).lerp(nightHoriz, nightFactor);
     waterMat.uniforms.uSkyZenith.value.copy(dayZen).lerp(nightZen, nightFactor);
 
-    matInvalidesOr.emissiveIntensity = THREE.MathUtils.smoothstep(nightFactor, 0.6, 0.95) * 0.62;
     matBoatCabin.emissiveIntensity = 0.18 + nightFactor * 1.85;
     matBoatSearchlight.emissiveIntensity = 0.35 + nightFactor * 2.6;
     matGothicStainedGlass.emissiveIntensity = 0.24 + nightFactor * 1.35;

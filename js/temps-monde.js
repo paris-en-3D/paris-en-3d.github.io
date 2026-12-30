@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { getParisElevation, distanceToPolyline } from './paris-data.js';
-import { TRACES } from './temps-traces.js?v=20261229n';
+import { TRACES } from './temps-traces.js?v=20261230i';
 import {
   arbres, carteSeine, champs, chemins, dansDisques, dansPoly, Filtre, ilots, lisEpoques, maisons, matieresVieillies, polygone, presSeine, solPeint, vieillis,
-} from './temps-ville.js?v=20261229n';
-import { Atelier, bateau, lePont, maisonsDePont, matieres, paris1420, paris1789, paris1889, PONTS_1420, PONTS_1789 } from './temps-lieux.js?v=20261229n';
+} from './temps-ville.js?v=20261230i';
+import { Atelier, bateau, lePont, maisonsDePont, matieres, paris1420, paris1789, paris1889, PONTS_1420, PONTS_1789 } from './temps-lieux.js?v=20261230i';
 import { installLampLight } from './nuit.js';
 
 /**
@@ -24,7 +24,7 @@ const PONTS = [
 
 const RACINES = ['SaintEustacheRoot', 'TourEiffelMonument', 'ArcDeTriompheMonument', 'PalaisGarnier_Root', 'Monument_NotreDame', 'Monument_SacreCoeur_Montmartre', 'PantheonMonument', 'MuseeDuLouvreMonument', 'GrandPalaisMonument', 'CentrePompidouHD',
   'MuseeOrsayRoot', 'FondationLVMonument', 'FLV_Site', 'LaDefenseMonument', 'SaintSulpiceMonument', 'AvenueChampsElyseesCompletes', 'SeineBridgesAndQuaysGroup', 'SeineArches', 'PontAlexandreIII_HD', 'PontNeuf_HD', 'PontConcordeHD', 'PontRoyal_HD',
-  'PetitPalaisGroup', 'HotelDeVilleBHV', 'GrandeMosquee', 'ParcMonceau', 'GrandsParcs', 'Banlieue', 'BoisReperes', 'MoulinRouge_HD', 'GaleriesLafayetteHDGroup', 'SeineLandmarksGroup', 'SeineAtmosphereGroup', 'VieParisienne', 'FacadesRelief', 'GrandMonumentBeacons3D'];
+  'PetitPalaisGroup', 'HotelDeVilleBHV', 'GrandeMosquee', 'ParcMonceau', 'GrandsParcs', 'Banlieue', 'BoisReperes', 'MoulinRouge_HD', 'GaleriesLafayetteHDGroup', 'SeineLandmarksGroup', 'SeineAtmosphereGroup', 'VieParisienne', 'FacadesRelief', 'GrandMonumentBeacons3D', 'InvalidesMonument', 'TourSaintJacquesMonument', 'SaintGermainMonument', 'PalaisRoyalMonument', 'PlaceVosgesMonument', 'PortArsenal', 'Gares'];
 
 const lgLouvre = (x, z) => {
   const [dx, dz] = [x + 599, z - 294];
@@ -45,8 +45,8 @@ const INDUSTRIE = (x, z) => Math.hypot(x + 2345, z + 318) < 145;
 /** Ce qui existe à chaque époque. garde : racine -> enfants gardés (null : tous) et filtre éventuel. */
 const REGLES = {
   1420: {
-    garde: { Monument_NotreDame: { enfants: ['NotreDame_Exterior', 'NotreDame_Interior'] }, SeineLandmarksGroup: { enfants: ['SeineLandmark_Conciergerie'] } },
-    statique: (x, z) => dansDisques([[2, 891, 26], [-841, 1045, 42]], x, z),
+    garde: { Monument_NotreDame: { enfants: ['NotreDame_Exterior', 'NotreDame_Interior'] }, SeineLandmarksGroup: { enfants: ['SeineLandmark_Conciergerie'] }, SaintGermainMonument: {} },
+    statique: (x, z) => dansDisques([[2, 891, 26]], x, z),
     voirie: null,
     voitures: { types: ['charrette', 'cavalier'], passant: 'moyenage', voitures: 0.16, foule: 1.15 },
     lampes: 0,
@@ -56,10 +56,10 @@ const REGLES = {
       Monument_NotreDame: { enfants: ['NotreDame_Exterior', 'NotreDame_Interior'] }, SaintEustacheRoot: { enfants: ['SaintEustacheExterior', 'SaintEustacheInterior'] },
       PantheonMonument: { enfants: ['PantheonExterior', 'PantheonInterior'] }, SaintSulpiceMonument: {},
       MuseeDuLouvreMonument: { enfants: ['LouvreExterior'], filtre: (x, z) => { const [a, b] = lgLouvre(x, z); return a > 58 || b > 120 || (a < -396 && (b < -100 || b > 115)); } },
-      PontNeuf_HD: {}, PontRoyal_HD: {}, SeineLandmarksGroup: { enfants: ['SeineLandmark_Conciergerie', 'SeineLandmark_InstitutDeFrance'] }, SeineArches: { ponts: true }, GrandsParcs: {},
+      PontNeuf_HD: {}, PontRoyal_HD: {}, SeineLandmarksGroup: { enfants: ['SeineLandmark_Conciergerie', 'SeineLandmark_InstitutDeFrance'] }, SeineArches: { ponts: true }, GrandsParcs: {}, InvalidesMonument: {}, TourSaintJacquesMonument: {}, SaintGermainMonument: {}, PlaceVosgesMonument: {}, PalaisRoyalMonument: { enfants: ['PalaisRoyalPalais', 'PalaisRoyalCours'] },
     },
     parcs: ['tuileries', 'luxembourg', 'plantes', 'palaisroyal', 'vosges'],
-    statique: (x, z) => dansDisques([[2, 891, 26], [-841, 1045, 42], [-2377, 934, 270], [-578, 1778, 110], [-549, -156, 125], [1500, 867, 85], [285, 600, 12], [-112, 44, 42], [-110, 1646, 62], [-622, 3002, 46], [-204, 715, 48], [3716, 1668, 130], [1843, -2313, 34], [-2077, -778, 60], [-278, -256, 12]], x, z)
+    statique: (x, z) => dansDisques([[2, 891, 26], [-2377, 934, 270], [-578, 1778, 110], [1503, 865, 12], [-112, 44, 42], [-110, 1646, 62], [-622, 3002, 46], [-204, 715, 48], [3716, 1668, 130], [1843, -2313, 34], [-2077, -778, 60], [-278, -256, 12]], x, z)
       || (Math.hypot(x + 922, z - 3236) < 62 && Math.hypot(x + 922, z - 3236) > 14),
     voirie: 0x9b8f7c,
     voitures: { types: ['carrosse', 'charrette', 'cavalier'], passant: 'xviii', voitures: 0.42, foule: 1.1 },
@@ -70,9 +70,9 @@ const REGLES = {
       Monument_NotreDame: {}, SaintEustacheRoot: { enfants: ['SaintEustacheExterior', 'SaintEustacheInterior'] }, PantheonMonument: {}, SaintSulpiceMonument: {},
       TourEiffelMonument: { sans: ['EiffelJardins'] }, ArcDeTriompheMonument: { enfants: ['ArcDeTriompheArchitecture'] }, PalaisGarnier_Root: { enfants: ['Garnier_Exterior', 'Garnier_Interior'] },
       MuseeDuLouvreMonument: { enfants: ['LouvreExterior', 'LouvreEnvironment'], filtre: (x, z) => { const [a, b] = lgLouvre(x, z); return !(a > -150 && a < 5 && Math.abs(b) < 56); } },
-      PontNeuf_HD: {}, PontRoyal_HD: {}, PontConcordeHD: {}, SeineLandmarksGroup: {}, SeineArches: { ponts: true }, HotelDeVilleBHV: {}, MoulinRouge_HD: {}, GrandsParcs: {}, ParcMonceau: {},
+      PontNeuf_HD: {}, PontRoyal_HD: {}, PontConcordeHD: {}, SeineLandmarksGroup: {}, SeineArches: { ponts: true }, PortArsenal: { enfants: ['ArsenalPort'] }, Gares: { enfants: ['GaresVoies', 'Gare_nord', 'Gare_est', 'Gare_lazare', 'Gare_austerlitz'] }, HotelDeVilleBHV: {}, MoulinRouge_HD: {}, GrandsParcs: {}, ParcMonceau: {}, InvalidesMonument: {}, TourSaintJacquesMonument: {}, SaintGermainMonument: {}, PlaceVosgesMonument: {}, PalaisRoyalMonument: { enfants: ['PalaisRoyalPalais', 'PalaisRoyalCours'] },
     },
-    parcs: ['tuileries', 'luxembourg', 'plantes', 'palaisroyal', 'vosges', 'buttes', 'montsouris', 'batignolles', 'perelachaise', 'montmartre', 'montparnasse', 'invalides', 'champselysees', 'ranelagh', 'boulogne', 'vincennes'],
+    parcs: ['tuileries', 'luxembourg', 'plantes', 'palaisroyal', 'vosges', 'buttes', 'montsouris', 'batignolles', 'perelachaise', 'montmartre', 'montparnasse', 'invalides', 'saintjacques', 'saintgermain', 'champselysees', 'ranelagh', 'boulogne', 'vincennes'],
     monde: ['PlaceConcordeHD', 'OrangerieJeuDePaume'],
     statique: (x, z) => !dansDisques([[-4049, 188, 330], [-1690, 2368, 170], [2253, 3314, 260], [1865, 1212, 100], [849, 1590, 90], [-4886, 1212, 150], [3189, -3469, 560], [544, 320, 100], [-7966, -3225, 1500], [-2163, -252, 110], [-2400, -306, 160], [739, 2380, 70], [-951, -1156, 60], [-1351, 387, 110], [-139, -2591, 150]], x, z) && !EXPO(x, z),
     voirie: 0xb0a898,
@@ -97,7 +97,7 @@ export function creeMonde({ scene, parisWorld, assets, parcs, cityLife, nuit, pe
 
   async function prepare() {
     if (epoques) return;
-    const r = await fetch('./data/paris-epoques.bin?v=20261229n');
+    const r = await fetch('./data/paris-epoques.bin?v=20261230i');
     if (!r.ok) throw new Error(`paris-epoques.bin ${r.status}`);
     epoques = lisEpoques(await r.arrayBuffer());
     if (epoques.annees.length !== osmBldg.group.userData.immeubles.n) throw new Error('paris-epoques.bin ne correspond pas aux immeubles');

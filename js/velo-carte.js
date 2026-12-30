@@ -12,18 +12,17 @@ const ZOOM_MIN = 0.05; // pixels par mètre
 const ZOOM_MAX = 2.4;
 const CELL = 120;
 const TAILLE = { petite: 230, grande: 560 };
-const PREF = 'paris3d-velo-carte';
 
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export function createMiniCarte({ canvas, terrain, network, lieux, onChoix }) {
+export function createMiniCarte({ canvas, terrain, network, lieux, onChoix, PREF = 'paris3d-velo-carte', depart = 0.62 }) {
   const ctx = canvas.getContext('2d');
   const fond = document.createElement('canvas');
   const fctx = fond.getContext('2d');
-  const etat = { zoom: 0.62, vise: 0.62, grande: false, nord: false, cote: 0, dpr: 1 };
+  const etat = { zoom: depart, vise: depart, grande: false, nord: false, cote: 0, dpr: 1 };
   try {
     const p = JSON.parse(localStorage.getItem(PREF) || 'null');
-    if (p) Object.assign(etat, { zoom: borne(Number(p.zoom) || 0.62, ZOOM_MIN, ZOOM_MAX), nord: Boolean(p.nord) });
+    if (p) Object.assign(etat, { zoom: borne(Number(p.zoom) || depart, ZOOM_MIN, ZOOM_MAX), nord: Boolean(p.nord) });
     etat.vise = etat.zoom;
   } catch {
     // Réglage illisible : valeurs par défaut

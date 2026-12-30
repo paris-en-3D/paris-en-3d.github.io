@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getParisElevation } from './paris-data.js';
 import { installLampLight } from './nuit.js';
-import { ATTELAGES, passantAncien } from './attelages.js?v=20261229n';
+import { ATTELAGES, passantAncien } from './attelages.js?v=20261230i';
 
 /**
  * ============================================================================
@@ -37,6 +37,11 @@ function parse(buffer) {
   if (magic !== MAGIC) throw new Error('Format paris-circulation.bin invalide');
   const view = new DataView(buffer);
   let o = 24;
+  const sousLesVoies = (p) => {
+    const k = (p.length >> 2) * 2;
+    const u = (p[k] - 2323) * 0.828 + (p[k + 1] - 2343) * -0.561;
+    return u > 4 && u < 169 && Math.abs((p[k] - 2323) * 0.561 + (p[k + 1] - 2343) * 0.828) < 14;
+  };
   function network(edgeCount, nodeCount, directed) {
     const edges = [];
     const out = Array.from({ length: nodeCount }, () => []);
@@ -67,6 +72,7 @@ function parse(buffer) {
       const e = { id: edges.length, a, b, pts, at, len: at[n - 1], heights, kind: flags & 7, oneway: Boolean(flags & 8), flags, left, right };
       // Au-dessus de l'eau sans tablier dessous (relevé par scripts/carte-ville/10b_ponts_pietons.py) : ni passant ni voiture
       e.eau = directed ? Boolean(heights) && plusHaut < -1 : Boolean(flags & 32) || (Boolean(heights) && plusHaut < 0.5);
+      if (sousLesVoies(pts)) e.eau = true; // la rue de Rambouillet passe sous les voies de la gare de Lyon
       // Chemin tracé dans la chaussée (relevé par 10c_trottoirs_pietons.py) : les passants prennent le trottoir
       e.interdit = e.eau || (!directed && (Boolean(flags & 64) || (!heights && barre(pts))));
       edges.push(e);
@@ -836,7 +842,7 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
     try {
       const quais = scene.getObjectByName('ParisOsmQuayWalls');
       if (quais) ouvreQuais(quais);
-      const res = await fetch('./data/paris-circulation.bin?v=20261229n');
+      const res = await fetch('./data/paris-circulation.bin?v=20261230i');
       if (!res.ok) return;
       net = parse(await res.arrayBuffer());
       build();

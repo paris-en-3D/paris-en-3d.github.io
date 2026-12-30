@@ -1,5 +1,6 @@
 import { initI18n, getLang, getMonumentText } from './i18n.js';
 import { getPracticalInfo, RELU_LE } from './practical-info.js';
+import { getConseils, tc } from './conseils.js?v=20261230i';
 import * as P from './sejour-plan.js';
 import { anecdote } from './anecdotes.js';
 import { ts, soiree, dateLongue, dateSimple, heure, euros, nbJours } from './sejour-textes.js';
@@ -20,6 +21,20 @@ const lien = (classe, href, texte) => {
   return a;
 };
 const images = [];
+
+/** Conseils repliés à l'écran, ouverts à l'impression. */
+function conseils(id) {
+  const c = getConseils(id);
+  if (!c) return null;
+  const ligne = (ico, cle, texte) => el('p', '', `${ico} `, el('b', '', `${tc(cle)}${getLang() === 'en' ? ': ' : ' : '}`), texte);
+  return el('details', 'conseils', el('summary', '', tc('titre')),
+    ligne('🌅', 'm', c.moment),
+    ligne('📷', 'f', c.photo),
+    ligne('☔', 'p', c.pluie),
+    ligne('♿', 'x', `${c.niveauTexte}. ${c.acces}`),
+    el('p', 'gris', c.source));
+}
+window.addEventListener('beforeprint', () => document.querySelectorAll('.conseils').forEach((d) => (d.open = true)));
 
 function etape(e, iso) {
   const m = getMonumentText(P.parId.get(e.id));
@@ -46,6 +61,7 @@ function etape(e, iso) {
       info && el('p', '', `🎟️ ${info.price}`),
       info && el('p', '', `🚇 ${info.metro.station} (${info.metro.lines.join(', ')})`),
       el('p', 'savoir', el('b', '', `${ts('savoir')} : `), anecdote(e.id)),
+      conseils(e.id),
       info?.ticketUrl && lien('bouton', info.ticketUrl, ts('officiel'))));
 }
 

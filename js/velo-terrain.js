@@ -20,24 +20,6 @@ const MONUMENTS_MURS = [
   [565.6, 856.6, 548.1, 849.9, 549.6, 844.9, 540.0, 841.3, 507.4, 829.4, 504.5, 834.6, 493.9, 830.2, 489.7, 828.9, 489.2, 829.7, 487.8, 828.1, 492.1, 815.7, 495.1, 816.0, 500.4, 802.7, 504.2, 791.2, 498.6, 789.4, 504.5, 777.3, 503.3, 776.2, 510.9, 757.9, 511.5, 753.9, 512.4, 753.9, 513.0, 749.9, 513.9, 749.9, 514.9, 744.3, 516.2, 744.2, 519.3, 732.2, 519.7, 731.0, 524.7, 732.9, 532.7, 712.3, 533.6, 708.2, 531.4, 706.5, 537.1, 693.8, 570.1, 707.4, 595.5, 716.2, 596.2, 715.4, 612.9, 721.3, 613.4, 722.3, 602.3, 751.8, 605.7, 753.1, 605.8, 754.4, 584.4, 810.3, 579.6, 826.7, 578.5, 827.8, 575.5, 826.3, 568.8, 847.8, 567.1, 848.8, 566.0, 851.9, 567.1, 852.3],
 ];
 
-/** Pavillons de la place des Vosges, comme dans paris-world.js (passages du Roi et de la Reine ouverts). */
-function mursVosges() {
-  const murs = [];
-  const c = Math.cos(-0.23);
-  const s = Math.sin(-0.23);
-  const monde = (x, z) => [1504 + x * c + z * s, 863 - x * s + z * c];
-  [[0, 72.6, -72, 71, true], [Math.PI, 67.4, -71, 72, true], [Math.PI / 2, 69, -73, 55, false], [-Math.PI / 2, 71, -55, 73, false]].forEach(([rot, dist, debut, fin, passage]) => {
-    const cr = Math.cos(rot);
-    const sr = Math.sin(rot);
-    const milieu = (debut + fin) / 2;
-    const parts = passage ? [[debut, milieu - 3.3], [milieu + 3.3, fin]] : [[debut, fin]];
-    parts.forEach(([a, b]) => {
-      murs.push([[a, 0], [b, 0], [b, 13.5], [a, 13.5]].flatMap(([x, z]) => monde(x * cr + (z + dist) * sr, -x * sr + (z + dist) * cr)));
-    });
-  });
-  return murs;
-}
-
 /** Lit les contours d'un fichier : tableau de { r: [anneaux], b: [x0, z0, x1, z1] } rangé par cases. */
 function range(polygones) {
   const cases = new Map();
@@ -104,7 +86,7 @@ function dansPolygone(p, x, z) {
 }
 
 export function createTerrain({ buildingsBuf, waterBuf }) {
-  const immeubles = range([...lit(buildingsBuf, 8, false), ...[...MONUMENTS_MURS, ...mursVosges()].map((r) => polygone([Float32Array.from(r)]))]);
+  const immeubles = range([...lit(buildingsBuf, 8, false), ...MONUMENTS_MURS.map((r) => polygone([Float32Array.from(r)]))]);
   const eaux = waterBuf ? lit(waterBuf, 12, true) : [];
   const caseEaux = range(eaux);
   const grilles = [];
@@ -112,7 +94,7 @@ export function createTerrain({ buildingsBuf, waterBuf }) {
   let passe = 0;
 
   // Grands bâtiments absents du fichier des immeubles, relevés par scripts/carte-ville/19_murs_velo.py
-  fetch('./data/velo-murs.json?v=20261229n').then((res) => (res.ok ? res.json() : null)).then((d) => {
+  fetch('./data/velo-murs.json?v=20261230i').then((res) => (res.ok ? res.json() : null)).then((d) => {
     if (!d?.murs) return;
     for (const [cle, l] of range(d.murs.map((r) => polygone([Float32Array.from(r, (v) => v / 10)])))) {
       if (immeubles.has(cle)) immeubles.get(cle).push(...l);
