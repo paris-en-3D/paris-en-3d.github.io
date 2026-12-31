@@ -1316,7 +1316,7 @@ export async function fetchParisOsmAssets() {
     fetch('./data/paris-osm-streets.bin'),
     fetch('./data/paris-osm-water.bin').catch(() => null),
     fetch('./data/paris-voirie.bin?v=20261229g').catch(() => null),
-    fetch('./data/paris-lampes.bin?v=20261230i').catch(() => null),
+    fetch('./data/paris-lampes.bin?v=20261231a').catch(() => null),
     fetch('./data/paris-facades.bin').catch(() => null),
   ]);
   if (!bldgRes.ok || !stRes.ok) {

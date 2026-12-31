@@ -27,7 +27,7 @@ import { buildSaintSulpiceMonument } from './monuments/saint-sulpice.js';
 import { buildChampsElyseesAxe } from './monuments/champs-elysees.js';
 import { buildSeineBridgesAndQuays } from './monuments/seine-bridges.js';
 import { reglerLumieres } from './lumieres-seine.js';
-import { buildSeineArches } from './monuments/seine-arches.js?v=20261230i';
+import { buildSeineArches } from './monuments/seine-arches.js?v=20261231a';
 import { buildPontAlexandreIII } from './monuments/pont-alexandre-iii.js';
 import { buildPontNeufHD } from './monuments/pont-neuf-hd.js';
 import { buildPontConcordeHD } from './monuments/pont-concorde-hd.js';
@@ -45,25 +45,26 @@ import { buildSeineLandmarks } from './monuments/seine-landmarks.js';
 import { buildSeineAtmosphere } from './monuments/seine-atmosphere.js';
 import { createLightingSystem } from './lighting.js';
 import { createCameraController } from './controls.js';
-import { createTourSystem } from './tour.js?v=20261230i';
-import { createPhotoViewpoint } from './vue-photo.js?v=20261230i';
+import { createTourSystem } from './tour.js?v=20261231a';
+import { createPhotoViewpoint } from './vue-photo.js?v=20261231a';
 import { createLivingWorld } from './life.js';
 import { createPerfManager } from './perf-manager.js';
+import { createFluidite } from './fluide.js';
 import { createNightEffects, installLampLight, lampUniforms } from './nuit.js';
-import { createCityLife } from './circulation.js?v=20261230i';
+import { createCityLife } from './circulation.js?v=20261231a';
 import { createStreetLife } from './facades.js';
-import { createPhotoMode, createScenePicker } from './photo.js?v=20261230i';
+import { createPhotoMode, createScenePicker } from './photo.js?v=20261231a';
 import { tablierA } from './ponts-profil.js';
 import { createDiscoveryGame } from './jeu.js';
-import { createPasseport } from './passeport.js?v=20261230i';
-import { createTimeTravel } from './temps.js?v=20261230i';
-import { createBikeMode } from './velo.js?v=20261230i';
-import { createDroneMode } from './drone.js?v=20261230i';
+import { createPasseport } from './passeport.js?v=20261231a';
+import { createTimeTravel } from './temps.js?v=20261231a';
+import { createBikeMode } from './velo.js?v=20261231a';
+import { createDroneMode } from './drone.js?v=20261231a';
 import { createWeather } from './meteo.js';
 import { createCitySounds } from './sons.js';
 import { createAmbiancePanel } from './ambiance.js';
 import { createOpeningFilm } from './film-ouverture.js';
-import { createItineraryPlanner } from './itinerary-planner.js?v=20261230i';
+import { createItineraryPlanner } from './itinerary-planner.js?v=20261231a';
 import { createMetroLayer } from './metro-layer.js';
 import { createSeineCruise } from './seine-cruise.js?v=20261229e';
 import { initI18n, setLang, getLang, isEn, onLangChange, t, getMonumentText } from './i18n.js';
@@ -886,7 +887,8 @@ async function initApp() {
     }
   }
 
-  function selectMonument(id, { immediate = false, from3DClick = false, keepItinerary = false } = {}) {
+  let fluidite = null; // prépare la destination pour que l'image ne se fige pas
+  function selectMonument(id, { immediate = false, from3DClick = false, keepItinerary = false, surPlace = false } = {}) {
     vuePhoto?.quitte();
     // Arrête systématiquement la croisière Seine avant toute navigation vers un monument
     if (seineCruise?.isActive?.()) {
@@ -951,11 +953,15 @@ async function initApp() {
       pois: detail ? detail.pois : [],
     });
 
+    // Déjà sur place (arrivée en drone) : la fiche change, la vue ne bouge pas
+    if (surPlace) return;
+
     if (immediate) {
       camera.position.copy(mon.defaultCameraPos);
       controller.orbit.target.copy(mon.defaultTarget);
       controller.orbit.update();
     } else {
+      fluidite?.vers(mon.pos.x, mon.pos.z);
       const dist = camera.position.distanceTo(mon.defaultCameraPos);
       if (isDiscovery && (from3DClick || dist < 520)) {
         controller.flyTo(mon.defaultCameraPos, mon.defaultTarget, { duration: dist < 260 ? 1.25 : 1.7 });
@@ -1302,7 +1308,26 @@ async function initApp() {
 
   const velo = createBikeMode({ scene, camera, controller, canvas: ui.canvas, cityLife, lighting, sons, assets: osmAssets, onStart: enterFullScene, onEnd: leaveFullScene });
 
-  const drone = createDroneMode({ scene, camera, controller, canvas: ui.canvas, cityLife, lighting, meteo, sons, photo, onSyncSunUI: syncSun, prendTerrain: velo.prendTerrain, onStart: enterFullScene, onEnd: leaveFullScene });
+  /** La visite guidée suit le drone : on affiche le monument où il s'est arrêté. */
+  function arriveeDrone() {
+    leaveFullScene();
+    const vise = controller.orbit.target;
+    let proche = null;
+    let ecart = Infinity;
+    for (const m of MONUMENTS) {
+      const d = Math.min(Math.hypot(m.pos.x - camera.position.x, m.pos.z - camera.position.z), Math.hypot(m.pos.x - vise.x, m.pos.z - vise.z));
+      if (d < ecart) { ecart = d; proche = m; }
+    }
+    if (!proche || proche.id === activeMonumentId) return;
+    const ouvert = !ui.sidebar.classList.contains('collapsed');
+    selectMonument(proche.id, { surPlace: true });
+    // Rien à visiter tout près : le panneau se referme
+    if (!ouvert || ecart > 350) {
+      ui.sidebar.classList.add('collapsed');
+      ui.btnToggleSidebar.setAttribute('aria-expanded', 'false');
+    }
+  }
+  const drone = createDroneMode({ scene, camera, controller, canvas: ui.canvas, cityLife, lighting, meteo, sons, photo, onSyncSunUI: syncSun, prendTerrain: velo.prendTerrain, onStart: enterFullScene, onEnd: arriveeDrone });
 
   const temps = createTimeTravel({ scene, camera, controller, canvas: ui.canvas, lighting, parisWorld, assets: osmAssets, parcs, cityLife, nuit, perf: perfManager, onSyncSunUI: syncSun, onStart: enterFullScene, onEnd: leaveFullScene });
 
@@ -1338,12 +1363,15 @@ async function initApp() {
   });
 
   // --- BOUCLE D'ANIMATION PRINCIPALE ---
+  fluidite = createFluidite({ renderer, scene, camera });
+  scene.userData.fluidite = fluidite;
   const clock = new THREE.Clock();
   let lastZoneCheck = 0;
 
   setLoading(96, 'Rendu initial de Paris 3D…');
   lighting.syncToCamera(camera.position);
   perfManager.beforeRender(0.016);
+  fluidite.update(0);
   renderer.render(scene, camera);
   perfManager.afterRender(0.016);
   setLoading(100, 'Bienvenue dans Paris 3D !');
@@ -1442,6 +1470,7 @@ async function initApp() {
     cityLife.update(dt, nf);
     reglerLumieres(nf, seineCruise.getBoatPosition(), seineCruise.state.smoothedHeadingYaw || 0, temps.eclat);
     nuit.beforeRender(dt, nf);
+    fluidite.update(dt);
     if (!photo.render(nf)) renderer.render(scene, camera);
     perfManager.afterRender(dt);
     nuit.afterRender(nf);
@@ -1485,6 +1514,7 @@ async function initApp() {
     jeu,
     velo,
     drone,
+    fluidite,
     passeport,
     temps,
     pick,

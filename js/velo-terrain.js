@@ -94,7 +94,7 @@ export function createTerrain({ buildingsBuf, waterBuf }) {
   let passe = 0;
 
   // Grands bâtiments absents du fichier des immeubles, relevés par scripts/carte-ville/19_murs_velo.py
-  fetch('./data/velo-murs.json?v=20261230i').then((res) => (res.ok ? res.json() : null)).then((d) => {
+  fetch('./data/velo-murs.json?v=20261231a').then((res) => (res.ok ? res.json() : null)).then((d) => {
     if (!d?.murs) return;
     for (const [cle, l] of range(d.murs.map((r) => polygone([Float32Array.from(r, (v) => v / 10)])))) {
       if (immeubles.has(cle)) immeubles.get(cle).push(...l);

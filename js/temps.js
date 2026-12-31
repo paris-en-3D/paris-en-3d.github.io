@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { isEn, onLangChange } from './i18n.js';
 import { getParisElevation } from './paris-data.js';
-import { EPOQUES, TX } from './temps-textes.js?v=20261230i';
+import { EPOQUES, TX } from './temps-textes.js?v=20261231a';
 
 /**
  * ============================================================================
@@ -58,7 +58,7 @@ export function createTimeTravel({ scene, camera, controller, canvas, lighting, 
     await pause(60); // laisse l'écran s'afficher avant le calcul
     try {
       if (!monde) {
-        const { creeMonde } = await import('./temps-monde.js?v=20261230i');
+        const { creeMonde } = await import('./temps-monde.js?v=20261231a');
         monde = creeMonde({ scene, parisWorld, assets, parcs, cityLife, nuit, perf });
       }
       await monde.prepare();

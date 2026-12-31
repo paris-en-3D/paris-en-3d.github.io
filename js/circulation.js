@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getParisElevation } from './paris-data.js';
 import { installLampLight } from './nuit.js';
-import { ATTELAGES, passantAncien } from './attelages.js?v=20261230i';
+import { ATTELAGES, passantAncien } from './attelages.js?v=20261231a';
 
 /**
  * ============================================================================
@@ -842,7 +842,7 @@ export function createCityLife({ scene, camera, perf, lighting, meteo, onReady }
     try {
       const quais = scene.getObjectByName('ParisOsmQuayWalls');
       if (quais) ouvreQuais(quais);
-      const res = await fetch('./data/paris-circulation.bin?v=20261230i');
+      const res = await fetch('./data/paris-circulation.bin?v=20261231a');
       if (!res.ok) return;
       net = parse(await res.arrayBuffer());
       build();

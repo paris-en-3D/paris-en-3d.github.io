@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { creeModeleBlender } from './notre-dame-hd.js?v=20261230i';
+import { creeModeleBlender } from './notre-dame-hd.js?v=20261231a';
 
 /**
  * Palais-Royal, modélisé dans Blender (scripts/blender/palais_royal.py) et posé sur l'emprise de la

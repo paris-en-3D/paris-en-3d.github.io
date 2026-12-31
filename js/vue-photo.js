@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { getParisElevation } from './paris-data.js';
 import { onLangChange } from './i18n.js';
-import { getConseils, tc } from './conseils.js?v=20261230i';
+import { getConseils, tc } from './conseils.js?v=20261231a';
 
 /**
  * « Voir ce point de vue » : place la caméra là où le conseil photo le propose, à la bonne heure.

@@ -1,5 +1,5 @@
 import { getParisElevation } from './paris-data.js';
-import { Atelier, matieres } from './temps-atelier.js?v=20261230i';
+import { Atelier, matieres } from './temps-atelier.js?v=20261231a';
 
 /**
  * ============================================================================

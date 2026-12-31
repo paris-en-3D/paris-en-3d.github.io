@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { creeModeleBlender } from './notre-dame-hd.js?v=20261230i';
+import { creeModeleBlender } from './notre-dame-hd.js?v=20261231a';
 
 /**
  * La Sainte-Chapelle, modélisée dans Blender (scripts/blender/sainte_chapelle.py),

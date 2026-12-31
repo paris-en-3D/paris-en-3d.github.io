@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { creeModeleBlender } from './notre-dame-hd.js?v=20261230i';
+import { creeModeleBlender } from './notre-dame-hd.js?v=20261231a';
 
 /**
  * La tour Saint-Jacques, modélisée dans Blender (scripts/blender/tour_saint_jacques.py) et posée

@@ -4,8 +4,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MONUMENTS, getParisElevation } from './paris-data.js';
 import { loadParisRoutingGraph } from './paris-routing.js';
 import { installLampLight } from './nuit.js';
-import { createTerrain } from './velo-terrain.js?v=20261230i';
-import { createMiniCarte } from './velo-carte.js?v=20261230i';
+import { createTerrain } from './velo-terrain.js?v=20261231a';
+import { createMiniCarte } from './velo-carte.js?v=20261231a';
 import { t, isEn, onLangChange, getMonumentText } from './i18n.js';
 
 /**

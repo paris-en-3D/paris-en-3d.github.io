@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeStaticGroupByMaterial } from '../perf-manager.js';
-import { creeNotreDameHD } from './notre-dame-hd.js?v=20261230i';
+import { creeNotreDameHD } from './notre-dame-hd.js?v=20261231a';
 
 /**
  * ============================================================================

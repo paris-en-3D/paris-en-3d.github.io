@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getParisElevation } from './paris-data.js';
-import { DEPARTS, TOUS_LIEUX } from './velo.js?v=20261230i';
-import { createMiniCarte } from './velo-carte.js?v=20261230i';
-import { createObstacles } from './drone-obstacles.js?v=20261230i';
+import { DEPARTS, TOUS_LIEUX } from './velo.js?v=20261231a';
+import { createMiniCarte } from './velo-carte.js?v=20261231a';
+import { createObstacles } from './drone-obstacles.js?v=20261231a';
 import { t, isEn, onLangChange } from './i18n.js';
 
 /**

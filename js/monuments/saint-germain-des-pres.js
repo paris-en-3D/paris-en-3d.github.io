@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { creeModeleBlender } from './notre-dame-hd.js?v=20261230i';
+import { creeModeleBlender } from './notre-dame-hd.js?v=20261231a';
 
 /**
  * L'église Saint-Germain-des-Prés, modélisée dans Blender (scripts/blender/saint_germain_des_pres.py)

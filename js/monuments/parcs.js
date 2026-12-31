@@ -608,6 +608,7 @@ export function buildParcs(scene, { base = 'data/parcs/', version = '', qualite 
   }).catch(() => {});
   const faits = [];
   let charge = 0;
+  let presse = false; // tout de suite, sans attendre la préparation douce
   let horloge = 1;
 
   async function suivant(cam) {
@@ -622,6 +623,7 @@ export function buildParcs(scene, { base = 'data/parcs/', version = '', qualite 
       const r = await fetch(`${base}${fiche.id}.json${version}`);
       if (!r.ok) throw new Error(r.status);
       const parc = creerParc(fiche, await r.json(), mats, formes);
+      if (!presse) await scene.userData.fluidite?.prepare(parc.group);
       faits.push(parc);
       group.add(parc.group);
       const l = lointains.get(fiche.id);
@@ -686,6 +688,6 @@ export function buildParcs(scene, { base = 'data/parcs/', version = '', qualite 
     },
     /** Tout est chargé (photos, contrôles). */
     get pret() { return !attente.some((p) => aCharger(p)) && !charge; },
-    async toutCharger(cam) { while (attente.some((p) => aCharger(p, cam)) || charge) { suivant(cam); await new Promise((r) => { setTimeout(r, 20); }); } horloge = 1; },
+    async toutCharger(cam) { presse = true; while (attente.some((p) => aCharger(p, cam)) || charge) { suivant(cam); await new Promise((r) => { setTimeout(r, 20); }); } horloge = 1; presse = false; },
   };
 }

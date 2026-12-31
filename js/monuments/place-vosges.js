@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { creeModeleBlender } from './notre-dame-hd.js?v=20261230i';
+import { creeModeleBlender } from './notre-dame-hd.js?v=20261231a';
 
 /**
  * Place des Vosges, modélisée dans Blender (scripts/blender/place_vosges.py) sur les alignements de la

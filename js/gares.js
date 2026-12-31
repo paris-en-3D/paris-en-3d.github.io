@@ -492,7 +492,7 @@ const COUPE = (shader) => {
 };
 
 export async function buildGares(scene, { eco = false } = {}) {
-  const rep = await fetch('./data/gares.json?v=20261230i');
+  const rep = await fetch('./data/gares.json?v=20261231a');
   if (!rep.ok) return null;
   const donnees = await rep.json();
   const root = new THREE.Group();

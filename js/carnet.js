@@ -1,6 +1,6 @@
 import { initI18n, getLang, getMonumentText } from './i18n.js';
 import { getPracticalInfo, RELU_LE } from './practical-info.js';
-import { getConseils, tc } from './conseils.js?v=20261230i';
+import { getConseils, tc } from './conseils.js?v=20261231a';
 import * as P from './sejour-plan.js';
 import { anecdote } from './anecdotes.js';
 import { ts, soiree, dateLongue, dateSimple, heure, euros, nbJours } from './sejour-textes.js';

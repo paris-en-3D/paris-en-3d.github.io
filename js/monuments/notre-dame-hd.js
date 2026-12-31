@@ -9,7 +9,7 @@ import * as THREE from 'three';
  */
 
 const DOSSIER = './data/notre-dame/';
-const V = '?v=20261230i';
+const V = '?v=20261231a';
 
 const PIERRE = /* glsl */ `
   vec3 an = abs(vNdNormal);
@@ -92,6 +92,20 @@ function textureBriques() {
   return x;
 }
 
+/** Image décodée en arrière-plan : l'envoyer à la carte graphique ne fige plus l'affichage. */
+async function lisImage(url, retourne) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(r.status);
+    const t = new THREE.Texture(await createImageBitmap(await r.blob(), { imageOrientation: retourne ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+    t.flipY = false; // déjà retournée
+    t.needsUpdate = true;
+    return t;
+  } catch {
+    return new THREE.TextureLoader().loadAsync(url);
+  }
+}
+
 export function creeModeleBlender({ exterieur, root, eclaire, nom = 'NotreDameHD', dossier = DOSSIER, charge: D_CHARGE = 2600, pres: D_PRES = 330, eco: enEco = false, poseVerre = null, croisees = false, verreJour = 0x0b0d14, verreNuit = 0.8, verreBase = 0.012, plomb: clair = 1.7, salissure = 0.7, teintes = {}, briques = false, leve = 0, ecoPres = 0 }) {
   const anciens = exterieur.children.slice();
   const niveaux = { loin: null, pres: null };
@@ -101,12 +115,12 @@ export function creeModeleBlender({ exterieur, root, eclaire, nom = 'NotreDameHD
   let commun = null;
   const mats = [];
 
-  const image = (fichier, couleur, repete = true, base = DOSSIER) => new THREE.TextureLoader().loadAsync(`${base}${fichier}.webp${V}`).then((t) => {
+  const image = (fichier, couleur, repete = true, base = DOSSIER) => lisImage(`${base}${fichier}.webp${V}`, repete).then((t) => {
     if (repete) {
       t.wrapS = THREE.RepeatWrapping;
       t.wrapT = THREE.RepeatWrapping;
       t.anisotropy = 8;
-    } else t.flipY = false;
+    } else if (!t.image.close) t.flipY = false;
     if (couleur) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   });
@@ -210,6 +224,9 @@ export function creeModeleBlender({ exterieur, root, eclaire, nom = 'NotreDameHD
     exterieur.add(g);
     eclaire?.(g);
     g.updateMatrixWorld(true);
+    let scene = exterieur;
+    while (scene.parent) scene = scene.parent;
+    await scene.userData.fluidite?.prepare(g); // montré une fois prêt, sans figer l'image
     niveaux[niveau] = g;
     etat[niveau] = 2;
   }

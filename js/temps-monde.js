@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { getParisElevation, distanceToPolyline } from './paris-data.js';
-import { TRACES } from './temps-traces.js?v=20261230i';
+import { TRACES } from './temps-traces.js?v=20261231a';
 import {
   arbres, carteSeine, champs, chemins, dansDisques, dansPoly, Filtre, ilots, lisEpoques, maisons, matieresVieillies, polygone, presSeine, solPeint, vieillis,
-} from './temps-ville.js?v=20261230i';
-import { Atelier, bateau, lePont, maisonsDePont, matieres, paris1420, paris1789, paris1889, PONTS_1420, PONTS_1789 } from './temps-lieux.js?v=20261230i';
+} from './temps-ville.js?v=20261231a';
+import { Atelier, bateau, lePont, maisonsDePont, matieres, paris1420, paris1789, paris1889, PONTS_1420, PONTS_1789 } from './temps-lieux.js?v=20261231a';
 import { installLampLight } from './nuit.js';
 
 /**
@@ -97,7 +97,7 @@ export function creeMonde({ scene, parisWorld, assets, parcs, cityLife, nuit, pe
 
   async function prepare() {
     if (epoques) return;
-    const r = await fetch('./data/paris-epoques.bin?v=20261230i');
+    const r = await fetch('./data/paris-epoques.bin?v=20261231a');
     if (!r.ok) throw new Error(`paris-epoques.bin ${r.status}`);
     epoques = lisEpoques(await r.arrayBuffer());
     if (epoques.annees.length !== osmBldg.group.userData.immeubles.n) throw new Error('paris-epoques.bin ne correspond pas aux immeubles');

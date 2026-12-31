@@ -10,7 +10,7 @@ import {
   getTourFinaleText,
 } from './i18n.js';
 import { getPracticalInfo, METRO_LINE_COLORS } from './practical-info.js';
-import { getConseils, tc } from './conseils.js?v=20261230i';
+import { getConseils, tc } from './conseils.js?v=20261231a';
 
 /**
  * ============================================================================
